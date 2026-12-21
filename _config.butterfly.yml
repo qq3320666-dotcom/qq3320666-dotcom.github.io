@@ -101,8 +101,6 @@ footer:
           item:
             - title: 首页
               url: /
-            - title: 定价系统
-              url: /pricing.html
             - title: 关于
               url: /about/
     - content:
