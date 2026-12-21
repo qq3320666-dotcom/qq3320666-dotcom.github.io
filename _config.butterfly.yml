@@ -15,9 +15,6 @@ category_img: /img-index.jpg
 # 导航菜单（贴近参考站：首页/项目/生活/关于）
 menu:
   首页: / || fas fa-home
-  归档: /archives/ || fas fa-archive
-  标签: /tags/ || fas fa-tags
-  分类: /categories/ || fas fa-folder-open
   网址导航: /link/ || fas fa-compass
   定价系统: /pricing.html || fas fa-lock
   关于: /about/ || fas fa-user
@@ -81,6 +78,18 @@ comments:
 
 # 页脚
 footer:
+  nav:
+    - content:
+        - title: 站点导航
+          item:
+            - title: 归档
+              url: /archives/
+            - title: 标签
+              url: /tags/
+            - title: 分类
+              url: /categories/
+            - title: 网址导航
+              url: /link/
   owner: qq3320666
   since: 2026
 
