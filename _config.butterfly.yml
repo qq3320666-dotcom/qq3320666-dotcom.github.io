@@ -90,6 +90,11 @@ footer:
               url: /categories/
             - title: 网址导航
               url: /link/
+    - content:
+        - title: 关于本站
+          item:
+            - html: '星星点灯 —— 记录生活，也记录那些发光的瞬间。'
+            - html: '基于 Hexo + Butterfly 构建，愿每一次点亮都有意义。'
   owner:
     enable: true
     since: 2026
