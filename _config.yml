@@ -12,7 +12,7 @@ timezone: Asia/Shanghai
 
 # URL
 ## 部署到 GitHub Pages 用户站点
-url: https://qq3320666-dotcom.github.io
+url: https://www.daxin.xyz.ci
 root: /
 permalink: :year/:month/:day/:title/
 permalink_defaults:
