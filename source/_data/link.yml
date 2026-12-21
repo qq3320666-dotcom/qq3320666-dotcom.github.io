@@ -17,21 +17,21 @@
 #   descr      : 一句话简介
 # ============================================================
 
-- class_name: 开发工具
-  class_desc: 写代码时常用的网站
+- class_name: 生产工具
+  class_desc: 生产工作中常用的在线工具
   link_list:
-    - name: GitHub
-      link: https://github.com
-      avatar: https://favicon.im/github.com
-      descr: 全球最大的代码托管平台
-    - name: MDN Web Docs
-      link: https://developer.mozilla.org/zh-CN/
-      avatar: https://favicon.im/developer.mozilla.org
-      descr: 最权威的 Web 开发文档
-    - name: 菜鸟教程
-      link: https://www.runoob.com
-      avatar: https://favicon.im/www.runoob.com
-      descr: 各类编程入门教程
+    - name: EAN-13 条码工具
+      link: https://tool.hprt.com.cn/ean-13
+      avatar: https://favicon.im/tool.hprt.com.cn
+      descr: EAN-13 条码在线生成与校验
+    - name: 校验位计算器
+      link: https://eps.laivz.com/check-digit-calculator
+      avatar: https://favicon.im/eps.laivz.com
+      descr: 各类编码校验位在线计算
+    - name: 西湖工作室
+      link: https://xihugongzuoshi.ysepan.com/
+      avatar: https://favicon.im/xihugongzuoshi.ysepan.com
+      descr: 资源分享与工具集合
 
 - class_name: 在线工具
   class_desc: 不装软件也能干活
