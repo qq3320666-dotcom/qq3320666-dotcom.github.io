@@ -22,6 +22,7 @@ mask:
 # 导航菜单（贴近参考站：首页/项目/生活/关于）
 menu:
   首页: / || fas fa-home
+  随笔: /categories/随笔/ || fas fa-pen
   网址导航: /link/ || fas fa-compass
   关于: /about/ || fas fa-user
 
