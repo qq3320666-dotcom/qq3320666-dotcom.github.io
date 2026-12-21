@@ -33,17 +33,13 @@
       avatar: https://favicon.im/xihugongzuoshi.ysepan.com
       descr: 资源分享与工具集合
 
-- class_name: 在线工具
-  class_desc: 不装软件也能干活
+- class_name: 小破站
+  class_desc: 小众但好用的宝藏网站
   link_list:
-    - name: 在线工具
-      link: https://tool.lu
-      avatar: https://favicon.im/tool.lu
-      descr: 格式化、加密、转换等常用小工具
-    - name: 草料二维码
-      link: https://cli.im
-      avatar: https://favicon.im/cli.im
-      descr: 在线生成二维码
+    - name: 小众技术
+      link: https://www.xiaozhongjishu.com/
+      avatar: https://favicon.im/www.xiaozhongjishu.com
+      descr: 专注分享实用软件和精品网站
 
 - class_name: 灵感与博客
   class_desc: 值得常来看看的地方
