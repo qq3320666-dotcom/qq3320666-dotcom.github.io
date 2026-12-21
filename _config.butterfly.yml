@@ -74,3 +74,9 @@ footer:
 # 社交媒体
 social:
   github: https://github.com/qq3320666-dotcom || fab fa-github
+
+# 自定义注入：首页大字标语（左上角站点名保持 title=星星点灯）
+inject:
+  head:
+  bottom:
+    - "<script>(function(){function s(){var e=document.getElementById('site-title');if(e&&e.textContent!=='心有星光，何惧长夜')e.textContent='心有星光，何惧长夜';}s();document.addEventListener('DOMContentLoaded',s);document.addEventListener('pjax:success',s);window.addEventListener('load',s);})();</script>"
