@@ -1,7 +1,17 @@
 # Butterfly Theme Configuration
 # 文档: https://butterfly.js.org/
 
-# 导航菜单
+# 顶部图设置
+disable_top_img: false
+default_top_img:
+# 首页头图（仿 AnZhiYu 风格的彩色技术方块图）
+index_img: /img-index.jpg
+index_top_img_height: 420px
+archive_img:
+tag_img:
+category_img:
+
+# 导航菜单（贴近参考站：首页/项目/生活/关于）
 menu:
   首页: / || fas fa-home
   归档: /archives/ || fas fa-archive
@@ -9,19 +19,36 @@ menu:
   分类: /categories/ || fas fa-folder-open
   关于: /about/ || fas fa-user
 
-# 菜单图标映射
-# 使用 FontAwesome 图标
-
-# 头像（可替换成自己的图片，放到 source/img/ 下）
+# 头像
 avatar:
   img: https://avatars.githubusercontent.com/qq3320666-dotcom
   effect: false
 
-# 站点 favicon（留空使用默认）
+# 站点 favicon
 favicon:
 
 # 深色模式
 darkmode: true
+
+# 主题颜色自定义（明快蓝色，贴近参考站）
+# 注意：颜色值必须用双引号
+theme_color:
+  enable: true
+  main: "#3b6fe0"
+  paginator: "#3b6fe0"
+  button_hover: "#ff6b6b"
+  text_selection: "#3b6fe0"
+  link_color: "#3b6fe0"
+  meta_color: "#858585"
+  hr_color: "#3b6fe0"
+  code_foreground: "#F47466"
+  code_background: "rgba(27, 31, 35, .05)"
+  toc_color: "#3b6fe0"
+  blockquote_padding_color: "#3b6fe0"
+  blockquote_background_color: "#3b6fe0"
+  scrollbar_color: "#3b6fe0"
+  meta_theme_color_light: "ffffff"
+  meta_theme_color_dark: "#0d0d0d"
 
 # 代码高亮
 highlight:
@@ -42,6 +69,6 @@ footer:
   owner: qq3320666
   since: 2026
 
-# 社交媒体（可按需填写）
+# 社交媒体
 social:
   github: https://github.com/qq3320666-dotcom || fab fa-github
