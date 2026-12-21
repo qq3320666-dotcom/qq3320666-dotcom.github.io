@@ -28,6 +28,12 @@ avatar:
 
 # 侧边栏公告
 aside:
+  card_author:
+    button:
+      enable: true
+      icon: fas fa-home
+      text: 我的主页
+      link: https://www.daxin.xyz.ci
   card_announcement:
     enable: true
     content: "✦ 心有星光，何惧长夜 ✦<br>记录生活，也记录那些发光的瞬间。"
