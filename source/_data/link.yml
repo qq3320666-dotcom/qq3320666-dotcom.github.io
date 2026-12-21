@@ -1,0 +1,54 @@
+# ============================================================
+# 网址导航 · 数据文件
+# ------------------------------------------------------------
+# 怎么加一个网址？（只改这个文件就够了）
+#   1. 找到下面的某个分类（class_name）
+#   2. 在该分类的 link_list 里，照着已有格式复制一段
+#   3. 改 name / link / avatar / descr 四个值即可
+#   想新增分类：照着 "- class_name: ..." 整段复制一份即可
+# ------------------------------------------------------------
+# 字段说明：
+#   class_name : 分类名称（如"开发工具"）
+#   class_desc : 分类描述（可留空，支持 HTML）
+#   name       : 网站名称
+#   link       : 网站网址（带 https://）
+#   avatar     : 网站头像，把末尾域名换成对应网站域名即可
+#                （格式 https://favicon.im/域名，自动取图标）
+#   descr      : 一句话简介
+# ============================================================
+
+- class_name: 开发工具
+  class_desc: 写代码时常用的网站
+  link_list:
+    - name: GitHub
+      link: https://github.com
+      avatar: https://favicon.im/github.com
+      descr: 全球最大的代码托管平台
+    - name: MDN Web Docs
+      link: https://developer.mozilla.org/zh-CN/
+      avatar: https://favicon.im/developer.mozilla.org
+      descr: 最权威的 Web 开发文档
+    - name: 菜鸟教程
+      link: https://www.runoob.com
+      avatar: https://favicon.im/www.runoob.com
+      descr: 各类编程入门教程
+
+- class_name: 在线工具
+  class_desc: 不装软件也能干活
+  link_list:
+    - name: 在线工具
+      link: https://tool.lu
+      avatar: https://favicon.im/tool.lu
+      descr: 格式化、加密、转换等常用小工具
+    - name: 草料二维码
+      link: https://cli.im
+      avatar: https://favicon.im/cli.im
+      descr: 在线生成二维码
+
+- class_name: 灵感与博客
+  class_desc: 值得常来看看的地方
+  link_list:
+    - name: 安知鱼博客
+      link: https://blog.anheyu.com
+      avatar: https://favicon.im/blog.anheyu.com
+      descr: 本站视觉风格的参考站
