@@ -23,6 +23,7 @@ mask:
 menu:
   首页: / || fas fa-home
   随笔: /categories/随笔/ || fas fa-pen
+  商业: /categories/商业/ || fas fa-briefcase
   网址导航: /link/ || fas fa-compass
   关于: /about/ || fas fa-user
 
