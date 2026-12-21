@@ -23,7 +23,6 @@ mask:
 menu:
   首页: / || fas fa-home
   网址导航: /link/ || fas fa-compass
-  定价系统: /pricing.html || fas fa-lock
   关于: /about/ || fas fa-user
 
 # 头像
