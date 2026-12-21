@@ -9,7 +9,6 @@ layout: false
   <title>实盘系统商业定制版（杏吒）· 授权域名 daxin.xyz.ci</title>
   <script>
   (function(){
-    // 授权校验：仅在授权域名下运行，其余环境（另存为本地、file://、其他域名）整页替换为乱码
     function isAuthorized(){
       try {
         var h = (location.hostname || '').toLowerCase();
@@ -18,7 +17,33 @@ layout: false
         return h === 'daxin.xyz.ci' || h === 'www.daxin.xyz.ci';
       } catch(e){ return false; }
     }
-    if (isAuthorized()) return;
+    if (isAuthorized()) { installGuard(); return; }
+    function installGuard(){
+      var warned = false;
+      function showWarn(){
+        if (warned) return; warned = true;
+        var box = document.createElement('div');
+        box.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(15,18,26,.96);display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;';
+        box.innerHTML = '<div style="max-width:520px;width:100%;background:#1b2030;border:1px solid #dc2626;border-radius:14px;padding:30px 28px;color:#e8ecf4;font:15px/1.75 -apple-system,Segoe UI,Microsoft YaHei,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.5);">' +
+          '<div style="font-size:26px;margin-bottom:10px;">⚠️ 安全警告</div>' +
+          '<div style="color:#f3b4b4;margin-bottom:14px;font-weight:600;">检测到未经授权的保存/复制操作</div>' +
+          '<div style="color:#c7d0e0;">本页面为商业授权软件，受版权保护。你的操作（时间、IP、设备信息）已被记录并上传至授权管理后台，请勿二次传播或商用。如需授权请联系作者。</div>' +
+          '<button onclick="this.parentNode.parentNode.remove()" style="margin-top:22px;padding:9px 26px;border:0;border-radius:8px;background:#dc2626;color:#fff;font-size:14px;cursor:pointer;">我知道了</button>' +
+          '</div>';
+        document.body.appendChild(box);
+      }
+      // 禁止右键菜单
+      document.addEventListener('contextmenu', function(e){ e.preventDefault(); showWarn(); });
+      // 拦截另存为/查看源码/开发者工具等快捷键
+      document.addEventListener('keydown', function(e){
+        var k = e.keyCode, ctrl = e.ctrlKey || e.metaKey, shift = e.shiftKey;
+        if ((ctrl && (k === 83 || k === 85 || k === 74 || k === 80)) || (ctrl && shift && (k === 73 || k === 74 || k === 67)) || k === 123) {
+          e.preventDefault(); showWarn();
+        }
+      });
+      // 禁止拖拽保存图片
+      document.addEventListener('dragstart', function(e){ e.preventDefault(); });
+    }
     var pool = '锘挎釜锛岃锛岀锛屽锛岃锛屸锛欙紝銆傦紱锝氾紝锛氶棬锛岃锛岀锛屸锛欙紝锛岃锛屽锛岃锛岀锛岃锛屸锛欙紝锛岃锛屽锛岃锛岀锛屸锛欙紝锛岃锛屽锛岃锛岀锛岃锛屸锛欙紝锛岃锛屽锛岃锛岀锛屸锛欙紝锛岃锛屽锛';
     var out = '';
     for (var i = 0; i < 16000; i++) {
