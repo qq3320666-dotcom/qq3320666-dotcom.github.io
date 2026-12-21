@@ -12,6 +12,13 @@ archive_img: /img-index.jpg
 tag_img: /img-index.jpg
 category_img: /img-index.jpg
 
+# 页脚背景图（暗色星空，与头图呼应）
+footer_img: /img-footer.jpg
+# 只关闭页脚遮罩以显示背景图；头图遮罩保持开启，保证白字标语清晰
+mask:
+  header: true
+  footer: false
+
 # 导航菜单（贴近参考站：首页/项目/生活/关于）
 menu:
   首页: / || fas fa-home
