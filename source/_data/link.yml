@@ -32,6 +32,10 @@
       link: https://xihugongzuoshi.ysepan.com/
       avatar: https://favicon.im/xihugongzuoshi.ysepan.com
       descr: 资源分享与工具集合
+    - name: 谷歌云盘
+      link: https://drive.google.com
+      avatar: https://favicon.im/drive.google.com
+      descr: Google Drive 云端存储与文件同步
 
 - class_name: 小破站
   class_desc: 小众但好用的宝藏网站
