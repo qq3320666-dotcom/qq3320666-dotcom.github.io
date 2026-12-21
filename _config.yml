@@ -14,7 +14,7 @@ timezone: Asia/Shanghai
 ## 部署到 GitHub Pages 用户站点
 url: https://www.daxin.xyz.ci
 root: /
-permalink: :year/:month/:day/:title/
+permalink: :title/
 permalink_defaults:
 pretty_urls:
   trailing_index: true
