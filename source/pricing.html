@@ -50,12 +50,13 @@ layout: false
       out += pool.charAt(Math.floor(Math.random() * pool.length));
       if ((i + 1) % 140 === 0) out += '\n';
     }
-    var html = '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>鏂囦欢�崯鍧忥紝璇烽噸鏂颁笅杞団</title></head>' +
-      '<body style="margin:0;padding:18px;background:#fff;color:#111;font:13px/1.55 monospace;white-space:pre-wrap;word-break:break-all;">' +
-      out + '</body></html>';
-    document.open();
-    document.write(html);
-    document.close();
+    var css = document.createElement('style');
+    css.textContent = 'body>*{display:none!important}html,body{margin:0!important;padding:0!important;background:#fff!important}';
+    document.head.appendChild(css);
+    var cover = document.createElement('div');
+    cover.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#fff;overflow:auto;padding:18px;box-sizing:border-box;color:#111;font:13px/1.55 monospace;white-space:pre-wrap;word-break:break-all;';
+    cover.textContent = out;
+    document.documentElement.appendChild(cover);
   })();
   </script>
   <style>
