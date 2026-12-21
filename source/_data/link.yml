@@ -36,6 +36,10 @@
       link: https://drive.google.com
       avatar: https://favicon.im/drive.google.com
       descr: Google Drive 云端存储与文件同步
+    - name: 定价系统
+      link: https://www.daxin.xyz.ci/pricing.html
+      avatar: https://www.daxin.xyz.ci/favicon.ico
+      descr: 实盘系统商业定制版（杏吒）
 
 - class_name: 小破站
   class_desc: 小众但好用的宝藏网站
