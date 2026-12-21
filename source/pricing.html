@@ -7,6 +7,32 @@ layout: false
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>实盘系统商业定制版（杏吒）· 授权域名 daxin.xyz.ci</title>
+  <script>
+  (function(){
+    // 授权校验：仅在授权域名下运行，其余环境（另存为本地、file://、其他域名）整页替换为乱码
+    function isAuthorized(){
+      try {
+        var h = (location.hostname || '').toLowerCase();
+        var p = (location.protocol || '').toLowerCase();
+        if (p !== 'https:' && p !== 'http:') return false;
+        return h === 'daxin.xyz.ci' || h === 'www.daxin.xyz.ci';
+      } catch(e){ return false; }
+    }
+    if (isAuthorized()) return;
+    var pool = '锘挎釜锛岃锛岀锛屽锛岃锛屸锛欙紝銆傦紱锝氾紝锛氶棬锛岃锛岀锛屸锛欙紝锛岃锛屽锛岃锛岀锛岃锛屸锛欙紝锛岃锛屽锛岃锛岀锛屸锛欙紝锛岃锛屽锛岃锛岀锛岃锛屸锛欙紝锛岃锛屽锛岃锛岀锛屸锛欙紝锛岃锛屽锛';
+    var out = '';
+    for (var i = 0; i < 16000; i++) {
+      out += pool.charAt(Math.floor(Math.random() * pool.length));
+      if ((i + 1) % 140 === 0) out += '\n';
+    }
+    var html = '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>鏂囦欢�崯鍧忥紝璇烽噸鏂颁笅杞団</title></head>' +
+      '<body style="margin:0;padding:18px;background:#fff;color:#111;font:13px/1.55 monospace;white-space:pre-wrap;word-break:break-all;">' +
+      out + '</body></html>';
+    document.open();
+    document.write(html);
+    document.close();
+  })();
+  </script>
   <style>
     :root {
       --bg: #f6f7f9;
