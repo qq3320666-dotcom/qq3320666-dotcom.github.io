@@ -1,0 +1,47 @@
+# Butterfly Theme Configuration
+# 文档: https://butterfly.js.org/
+
+# 导航菜单
+menu:
+  首页: / || fas fa-home
+  归档: /archives/ || fas fa-archive
+  标签: /tags/ || fas fa-tags
+  分类: /categories/ || fas fa-folder-open
+  关于: /about/ || fas fa-user
+
+# 菜单图标映射
+# 使用 FontAwesome 图标
+
+# 头像（可替换成自己的图片，放到 source/img/ 下）
+avatar:
+  img: https://avatars.githubusercontent.com/qq3320666-dotcom
+  effect: false
+
+# 站点 favicon（留空使用默认）
+favicon:
+
+# 深色模式
+darkmode: true
+
+# 代码高亮
+highlight:
+  enable: true
+  style: github
+  copy: true
+
+# 文章字数统计
+wordcount:
+  enable: true
+
+# 评论（默认关闭，可按需开启）
+comments:
+  enable: false
+
+# 页脚
+footer:
+  owner: qq3320666
+  since: 2026
+
+# 社交媒体（可按需填写）
+social:
+  github: https://github.com/qq3320666-dotcom || fab fa-github
