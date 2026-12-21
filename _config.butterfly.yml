@@ -37,7 +37,7 @@ aside:
     content: "✦ 心有星光，何惧长夜 ✦<br>记录生活，也记录那些发光的瞬间。"
 
 # 站点 favicon
-favicon:
+favicon: /favicon.ico
 
 # 深色模式
 darkmode: true
