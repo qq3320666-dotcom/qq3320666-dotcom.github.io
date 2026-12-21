@@ -3,7 +3,8 @@
 
 # 顶部图设置
 disable_top_img: false
-default_top_img:
+# 全站默认头图（归档/标签/分类/文章页）
+default_top_img: /img-index.jpg
 # 首页头图（仿 AnZhiYu 风格的彩色技术方块图）
 index_img: /img-index.jpg
 index_top_img_height: 420px
