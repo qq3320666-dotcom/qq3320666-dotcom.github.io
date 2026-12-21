@@ -18,6 +18,7 @@ menu:
   归档: /archives/ || fas fa-archive
   标签: /tags/ || fas fa-tags
   分类: /categories/ || fas fa-folder-open
+  网址导航: /link/ || fas fa-compass
   定价系统: /pricing.html || fas fa-lock
   关于: /about/ || fas fa-user
 
