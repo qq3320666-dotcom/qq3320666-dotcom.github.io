@@ -26,6 +26,12 @@ avatar:
   img: https://avatars.githubusercontent.com/qq3320666-dotcom
   effect: false
 
+# 侧边栏公告
+aside:
+  card_announcement:
+    enable: true
+    content: "✦ 心有星光，何惧长夜 ✦<br>记录生活，也记录那些发光的瞬间。"
+
 # 站点 favicon
 favicon:
 
