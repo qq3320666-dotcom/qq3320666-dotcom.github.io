@@ -8,9 +8,9 @@ default_top_img: /img-index.jpg
 # 首页头图（仿 AnZhiYu 风格的彩色技术方块图）
 index_img: /img-index.jpg
 index_top_img_height: 420px
-archive_img:
-tag_img:
-category_img:
+archive_img: /img-index.jpg
+tag_img: /img-index.jpg
+category_img: /img-index.jpg
 
 # 导航菜单（贴近参考站：首页/项目/生活/关于）
 menu:
