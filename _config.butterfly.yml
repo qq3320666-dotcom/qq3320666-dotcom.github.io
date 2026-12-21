@@ -90,8 +90,9 @@ footer:
               url: /categories/
             - title: 网址导航
               url: /link/
-  owner: qq3320666
-  since: 2026
+  owner:
+    enable: true
+    since: 2026
 
 # 社交媒体
 social:
