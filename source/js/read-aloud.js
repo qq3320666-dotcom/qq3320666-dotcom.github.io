@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) return;
+  var SUPPORT = ('speechSynthesis' in window) && !!window.SpeechSynthesisUtterance;
 
   var STORE_KEY = 'xd-read-aloud-prefs-v1';
   var MOODS = {
@@ -22,8 +22,14 @@
   var ui = null;
   var session = null;
   var timer = 0;
+  var watchdog = 0;
   var mountedContent = null;
   var mountTimer = 0;
+
+  function safeCancel() {
+    if (!SUPPORT) return;
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+  }
 
   function loadPrefs() {
     var d = { mood: 'gentle', rate: 1, voiceURI: '', follow: true };
@@ -43,7 +49,7 @@
   function injectStyle() {
     if (document.getElementById('xd-ra-style')) return;
     var css = [
-      '#xd-ra{position:fixed;right:20px;bottom:20px;z-index:9999;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}',
+      '#xd-ra{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:10001;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}',
       '#xd-ra .xd-fab{width:48px;height:48px;border:0;border-radius:50%;background:#3b6fe0;color:#fff;font-size:20px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.24);display:flex;align-items:center;justify-content:center;transition:transform .2s,box-shadow .2s}',
       '#xd-ra .xd-fab:hover{transform:translateY(-2px);box-shadow:0 9px 24px rgba(59,111,224,.42)}',
       '#xd-ra .xd-fab.playing{animation:xdPulse 1.8s ease-in-out infinite}',
@@ -72,7 +78,7 @@
       '#xd-ra .xd-tip{margin-top:9px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1);color:#8e9bb3;font-size:11px;line-height:1.5}',
       '.xd-ra-active{background:rgba(59,111,224,.13)!important;border-radius:6px;box-shadow:0 0 0 6px rgba(59,111,224,.13)!important;transition:background .25s,box-shadow .25s}',
       'html.dark-mode .xd-ra-active,.dark-mode .xd-ra-active{background:rgba(111,160,255,.18)!important;box-shadow:0 0 0 6px rgba(111,160,255,.18)!important}',
-      '@media (max-width:600px){#xd-ra{right:12px;bottom:12px}#xd-ra .xd-panel{width:calc(100vw - 24px);max-width:300px}}'
+      '@media (max-width:600px){#xd-ra{right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px))}#xd-ra .xd-fab{width:52px;height:52px;font-size:22px}#xd-ra .xd-panel{right:0;bottom:64px;width:min(300px,calc(100vw - 24px));max-height:calc(100vh - 110px);overflow-y:auto;-webkit-overflow-scrolling:touch}}'
     ].join('');
     var st = document.createElement('style');
     st.id = 'xd-ra-style';
@@ -81,6 +87,7 @@
   }
 
   function pickVoices() {
+    if (!SUPPORT) return;
     voices = window.speechSynthesis.getVoices() || [];
     if (!ui) return;
     var sel = ui.voice;
@@ -245,12 +252,70 @@
   }
 
   function stopSession(silent) {
-    clearTimeout(timer);
-    timer = 0;
+    clearTimeout(timer); timer = 0;
+    clearTimeout(watchdog); watchdog = 0;
     if (session) session.state = 'idle';
-    try { window.speechSynthesis.cancel(); } catch (e) {}
+    safeCancel();
     clearHighlight();
     updateUI('idle', silent ? '已停止' : '点「开始朗读」，慢慢听');
+  }
+
+  function speakCurrent(isRetry) {
+    if (!session || session.state !== 'playing') return;
+    var item = session.queue[session.index];
+    var mood = MOODS[prefs.mood] || MOODS.gentle;
+    var u = new SpeechSynthesisUtterance(item.text);
+    var v = chosenVoice();
+    if (v) { u.voice = v; u.lang = v.lang || 'zh-CN'; }
+    else u.lang = 'zh-CN';
+    u.rate = Math.min(2, Math.max(0.5, prefs.rate * mood.rate * item.rateMul));
+    u.pitch = Math.min(2, Math.max(0.5, mood.pitch * item.pitchMul));
+    u.volume = 1;
+    var started = false, ended = false;
+    highlight(item.el);
+    updateUI('playing', '正在朗读 · 第 ' + (session.index + 1) + ' / ' + session.total + ' 句');
+    u.onstart = function () { started = true; clearTimeout(watchdog); watchdog = 0; };
+    u.onend = function () {
+      ended = true; clearTimeout(watchdog); watchdog = 0;
+      if (!session || session.state !== 'playing') return;
+      session.index++;
+      session.retries = 0;
+      var pct = Math.round((session.index / session.total) * 100);
+      if (ui) ui.bar.style.width = pct + '%';
+      var delay = Math.round(item.tail * mood.pause);
+      if (delay > 0) {
+        timer = setTimeout(function () { timer = 0; speakNext(); }, delay);
+      } else speakNext();
+    };
+    u.onerror = function (ev) {
+      ended = true; clearTimeout(watchdog); watchdog = 0;
+      if (!session || session.state !== 'playing') return;
+      if (ev && (ev.error === 'interrupted' || ev.error === 'canceled')) return;
+      if (!isRetry && session.retries < 1) {
+        session.retries++;
+        safeCancel();
+        timer = setTimeout(function () { timer = 0; speakCurrent(true); }, 280);
+        return;
+      }
+      stopSession();
+      ui.meta.textContent = '没读出声音？请检查手机静音键，或点右上角用 Safari / Chrome 打开';
+    };
+    // iOS Safari / 部分安卓内置浏览器会静默吞掉 speak（不触发 start/end/error），超时后重发一次
+    if (!isRetry && session.retries < 1) {
+      watchdog = setTimeout(function () {
+        watchdog = 0;
+        if (started || ended || !session || session.state !== 'playing') return;
+        session.retries++;
+        safeCancel();
+        timer = setTimeout(function () { timer = 0; speakCurrent(true); }, 280);
+      }, 1400);
+    }
+    try { window.speechSynthesis.speak(u); }
+    catch (e) {
+      clearTimeout(watchdog); watchdog = 0;
+      stopSession();
+      ui.meta.textContent = '当前浏览器不支持朗读，请用 Safari / Chrome 打开';
+    }
   }
 
   function speakNext() {
@@ -261,71 +326,48 @@
       updateUI('done', '朗读完毕 ✨');
       return;
     }
-    var item = session.queue[session.index];
-    var mood = MOODS[prefs.mood] || MOODS.gentle;
-    var u = new SpeechSynthesisUtterance(item.text);
-    var v = chosenVoice();
-    if (v) { u.voice = v; u.lang = v.lang || 'zh-CN'; }
-    else u.lang = 'zh-CN';
-    u.rate = Math.min(2, Math.max(0.5, prefs.rate * mood.rate * item.rateMul));
-    u.pitch = Math.min(2, Math.max(0.5, mood.pitch * item.pitchMul));
-    u.volume = 1;
-    highlight(item.el);
-    updateUI('playing', '正在朗读 · 第 ' + (session.index + 1) + ' / ' + session.total + ' 句');
-    u.onend = function () {
-      if (!session || session.state !== 'playing') return;
-      session.index++;
-      var pct = Math.round((session.index / session.total) * 100);
-      if (ui) ui.bar.style.width = pct + '%';
-      var delay = Math.round(item.tail * mood.pause);
-      if (delay > 0) {
-        timer = setTimeout(function () {
-          timer = 0;
-          if (session && session.state === 'paused') { session.pendingNext = true; return; }
-          speakNext();
-        }, delay);
-      } else speakNext();
-    };
-    u.onerror = function (ev) {
-      if (!session || session.state !== 'playing') return;
-      if (ev && (ev.error === 'interrupted' || ev.error === 'canceled')) return;
-      stopSession();
-      ui.meta.textContent = '朗读中断，请再点一次开始';
-    };
-    try { window.speechSynthesis.speak(u); }
-    catch (e) { stopSession(); ui.meta.textContent = '当前浏览器不支持朗读'; }
+    speakCurrent(false);
   }
 
   function startSession() {
+    if (!SUPPORT) {
+      ui.meta.textContent = '此浏览器不支持朗读，请点右上角用 Safari / Chrome 打开';
+      return;
+    }
+    pickVoices();
     var content = findContent();
     if (!content) { ui.meta.textContent = '这页没有可朗读的正文'; return; }
     if (mountedContent && mountedContent !== content) stopSession(true);
     mountedContent = content;
     var queue = collectQueue(content);
     if (!queue.length) { ui.meta.textContent = '没有可朗读的文字'; return; }
-    try { window.speechSynthesis.cancel(); } catch (e) {}
-    clearTimeout(timer);
-    timer = 0;
-    session = { queue: queue, total: queue.length, index: 0, state: 'playing', pendingNext: false };
+    clearTimeout(timer); timer = 0;
+    clearTimeout(watchdog); watchdog = 0;
+    var busy = window.speechSynthesis.speaking || window.speechSynthesis.pending || window.speechSynthesis.paused;
+    session = { queue: queue, total: queue.length, index: 0, state: 'playing', retries: 0 };
     updateUI('playing', '正在朗读 · 第 1 / ' + queue.length + ' 句');
-    speakNext();
+    if (busy) {
+      // iOS Safari 在 cancel() 后需要留出间隔再 speak，否则语音队列会被吞掉
+      safeCancel();
+      timer = setTimeout(function () { timer = 0; speakNext(); }, 260);
+    } else {
+      speakNext(); // 同步落在用户点击手势内，满足 iOS 自动播放限制
+    }
   }
 
   function playOrPause() {
     if (!session || session.state === 'idle' || session.state === 'done') { startSession(); return; }
     if (session.state === 'playing') {
       session.state = 'paused';
-      if (timer) { clearTimeout(timer); timer = 0; session.pendingNext = true; }
-      try { window.speechSynthesis.pause(); } catch (e) {}
+      clearTimeout(timer); timer = 0;
+      clearTimeout(watchdog); watchdog = 0;
+      safeCancel(); // 不用 pause/resume，iOS 上更容易恢复
       updateUI('paused', '已暂停');
     } else {
       session.state = 'playing';
-      try { window.speechSynthesis.resume(); } catch (e) {}
+      session.retries = 0;
       updateUI('playing', '继续朗读');
-      if (session.pendingNext) {
-        session.pendingNext = false;
-        timer = setTimeout(function () { timer = 0; speakNext(); }, 100);
-      }
+      timer = setTimeout(function () { timer = 0; speakNext(); }, 240);
     }
   }
 
@@ -346,7 +388,7 @@
         '<div class="xd-field"><span>语速</span><input class="xd-rate" type="range" min="0.7" max="1.4" step="0.05"><span class="xd-rval">1.00x</span></div>' +
         '<div class="xd-field"><span>音色</span><select class="xd-voice"></select></div>' +
         '<label class="xd-check"><input class="xd-follow" type="checkbox" checked> 跟随高亮当前句</label>' +
-        '<div class="xd-tip">使用浏览器自带语音，完全免费 · 文字不上传</div>' +
+        '<div class="xd-tip">浏览器自带语音，免费免维护 · 文字不上传<br>手机没声音请检查静音键，或用 Safari / Chrome 打开</div>' +
       '</div>';
     document.body.appendChild(box);
     var q = function (c) { return box.querySelector(c); };
@@ -361,7 +403,10 @@
     ui.rval.textContent = Number(prefs.rate).toFixed(2) + 'x';
     ui.follow.checked = !!prefs.follow;
 
-    ui.fab.addEventListener('click', function () { ui.panel.hidden = !ui.panel.hidden; });
+    ui.fab.addEventListener('click', function () {
+      ui.panel.hidden = !ui.panel.hidden;
+      if (!ui.panel.hidden) pickVoices(); // iOS 上语音列表可能延迟加载
+    });
     ui.close.addEventListener('click', function () { ui.panel.hidden = true; });
     ui.play.addEventListener('click', playOrPause);
     ui.stop.addEventListener('click', function () { stopSession(); });
@@ -400,11 +445,10 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   else mount();
   document.addEventListener('pjax:success', mount);
-  window.addEventListener('load', function () { pickVoices(); });
-  if (window.speechSynthesis.addEventListener) {
-    window.speechSynthesis.addEventListener('voiceschanged', pickVoices);
-  } else window.speechSynthesis.onvoiceschanged = pickVoices;
-  window.addEventListener('beforeunload', function () {
-    try { window.speechSynthesis.cancel(); } catch (e) {}
-  });
+  if (SUPPORT) {
+    window.addEventListener('load', pickVoices);
+    if (window.speechSynthesis.addEventListener) window.speechSynthesis.addEventListener('voiceschanged', pickVoices);
+    else window.speechSynthesis.onvoiceschanged = pickVoices;
+    window.addEventListener('beforeunload', safeCancel);
+  }
 })();
