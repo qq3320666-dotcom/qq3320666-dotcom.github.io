@@ -52,6 +52,12 @@
       link: https://flow.google.com/?pli=1
       avatar: https://favicon.im/flow.google.com
       descr: 免费生图 音乐及视频
+    - name: 反重力
+      link: https://antigravity.google/
+      avatar: https://favicon.im/antigravity.google
+    - name: gemini
+      link: https://gemini.google.com/app
+      avatar: https://favicon.im/gemini.google.com
 
 - class_name: 小破站
   class_desc: 小众但好用的宝藏网站
@@ -68,10 +74,3 @@
       link: https://blog.anheyu.com
       avatar: https://favicon.im/blog.anheyu.com
       descr: 本站视觉风格的参考站
-
-- class_name: 测试1
-  class_desc:
-  link_list:
-    - name: 测试
-      link: https://完
-      avatar: https://favicon.im/xn--79s
