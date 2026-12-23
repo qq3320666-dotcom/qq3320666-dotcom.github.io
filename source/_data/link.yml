@@ -40,6 +40,18 @@
       link: https://www.daxin.xyz.ci/pricing.html
       avatar: https://www.daxin.xyz.ci/favicon.ico
       descr: 实盘系统商业定制版（杏吒）
+    - name: google cloud
+      link: https://console.cloud.google.com/
+      avatar: https://favicon.im/console.cloud.google.com
+      descr: 300美元及API管理
+    - name: Google Colab
+      link: https://colab.research.google.com/
+      avatar: https://favicon.im/colab.research.google.com
+      descr: 200点算力
+    - name: google flow
+      link: https://flow.google.com/?pli=1
+      avatar: https://favicon.im/flow.google.com
+      descr: 免费生图 音乐及视频
 
 - class_name: 小破站
   class_desc: 小众但好用的宝藏网站
