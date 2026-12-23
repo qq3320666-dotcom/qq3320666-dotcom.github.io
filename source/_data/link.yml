@@ -56,11 +56,3 @@
       link: https://blog.anheyu.com
       avatar: https://favicon.im/blog.anheyu.com
       descr: 本站视觉风格的参考站
-
-- class_name: 【测试】友情链接验证（可删除）
-  class_desc: 临时测试分类，检查完可直接删除
-  link_list:
-    - name: 【测试】星星点灯主页
-      link: https://www.daxin.xyz.ci
-      avatar: https://www.daxin.xyz.ci/favicon.ico
-      descr: 临时测试链接，用于验证友情链接发布，检查后可删除
