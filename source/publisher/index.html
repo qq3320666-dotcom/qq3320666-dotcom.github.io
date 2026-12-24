@@ -603,7 +603,7 @@ main.links-mode aside,main.links-mode .editor{display:none}
     <div id="frameDetail" style="border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fafbfe"></div>
     <div id="frameRawOpts" class="row" style="flex-wrap:wrap;gap:10px">
       <div style="flex:1;min-width:240px"><label>输出形制 / 篇幅（博客完整版 / 短视频口播自由切换）</label><select id="frameFormat"></select></div>
-      <div id="frameIntensityWrap" style="flex:1;min-width:240px"><label>去毒 / 焦虑张力开关（决定是否保留强焦虑钩子）</label><select id="frameIntensity"></select></div>
+      <div id="frameIntensityWrap" style="flex:1;min-width:240px"><label>情绪张力 / 焦虑开关（按博客或短视频自由切换）</label><select id="frameIntensity"></select></div>
     </div>
     <div>
       <div class="row" style="margin-bottom:4px">
@@ -785,9 +785,9 @@ main.links-mode aside,main.links-mode .editor{display:none}
 <input type="file" id="filePick" accept="image/*" multiple hidden>
 <input type="file" id="mdPick" accept=".md,.markdown,.txt" hidden>
 
-<script src="core.js?v=20261224l"></script>
-<script src="gh-api.js?v=20261224l"></script>
-<script src="frameworks.js?v=20261224l"></script>
+<script src="core.js?v=20261224m"></script>
+<script src="gh-api.js?v=20261224m"></script>
+<script src="frameworks.js?v=20261224m"></script>
 <script>
 const $ = s => document.querySelector(s);
 const state = { info: null, current: null /* {slug, extra} 或 null=新文章 */, tags: [], cats: [], dirty: false, coverMode: false, view: localStorage.getItem('bp_view') || 'split' };
@@ -1697,7 +1697,7 @@ function renderFrameDetail() {
       <pre>${esc(f.formula)}</pre>
       ${(f.anchors || []).length ? `<div class="hint" style="margin-top:6px">${f.anchors.map(a => `<div>• ${esc(a)}</div>`).join('')}</div>` : ''}
     </details>
-    <div class="hint" style="margin-top:8px">${frameState.intensity === 'keepbone' ? '🛡 当前「彻底去毒」：' + esc(f.detoxKeepBone) : (frameState.intensity === 'full' ? '🔥 当前「不去毒·强焦虑流量版」：' + esc(f.rawFlavorNote) + '（完整保留焦虑与紧迫钩子）' : '⚡ 当前「半去毒·前狠后实」：' + esc(f.rawFlavorNote) + ' + 后半段扎实落点')}</div>`;
+    <div class="hint" style="margin-top:8px">${frameState.intensity === 'keepbone' ? '🛡 当前「理性克制版」：' + esc(f.detoxKeepBone) : (frameState.intensity === 'full' ? '🔥 当前「强焦虑流量版」：' + esc(f.rawFlavorNote) + '（完整保留焦虑与紧迫钩子）' : '⚡ 当前「强钩子 + 硬干货」：' + esc(f.rawFlavorNote) + ' + 后半段扎实落点')}</div>`;
   $('#frameDetail').querySelectorAll('[data-fvar]').forEach(b => b.onclick = () => {
     frameState.variant = b.dataset.fvar;
     renderFrameDetail();
@@ -1909,10 +1909,10 @@ $('#btnFrToVideo').onclick = async () => {
   const f = frameLastRun?.spec || curFrameSpec();
   const intKey = frameState.intensity || 'balanced';
   const intRule = intKey === 'keepbone'
-    ? '情绪尺度【彻底去毒】：保留节奏反差与干货密度，不刻意贩卖恐慌焦虑。'
+    ? '情绪尺度【理性克制版】：保留节奏反差与干货密度，不刻意制造恐慌焦虑。'
     : (intKey === 'full'
-      ? '情绪尺度【不去毒·强焦虑流量版】：前 3 秒必须把痛点刺痛、落伍焦虑或损失紧迫感直接砸到脸上，句句带压迫感与反差，结尾留空钩或扎心反问拉高评论率，绝不温和安慰！'
-      : '情绪尺度【前狠后实】：前 3 秒把痛点焦虑与紧迫反差拉满留住划走冲动，后半段给硬核实锤与清醒收口。');
+      ? '情绪尺度【强焦虑流量版】：前 3 秒必须把痛点刺痛、落伍焦虑或损失紧迫感直接砸到脸上，句句带压迫感与反差，结尾留空钩或扎心反问拉高评论率，绝不温和安慰！'
+      : '情绪尺度【强钩子 + 硬干货】：前 3 秒把痛点焦虑与紧迫反差拉满留住划走冲动，后半段给硬核实锤与清醒收口。');
   const prompt = `请把下面这篇博客文章改编成一条可直接拍摄/配音的**短视频口播脚本（约 350~650 字，60~90 秒）**。
 
 【要求】
