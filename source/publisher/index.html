@@ -171,6 +171,22 @@ main.links-mode aside,main.links-mode .editor{display:none}
 [data-topic-method] .hint{display:inline;color:var(--muted);font-size:11.5px}
 .set-hd{font-weight:600;font-size:14px;margin-top:4px;padding-top:10px;border-top:1px solid var(--line)}
 .ai-result{width:100%;min-height:180px;font:14px/1.7 Consolas,"Microsoft YaHei",monospace}
+.frame-packs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.frame-pack{text-align:left;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:#fafbfe;display:grid;gap:4px;cursor:pointer;transition:.15s}
+.frame-pack:hover{border-color:#b8c5ff}
+.frame-pack.on{background:#eef1ff;border-color:var(--pri);box-shadow:0 0 0 2px rgba(79,110,247,.1)}
+.frame-pack.raw.on{background:linear-gradient(135deg,#fff5eb,#fff);border-color:#e86a17;box-shadow:0 0 0 2px rgba(232,106,23,.12)}
+.frame-pack .pt{font-weight:700;font-size:13.5px;display:flex;align-items:center;gap:6px;color:var(--text)}
+.frame-pack.raw.on .pt{color:#c2410c}
+.frame-pack .pd{font-size:11.5px;color:var(--muted);line-height:1.5}
+.frame-badge{font-size:10.5px;padding:1px 7px;border-radius:10px;font-weight:600;background:#e7ecff;color:var(--pri2)}
+.frame-pack.raw .frame-badge{background:#ffedd5;color:#c2410c}
+.frame-kv{font-size:12px;line-height:1.6;padding:6px 10px;border-radius:8px;background:#fff;border:1px solid var(--line);margin-bottom:6px}
+.frame-kv b{color:var(--pri2)}
+.frame-formula{margin-top:8px;border:1px dashed #cdd7ff;border-radius:8px;padding:8px 10px;background:#fff}
+.frame-formula summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--pri2)}
+.frame-formula pre{margin:6px 0 0;white-space:pre-wrap;font:12px/1.65 Consolas,"Microsoft YaHei",monospace;color:#333;background:#fafbfe;padding:8px;border-radius:6px}
+@media (max-width:720px){.frame-packs{grid-template-columns:1fr}#frameList{grid-template-columns:1fr !important}}
 </style>
 </head>
 <body>
@@ -517,19 +533,27 @@ main.links-mode aside,main.links-mode .editor{display:none}
   </div>
 </div></div>
 
-<div class="modal" id="frameModal"><div class="box" style="max-width:960px">
-  <div class="hd"><span>📐 内容框架 · 九大写作骨架</span><div class="sp"></div><button onclick="closeModal('frameModal')">关闭</button></div>
-  <div class="bd" style="display:grid;gap:12px">
-    <div class="hint">点选一个框架 → 填主题 → 可以「只插骨架」自己写，也可以「按框架写整篇」。九套骨架按《派系生存》第七、八册整理，已剔除恐吓、洗白、贬低读者等用法，只留正向表达工艺。</div>
+<div class="modal" id="frameModal"><div class="box" style="max-width:980px">
+  <div class="hd"><span>📐 内容框架 · 双版本九大写作骨架</span><div class="sp"></div><button onclick="closeModal('frameModal')">关闭</button></div>
+  <div class="bd" style="display:grid;gap:12px;max-height:82vh;overflow:auto">
+    <div class="frame-packs" id="framePacks"></div>
     <div id="frameList" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"></div>
     <div id="frameDetail" style="border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fafbfe"></div>
-    <div class="row"><input id="frameTopic" placeholder="要写什么主题 / 素材（必填，如：为啥大家越来越不敢换工作）" style="flex:1"></div>
-    <div class="row"><input id="frameExtra" placeholder="可选：语气、字数、给谁看、要避开的点" style="flex:1"></div>
+    <div id="frameRawOpts" class="row" style="flex-wrap:wrap;gap:10px">
+      <div style="flex:1;min-width:220px"><label>输出形制 / 篇幅（原味实战版专属）</label><select id="frameFormat"></select></div>
+      <div style="flex:1;min-width:220px"><label>锋芒尺度（原味实战版专属）</label><select id="frameIntensity"></select></div>
+    </div>
+    <div><label>要写的主题 / 核心事实 / 素材（必填；切换版本时不会清空，方便双版同题对比）</label><textarea id="frameTopic" rows="2" placeholder="如：为什么越努力学方法论的人越做不出结果；或贴一段新闻/产品卖点/日常槽点"></textarea></div>
+    <div class="row" style="flex-wrap:wrap;gap:10px">
+      <input id="frameExtra" placeholder="可选：指定受众、硬账/价格细节、语气微调或避开的点" style="flex:1;min-width:260px">
+      <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;white-space:nowrap;color:var(--text)"><input type="checkbox" id="frameUseDraft" style="width:auto">参考当前正文草稿重写</label>
+    </div>
     <div class="row" style="flex-wrap:wrap">
       <button class="pri" id="btnFrameWrite">✨ 按这个框架写整篇</button>
       <button id="btnFrameSkeleton">📄 把骨架插进正文</button>
+      <button id="btnFramePreview" title="查看当前版本实际发给 AI 的 System 与 Prompt">👁 预览提示词</button>
       <div class="sp"></div>
-      <span class="hint" id="frameMeta">选好框架、填好主题即可开始</span>
+      <span class="hint" id="frameMeta">选好版本与框架、填好主题即可开始</span>
     </div>
   </div>
 </div></div>
@@ -557,9 +581,9 @@ main.links-mode aside,main.links-mode .editor{display:none}
 <input type="file" id="filePick" accept="image/*" multiple hidden>
 <input type="file" id="mdPick" accept=".md,.markdown,.txt" hidden>
 
-<script src="core.js?v=20261224f"></script>
-<script src="gh-api.js?v=20261224f"></script>
-<script src="frameworks.js?v=20261224f"></script>
+<script src="core.js?v=20261224g"></script>
+<script src="gh-api.js?v=20261224g"></script>
+<script src="frameworks.js?v=20261224g"></script>
 <script>
 const $ = s => document.querySelector(s);
 const state = { info: null, current: null /* {slug, extra} 或 null=新文章 */, tags: [], cats: [], dirty: false, coverMode: false, view: localStorage.getItem('bp_view') || 'split' };
@@ -1357,58 +1381,165 @@ document.querySelectorAll('[data-ai]').forEach(b => b.onclick = () => b.dataset.
 document.querySelectorAll('[data-ai-apply]').forEach(b => b.onclick = () => applyAiResult(b.dataset.aiApply));
 $('#btnAiCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#aiResultText').value); toast('已复制', 'ok'); } catch (_) { $('#aiResultText').select(); document.execCommand('copy'); toast('已复制', 'ok'); } };
 
-// ---------------- 内容框架（九大写作骨架） ----------------
-let frameSel = window.BP_FRAMEWORKS?.[0] || null;
+// ---------------- 内容框架（双版本：原味实战版 + 原 AI 留存版） ----------------
+const frameState = {
+  packId: localStorage.getItem('bp_frame_pack') || 'raw',
+  fid: localStorage.getItem('bp_frame_id') || 'f1',
+  variant: 'auto',
+  format: localStorage.getItem('bp_frame_fmt') || 'native',
+  intensity: localStorage.getItem('bp_frame_int') || 'keepbone',
+};
+function curFramePack() {
+  const packs = window.BP_FRAMEWORK_PACKS || {};
+  return packs[frameState.packId] || packs.raw || packs.legacy;
+}
+function curFrameSpec() {
+  const list = curFramePack()?.frameworks || [];
+  return list.find(f => f.id === frameState.fid) || list[0] || null;
+}
+function syncFrameVariantDefault() {
+  const f = curFrameSpec();
+  const vs = f?.variants || [];
+  if (!vs.length) { frameState.variant = ''; return; }
+  if (!vs.some(v => v.id === frameState.variant)) frameState.variant = vs[0].id;
+}
+function renderFramePacks() {
+  const packs = Object.values(window.BP_FRAMEWORK_PACKS || {});
+  $('#framePacks').innerHTML = packs.map(p => `
+    <button type="button" class="frame-pack ${p.id === 'raw' ? 'raw' : ''} ${frameState.packId === p.id ? 'on' : ''}" data-fpack="${esc(p.id)}">
+      <div class="pt">${esc(p.name)} <span class="frame-badge">${esc(p.badge)}</span></div>
+      <div class="pd">${esc(p.desc)}</div>
+    </button>`).join('');
+  $('#framePacks').querySelectorAll('[data-fpack]').forEach(el => el.onclick = () => {
+    frameState.packId = el.dataset.fpack;
+    localStorage.setItem('bp_frame_pack', frameState.packId);
+    syncFrameVariantDefault();
+    renderFrameAll();
+  });
+}
 function renderFrameList() {
-  const fs = window.BP_FRAMEWORKS || [];
+  const fs = curFramePack()?.frameworks || [];
+  const fCur = curFrameSpec();
   $('#frameList').innerHTML = fs.map(f => `
-    <div class="topic-card ${frameSel?.id === f.id ? 'on' : ''}" data-fid="${esc(f.id)}" style="display:block;cursor:pointer">
-      <div class="nm">${esc(f.no)} · ${esc(f.name)}</div>
+    <div class="topic-card ${fCur?.id === f.id ? 'on' : ''}" data-fid="${esc(f.id)}" style="display:block;cursor:pointer">
+      <div class="nm">${esc(f.no)} · ${esc(f.name)}${f.variants?.length ? ` <span class="topic-layer">${f.variants.length} 变体</span>` : ''}</div>
       <div class="ds">${esc(f.short)}</div>
     </div>`).join('');
   $('#frameList').querySelectorAll('[data-fid]').forEach(el => el.onclick = () => {
-    frameSel = fs.find(f => f.id === el.dataset.fid); renderFrameList(); renderFrameDetail();
+    frameState.fid = el.dataset.fid;
+    localStorage.setItem('bp_frame_id', frameState.fid);
+    syncFrameVariantDefault();
+    renderFrameList(); renderFrameDetail();
   });
 }
 function renderFrameDetail() {
-  const f = frameSel;
+  const pack = curFramePack(), f = curFrameSpec();
   if (!f) return;
+  const isRaw = pack?.id === 'raw';
+  $('#frameRawOpts').style.display = isRaw ? 'flex' : 'none';
+  if (!isRaw) {
+    $('#frameDetail').innerHTML = `
+      <div style="font-weight:600;font-size:13.5px;margin-bottom:6px">${esc(f.no)} · ${esc(f.name)} <span class="hint" style="font-weight:400">｜标本：${esc(f.sample)}（原 AI 留存版）</span></div>
+      <div style="font-size:12.5px;line-height:1.7;color:var(--text)">${f.steps.map((s, i) => `<div style="margin:3px 0"><b style="color:var(--pri2)">${i + 1}.</b> ${esc(s)}</div>`).join('')}</div>
+      <div class="hint" style="margin-top:8px">✨ 正向边界：${esc(f.positive)}</div>`;
+    return;
+  }
+  const vs = f.variants || [];
+  const curV = vs.find(v => v.id === frameState.variant) || vs[0];
   $('#frameDetail').innerHTML = `
-    <div style="font-weight:600;font-size:13.5px;margin-bottom:6px">${esc(f.no)} · ${esc(f.name)} <span class="hint" style="font-weight:400">｜标本：${esc(f.sample)}</span></div>
-    <div style="font-size:12.5px;line-height:1.7;color:var(--txt)">${f.steps.map((s, i) => `<div style="margin:3px 0"><b style="color:var(--pri2)">${i + 1}.</b> ${esc(s)}</div>`).join('')}</div>
-    <div class="hint" style="margin-top:8px">✨ 正向边界：${esc(f.positive)}</div>`;
+    <div style="font-weight:700;font-size:14px;margin-bottom:8px;color:#c2410c">${esc(f.no)} · ${esc(f.name)} <span class="hint" style="font-weight:400">｜标本：${esc(f.sample)}</span></div>
+    <div class="frame-kv"><b>🎯 人性开关：</b>${esc(f.humanSwitch)}</div>
+    <div class="frame-kv"><b>⚙ 核心引擎与佐料：</b>${esc(f.engine)}</div>
+    ${vs.length ? `<div style="margin:8px 0">
+      <div style="font-size:12px;font-weight:600;color:var(--muted);margin-bottom:5px">🔀 变体 / 轨道选择（点选切换不同打法）：</div>
+      <div class="topic-tags">${vs.map(v => `<button type="button" class="topic-tag ${curV?.id === v.id ? 'on' : ''}" data-fvar="${esc(v.id)}" title="${esc(v.desc)}">${esc(v.name)}</button>`).join('')}</div>
+      ${curV ? `<div class="hint" style="margin-top:5px">当前变体说明：${esc(curV.desc)}</div>` : ''}
+    </div>` : ''}
+    <div style="font-size:12.5px;line-height:1.7;color:var(--text);margin-top:6px">${f.steps.map((s, i) => `<div style="margin:4px 0"><b style="color:#c2410c">${i + 1}.</b> ${esc(s)}</div>`).join('')}</div>
+    <details class="frame-formula"><summary>📋 展开查看原书「万能填空公式」与标本语感</summary>
+      <pre>${esc(f.formula)}</pre>
+      ${(f.anchors || []).length ? `<div class="hint" style="margin-top:6px">${f.anchors.map(a => `<div>• ${esc(a)}</div>`).join('')}</div>` : ''}
+    </details>
+    <div class="hint" style="margin-top:8px">🛡 去毒留骨铁律：${esc(f.detoxKeepBone)}</div>`;
+  $('#frameDetail').querySelectorAll('[data-fvar]').forEach(b => b.onclick = () => {
+    frameState.variant = b.dataset.fvar;
+    renderFrameDetail();
+  });
 }
+function renderFrameSelectors() {
+  const fmts = window.BP_FRAMEWORK_FORMATS || {};
+  const ints = window.BP_FRAMEWORK_INTENSITIES || {};
+  $('#frameFormat').innerHTML = Object.entries(fmts).map(([k, v]) => `<option value="${esc(k)}">${esc(v.label)}</option>`).join('');
+  $('#frameIntensity').innerHTML = Object.entries(ints).map(([k, v]) => `<option value="${esc(k)}">${esc(v.label)}</option>`).join('');
+  $('#frameFormat').value = fmts[frameState.format] ? frameState.format : 'native';
+  $('#frameIntensity').value = ints[frameState.intensity] ? frameState.intensity : 'keepbone';
+}
+function renderFrameAll() {
+  renderFramePacks();
+  renderFrameList();
+  renderFrameDetail();
+  const p = curFramePack();
+  $('#frameMeta').textContent = `当前：${p?.shortName || ''} · 选好框架、填好主题即可生成（切版本不清空输入）`;
+}
+$('#frameFormat').onchange = () => { frameState.format = $('#frameFormat').value; localStorage.setItem('bp_frame_fmt', frameState.format); };
+$('#frameIntensity').onchange = () => { frameState.intensity = $('#frameIntensity').value; localStorage.setItem('bp_frame_int', frameState.intensity); };
 function openFrameModal() {
-  if (!frameSel) frameSel = window.BP_FRAMEWORKS?.[0] || null;
-  renderFrameList(); renderFrameDetail();
-  $('#frameMeta').textContent = '选好框架、填好主题即可开始';
+  renderFrameSelectors();
+  syncFrameVariantDefault();
+  renderFrameAll();
+  const hasBody = !!$('#body').value.trim();
+  $('#frameUseDraft').disabled = !hasBody;
+  if (!hasBody) $('#frameUseDraft').checked = false;
   openModal('frameModal'); $('#frameTopic').focus();
 }
+function buildCurFrameReq(topic) {
+  const f = curFrameSpec();
+  const ctx = {
+    topic,
+    extra: $('#frameExtra').value.trim(),
+    draft: $('#frameUseDraft').checked ? $('#body').value.trim() : '',
+    variant: frameState.variant,
+    format: frameState.format,
+    intensity: frameState.intensity,
+  };
+  return { f, pack: curFramePack(), ctx, req: window.BP_FRAMEWORK_BUILD(frameState.packId, f, ctx) };
+}
 $('#btnFrameSkeleton').onclick = () => {
-  if (!frameSel) return;
-  const f = frameSel, topic = $('#frameTopic').value.trim() || '（在这里填你要写的主题）';
-  const text = `## ${topic}\n\n` + f.steps.map((s, i) => `${i + 1}. ${s}`).join('\n') + `\n\n> 正向边界：${f.positive}`;
+  const f = curFrameSpec();
+  if (!f) return;
+  const text = window.BP_FRAMEWORK_SKELETON(frameState.packId, f, { topic: $('#frameTopic').value.trim(), variant: frameState.variant });
   const ta2 = $('#body');
   if (ta2.value.trim() && !confirm('把这套骨架插入正文末尾吗？')) return;
   ta2.setRangeText((ta2.value.trim() ? '\n\n' : '') + text, ta2.value.length, ta2.value.length, 'end');
   markDirty(); updatePreview(); closeModal('frameModal');
-  toast('已把「' + f.name + '」骨架插入正文', 'ok');
+  toast(`已把「${curFramePack().shortName} · ${f.name}」骨架插入正文`, 'ok');
+};
+$('#btnFramePreview').onclick = () => {
+  const topic = $('#frameTopic').value.trim() || '（示例主题：尚未填写）';
+  const { f, pack, req } = buildCurFrameReq(topic);
+  const sysText = req.system ? req.system : '（使用发布器默认博客系统提示词 AI_SYSTEM）';
+  showLog(`👁 提示词预览 · ${pack.shortName} · ${f.no}`,
+    `当前版本：<b>${esc(pack.name)}</b>${req.variant ? ` ｜ 变体：<b>${esc(req.variant.name)}</b>` : ''}`,
+    [`=== SYSTEM INSTRUCTION ===\n${sysText}`, `=== USER PROMPT ===\n${req.prompt}`]);
 };
 $('#btnFrameWrite').onclick = async () => {
   const topic = $('#frameTopic').value.trim();
   if (!topic) return toast('先写下要写的主题或素材', 'err');
   if (!(await ensureAiReady())) return;
-  const f = frameSel;
-  const prompt = window.BP_FRAMEWORK_PROMPT(f, { topic, extra: $('#frameExtra').value.trim() });
+  const { f, pack, req } = buildCurFrameReq(topic);
   await withBusy($('#btnFrameWrite'), async () => {
     try {
-      const r = await api('/api/ai', { action: 'framework', prompt, model: state.aiModel });
+      const payload = { action: 'framework', prompt: req.prompt, model: state.aiModel };
+      if (req.system) payload.system = req.system;
+      if (req.maxOutputTokens) payload.maxOutputTokens = req.maxOutputTokens;
+      if (req.temperature != null) payload.temperature = req.temperature;
+      const r = await api('/api/ai', payload);
       await refreshAiUsage();
       aiCtx = { action: 'framework', start: 0, end: $('#body').value.length };
-      $('#aiModalTitle').textContent = '📐 ' + f.name + ' · ' + r.model;
+      $('#aiModalTitle').textContent = `📐 [${pack.shortName}] ${f.name} · ${r.model}`;
       $('#aiResultText').value = r.text;
       const limit = state.ai?.models.find(m => m.id === r.model);
-      $('#aiModalMeta').textContent = `框架：${f.no} ${f.name} · 模型：${r.model}${limit ? '（' + fmtLimit(limit) + '）' : ''}　·　点「替换选中」可直接整篇替换正文`;
+      $('#aiModalMeta').textContent = `版本：${pack.shortName} · 框架：${f.no} ${f.name}${req.variant ? '（' + req.variant.name + '）' : ''} · 模型：${r.model}${limit ? '（' + fmtLimit(limit) + '）' : ''}　·　点「替换选中」可直接整篇替换正文`;
       closeModal('frameModal'); openModal('aiModal');
     } catch (e) { await refreshAiUsage(); showLog('❌ 生成失败', esc(e.message), [e.message]); }
   });

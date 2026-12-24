@@ -473,17 +473,18 @@ const DRAFT_TONE_STYLES = {
   },
 };
 
-async function callGemini(prompt, { model, apiKey, maxOutputTokens = 3072, system = AI_SYSTEM } = {}) {
+async function callGemini(prompt, { model, apiKey, maxOutputTokens = 3072, system = AI_SYSTEM, temperature = 0.85 } = {}) {
   const key = apiKey || BP_CFG.aiKey;
   const m = model || BP_CFG.aiModel;
   if (!key) throw new Error('请先在「设置 → Gemini AI」里填写免费 API Key');
   const fm = FREE_MODELS.find(x => x.id === m);
   if (fm) assertAiQuota(fm); // 免费层硬熔断；收费层按量计费，不受免费次数限制
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`;
+  const temp = typeof temperature === 'number' && Number.isFinite(temperature) ? Math.max(0.1, Math.min(1.5, temperature)) : 0.85;
   const payload = {
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
-    systemInstruction: { parts: [{ text: system }] },
-    generationConfig: { temperature: 0.85, maxOutputTokens },
+    systemInstruction: { parts: [{ text: system || AI_SYSTEM }] },
+    generationConfig: { temperature: temp, maxOutputTokens },
   };
   let last;
   for (let i = 0; i < 3; i++) {

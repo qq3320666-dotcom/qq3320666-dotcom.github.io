@@ -149,9 +149,9 @@
   }
   const stripFence = t => String(t || '').replace(/^```(?:markdown|md|text)?\s*\n?/, '').replace(/\n?```\s*$/, '').trim();
 
-  async function callAI(prompt, model, maxOutputTokens, system, apiKey) {
+  async function callAI(prompt, model, maxOutputTokens, system, apiKey, temperature) {
     const m = model && C.ALL_MODELS.some(x => x.id === model) ? model : cfg.aiModel;
-    return await C.callGemini(prompt, { model: m, apiKey, maxOutputTokens, system });
+    return await C.callGemini(prompt, { model: m, apiKey, maxOutputTokens, system, temperature });
   }
 
   const routes = {
@@ -308,7 +308,11 @@
       if (['polish', 'continue'].includes(action) && !ctx.selection) throw new Error('请先在正文里选中一段文字');
       if (action === 'custom' && !ctx.prompt) throw new Error('请输入自定义指令');
       if (['title', 'desc', 'tags', 'outline'].includes(action) && !ctx.title && !ctx.body) throw new Error('请先填写标题或正文内容');
-      const r = await callAI(C.AI_PROMPTS[action](ctx), body.model);
+      const customSys = typeof body.system === 'string' && body.system.trim() ? body.system.trim() : undefined;
+      const customMax = Number(body.maxOutputTokens);
+      const maxTok = Number.isFinite(customMax) && customMax >= 512 && customMax <= 6144 ? Math.round(customMax) : undefined;
+      const customTemp = typeof body.temperature === 'number' && Number.isFinite(body.temperature) ? body.temperature : undefined;
+      const r = await callAI(C.AI_PROMPTS[action](ctx), body.model, maxTok, customSys, undefined, customTemp);
       return { ok: true, action, model: r.model, text: stripFence(r.text), usage: r.usage };
     },
     'POST /api/ai/slug': async (_req, _u, body) => {
