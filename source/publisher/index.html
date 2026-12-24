@@ -1006,7 +1006,10 @@ function syncUsageUsed() {
   if (document.activeElement !== inp) inp.value = m.usage?.todayUsed ?? 0;
 }
 function openSettings() {
-  const c = state.info.config;
+  const c = state.info?.config || {
+    siteUrl: 'https://www.daxin.xyz.ci', branch: 'main', proxy: 'none', proxyEffective: '浏览器直连 GitHub',
+    repoUrl: window.GH_STATE ? `https://github.com/${window.GH_STATE.cfg.owner}/${window.GH_STATE.cfg.repo}.git` : ''
+  };
   $('#setSite').value = c.siteUrl; $('#setProxy').value = 'none'; $('#setBranch').value = c.branch;
   $('#setProxyEff').textContent = '浏览器直连 GitHub';
   $('#setGhToken').type = 'password'; $('#btnShowGhToken').textContent = '显示';
@@ -1021,7 +1024,7 @@ function openSettings() {
   openModal('setModal');
 }
 $('#btnShowGhToken').onclick = () => { const i = $('#setGhToken'); i.type = i.type === 'password' ? 'text' : 'password'; $('#btnShowGhToken').textContent = i.type === 'password' ? '显示' : '隐藏'; };
-$('#btnClearGhToken').onclick = async () => { await api('/api/config', { clearGithubToken: true }); $('#setGhToken').value = ''; $('#setGhTokenState').textContent = '已清除 GitHub 令牌'; await loadInfo(); toast('已清除 GitHub 令牌', 'ok'); };
+$('#btnClearGhToken').onclick = async () => { await api('/api/config', { clearGithubToken: true }); $('#setGhToken').value = ''; $('#setGhTokenState').textContent = '已清除 GitHub 令牌'; toast('已清除 GitHub 令牌', 'ok'); try { await loadInfo(); } catch (_) {} };
 $('#btnSettings').onclick = openSettings;
 $('#aiModelTag').onclick = openSettings;
 $('#btnShowKey').onclick = () => { const i = $('#setAiKey'); i.type = i.type === 'password' ? 'text' : 'password'; $('#btnShowKey').textContent = i.type === 'password' ? '显示' : '隐藏'; };
@@ -1030,7 +1033,8 @@ $('#btnSaveSet').onclick = async () => {
     const body = { siteUrl: $('#setSite').value, branch: $('#setBranch').value, aiModel: state.aiModel,
       aiApiKey: $('#setAiKey').value.trim(), githubToken: $('#setGhToken').value.trim() };
     await api('/api/config', body);
-    await loadInfo(); updateAiTag(); closeModal('setModal'); toast('设置已保存', 'ok');
+    closeModal('setModal'); toast('设置已保存', 'ok');
+    try { await loadInfo(); updateAiTag(); } catch (e) { toast('读取仓库失败：' + e.message, 'err'); }
   } catch (e) { toast(e.message, 'err'); }
 };
 $('#btnClearKey').onclick = async () => {
@@ -1865,7 +1869,7 @@ $('#lView').onclick = () => window.open(state.info.config.siteUrl.replace(/\/$/,
   setView(state.view);
   try { await loadInfo(); }
   catch (e) { toast('加载失败：' + e.message, 'err'); }
-  newPost(true);
+  try { newPost(true); } catch (e) { console.error(e); }
   checkDeploy();
   if (!window.GH_STATE.cfg.token) {
     showLog('👋 首次使用：只需填一次 GitHub 令牌',
