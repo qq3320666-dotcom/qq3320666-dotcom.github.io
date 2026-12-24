@@ -550,9 +550,9 @@ main.links-mode aside,main.links-mode .editor{display:none}
 <input type="file" id="filePick" accept="image/*" multiple hidden>
 <input type="file" id="mdPick" accept=".md,.markdown,.txt" hidden>
 
-<script src="core.js?v=20261224d"></script>
-<script src="gh-api.js?v=20261224d"></script>
-<script src="frameworks.js?v=20261224d"></script>
+<script src="core.js?v=20261224e"></script>
+<script src="gh-api.js?v=20261224e"></script>
+<script src="frameworks.js?v=20261224e"></script>
 <script>
 const $ = s => document.querySelector(s);
 const state = { info: null, current: null /* {slug, extra} 或 null=新文章 */, tags: [], cats: [], dirty: false, coverMode: false, view: localStorage.getItem('bp_view') || 'split' };
@@ -972,7 +972,14 @@ function fmtLimit(m) {
   const left = m.usage ? `，今天还能用 ${m.usage.dayLeft}/${m.rpd} 次` : `，每天最多 ${m.rpd} 次`;
   return `每天最多 ${m.rpd} 次 · 每分钟最多 ${m.rpm} 次 · 每分钟约 ${Math.round(m.tpm / 10000)} 万字${left}`;
 }
+function syncAiState() {
+  if (window.GH_STATE && window.BP_CORE && window.BP_CORE.aiPublic) {
+    state.ai = window.BP_CORE.aiPublic();
+  }
+  return !!state.ai?.configured;
+}
 function updateAiTag() {
+  syncAiState();
   const ai = state.ai || { configured: false, model: '', models: [] };
   const m = ai.models.find(x => x.id === state.aiModel) || ai.models.find(x => x.id === ai.model);
   const b = $('#aiModelTag');
@@ -1037,7 +1044,7 @@ function openSettings() {
   $('#setGhTokenState').textContent = window.GH_STATE.cfg.token ? '已保存 GitHub 令牌（留空表示不修改）' : '尚未填写，粘贴后点「保存设置」';
   $('#setRepo').textContent = `直连仓库：${c.repoUrl}（提交即触发 GitHub Actions 自动部署）`;
   $('#setAiKey').value = ''; $('#setAiKey').type = 'password'; $('#btnShowKey').textContent = '显示';
-  $('#setAiKeyState').textContent = state.ai?.configured ? '已保存 Key（留空表示不修改）' : '尚未配置 Key，粘贴后点「保存设置」';
+  $('#setAiKeyState').textContent = state.ai?.configured ? '✅ 已保存 Key（留空表示不修改，直接点「保存设置」即可）' : '尚未配置 Key，粘贴后点「保存设置」或「测试当前模型」';
   $('#aiTestResult').textContent = '';
   state.aiModel = state.ai?.model || 'gemini-3.5-flash-lite';
   renderAiModels(); updateAiTag();
@@ -1052,8 +1059,10 @@ $('#btnSaveSet').onclick = async () => {
   try {
     const body = { siteUrl: $('#setSite').value, branch: $('#setBranch').value, aiModel: state.aiModel,
       aiApiKey: $('#setAiKey').value.trim(), githubToken: $('#setGhToken').value.trim() };
-    await api('/api/config', body);
-    closeModal('setModal'); toast('设置已保存', 'ok');
+    const r = await api('/api/config', body);
+    if (r.ai) state.ai = r.ai;
+    syncAiState(); updateAiTag();
+    closeModal('setModal'); toast(body.aiApiKey ? '设置已保存，Gemini Key 已生效' : '设置已保存', 'ok');
     try { await loadInfo(); updateAiTag(); } catch (e) { toast('读取仓库失败：' + e.message, 'err'); }
   } catch (e) { toast(e.message, 'err'); }
 };
@@ -1067,7 +1076,13 @@ $('#btnAiTest').onclick = () => withBusy($('#btnAiTest'), async () => {
   $('#aiTestResult').textContent = '测试中…';
   try {
     const r = await api('/api/ai/test', { model: state.aiModel, apiKey: key || undefined });
-    $('#aiTestResult').innerHTML = `<span style="color:var(--ok)">✓ 可用</span>（${esc(r.model)} · ${esc(r.limit)}）${key ? '，请点「保存设置」保存 Key' : ''}`;
+    let saved = false;
+    if (key) {
+      const c = await api('/api/config', { aiApiKey: key, aiModel: state.aiModel });
+      if (c.ai) state.ai = c.ai;
+      syncAiState(); updateAiTag(); saved = true;
+    }
+    $('#aiTestResult').innerHTML = `<span style="color:var(--ok)">✓ 可用</span>（${esc(r.model)} · ${esc(r.limit)}）${saved ? '，Key 已自动保存' : ''}`;
     await refreshAiUsage();
   } catch (e) {
     $('#aiTestResult').innerHTML = `<span style="color:var(--err)">✗ ${esc(e.message)}</span>`;
@@ -1102,11 +1117,18 @@ const AI_LABELS = { title: '拟标题', desc: '写摘要', tags: '加标签', ou
 let aiCtx = null;
 async function aiAction(action) {
   const btn = document.querySelector(`[data-ai="${action}"]`);
+  syncAiState();
   if (!state.ai?.configured && !$('#setAiKey').value.trim()) {
     toast('请先在「设置 → Gemini AI」里粘贴免费 API Key', 'err'); return openSettings();
   }
-  if (!state.ai?.configured && $('#setAiKey').value.trim() && !confirm('检测到新填写的 API Key，要先保存设置再使用吗？')) return;
-  if (!state.ai?.configured) { try { await api('/api/config', { aiApiKey: $('#setAiKey').value.trim(), aiModel: state.aiModel }); await loadInfo(); updateAiTag(); } catch (e) { return toast(e.message, 'err'); } }
+  if (!state.ai?.configured) {
+    try {
+      const c = await api('/api/config', { aiApiKey: $('#setAiKey').value.trim(), aiModel: state.aiModel });
+      if (c.ai) state.ai = c.ai;
+      syncAiState(); updateAiTag();
+      $('#setAiKey').value = '';
+    } catch (e) { return toast(e.message, 'err'); }
+  }
   let customPrompt = '';
   if (action === 'custom') { customPrompt = prompt('给 AI 的指令（会附上当前标题与正文）：', '把这篇文章改写成更口语化的风格'); if (!customPrompt) return; }
   const ta2 = $('#body');
@@ -1150,13 +1172,17 @@ function applyAiResult(how) {
 }
 // ---------------- 按分类文风写整篇（灵感成文） ----------------
 async function ensureAiReady() {
+  syncAiState();
   if (!state.ai?.configured && !$('#setAiKey').value.trim()) {
     toast('请先在「设置 → Gemini AI」里粘贴免费 API Key', 'err'); openSettings(); return false;
   }
-  if (!state.ai?.configured && $('#setAiKey').value.trim() && !confirm('检测到新填写的 API Key，要先保存设置再使用吗？')) return false;
   if (!state.ai?.configured) {
-    try { await api('/api/config', { aiApiKey: $('#setAiKey').value.trim(), aiModel: state.aiModel }); await loadInfo(); updateAiTag(); }
-    catch (e) { toast(e.message, 'err'); return false; }
+    try {
+      const c = await api('/api/config', { aiApiKey: $('#setAiKey').value.trim(), aiModel: state.aiModel });
+      if (c.ai) state.ai = c.ai;
+      syncAiState(); updateAiTag();
+      $('#setAiKey').value = '';
+    } catch (e) { toast(e.message, 'err'); return false; }
   }
   return true;
 }
