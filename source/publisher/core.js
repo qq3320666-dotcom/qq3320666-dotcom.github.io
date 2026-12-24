@@ -18,6 +18,29 @@ const FREE_MODELS = [
   { id: 'gemini-flash-latest', name: 'Gemini Flash Latest', group: '标准 · 高质量', rpm: 5, tpm: 250000, rpd: 20, note: '别名，自动指向最新 Flash' },
 ];
 
+// ---------- 收费层专属模型（免费层不可用，必须开通 Google AI Studio 付费层并绑卡） ----------
+// 单价：美元 / 每 100 万 token（输出含思考 token），来源 https://ai.google.dev/gemini-api/docs/pricing
+const PAID_MODELS = [
+  { id: 'gemini-4-carbon', name: 'Gemini 4 Carbon', group: '付费专属 · 最强推理', tier: 'paid', inPrice: '$4.00', outPrice: '$20.00', note: '免费层不可用；最强推理，适合深度长文。每百万 token 输入 $4 / 输出 $20' },
+  { id: 'gemini-4-neon', name: 'Gemini 4 Neon', group: '付费专属 · 前沿质量', tier: 'paid', inPrice: '$3.00', outPrice: '$15.00', note: '免费层不可用；前沿质量与速度兼顾。每百万 token 输入 $3 / 输出 $15' },
+  { id: 'gemini-3.1-pro-preview', name: 'Gemini 3.1 Pro Preview', group: '付费专属 · Pro 级', tier: 'paid', inPrice: '$2.00', outPrice: '$12.00', note: '免费层不可用；超过 20 万 token 提示为输入 $4 / 输出 $18。每百万 token 输入 $2 / 输出 $12' },
+];
+// 付费层价目表：包含免费模型在付费层的单价，便于对照「开通付费后会怎么收费」
+const PAID_PRICE_TABLE = [
+  { id: 'gemini-4-carbon', name: 'Gemini 4 Carbon', free: '不可用', inPrice: '$4.00', outPrice: '$20.00' },
+  { id: 'gemini-4-neon', name: 'Gemini 4 Neon', free: '不可用', inPrice: '$3.00', outPrice: '$15.00' },
+  { id: 'gemini-3.1-pro-preview', name: 'Gemini 3.1 Pro', free: '不可用', inPrice: '$2.00', outPrice: '$12.00' },
+  { id: 'gemini-4-helium', name: 'Gemini 4 Helium', free: '有', inPrice: '$1.50', outPrice: '$7.50' },
+  { id: 'gemini-4-hydrogen', name: 'Gemini 4 Hydrogen', free: '有', inPrice: '$1.50', outPrice: '$7.50' },
+  { id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash', free: '有', inPrice: '$0.75', outPrice: '$3.75', note: '2026-12-31 前；2027-01-01 起 $1.50 / $7.50' },
+  { id: 'gemini-3.6-flash', name: 'Gemini 3.6 Flash', free: '有', inPrice: '$0.75', outPrice: '$3.75', note: '2026-12-31 前；2027-01-01 起 $1.50 / $7.50' },
+  { id: 'gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash-Lite（默认）', free: '有', inPrice: '$0.30', outPrice: '$2.50' },
+  { id: 'gemini-3.1-flash-lite', name: 'Gemini 3.1 Flash-Lite', free: '有', inPrice: '$0.25', outPrice: '$1.50', note: '音频输入 $0.50' },
+  { id: 'gemini-3-flash-preview', name: 'Gemini 3 Flash Preview', free: '有', inPrice: '$0.50', outPrice: '$3.00', note: '音频输入 $1.00' },
+  { id: 'gemini-2.5-flash-lite', name: 'Gemini 2.5 Flash-Lite', free: '有', inPrice: '$0.10', outPrice: '$0.40', note: '音频输入 $0.30' },
+];
+const ALL_MODELS = [...FREE_MODELS, ...PAID_MODELS];
+
 // ---------- AI 免费额度本地用量统计（不进博客仓库） ----------
 const USAGE_KEY = 'bp_ai_usage';
 function loadUsage() { try { return JSON.parse(localStorage.getItem(USAGE_KEY) || '{}') || {}; } catch (_) { return {}; } }
@@ -108,13 +131,14 @@ function blockAiModelToday(m) {
   saveUsage();
 }
 function aiLimitText(m) {
+  if (m.tier === 'paid') return `按量计费：输入 ${m.inPrice} / 输出 ${m.outPrice}（美元 / 每百万 token，输出含思考）`;
   return `每天最多 ${m.rpd} 次 · 每分钟最多 ${m.rpm} 次 · 每分钟约 ${Math.round(m.tpm / 10000)} 万字`;
 }
 function aiModelsPublic() {
-  return FREE_MODELS.map(m => ({ ...m, limitText: aiLimitText(m), usage: aiUsage(m.id) }));
+  return ALL_MODELS.map(m => ({ ...m, limitText: aiLimitText(m), usage: aiUsage(m.id) }));
 }
 function aiPublic() {
-  return { configured: !!config.aiApiKey, model: config.aiModel, models: aiModelsPublic(), guard: true };
+  return { configured: !!config.aiApiKey, model: config.aiModel, models: aiModelsPublic(), paidPriceTable: PAID_PRICE_TABLE, guard: true };
 }
 
 function unquote(v) {
@@ -453,7 +477,8 @@ async function callGemini(prompt, { model, apiKey, maxOutputTokens = 3072, syste
   const key = apiKey || BP_CFG.aiKey;
   const m = model || BP_CFG.aiModel;
   if (!key) throw new Error('请先在「设置 → Gemini AI」里填写免费 API Key');
-  assertAiQuota(FREE_MODELS.find(x => x.id === m) || FREE_MODELS[0]);
+  const fm = FREE_MODELS.find(x => x.id === m);
+  if (fm) assertAiQuota(fm); // 免费层硬熔断；收费层按量计费，不受免费次数限制
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`;
   const payload = {
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
@@ -468,10 +493,13 @@ async function callGemini(prompt, { model, apiKey, maxOutputTokens = 3072, syste
       if (!r.ok) {
         const msg = j?.error?.message || `HTTP ${r.status}`;
         if (r.status === 429) {
-          const fm = FREE_MODELS.find(x => x.id === m);
-          if (fm) blockAiModelToday(fm);
-          const e = new Error(`🛑 免费额度已用完（429）：${msg}。为防扣费已拦截该模型，请换模型或核对 AI Studio 后重置本机计数。`);
-          e.code = 'AI_FREE_LIMIT'; throw e;
+          if (fm) {
+            blockAiModelToday(fm);
+            const e = new Error(`🛑 免费额度已用完（429）：${msg}。为防扣费已拦截该模型，请换模型或核对 AI Studio 后重置本机计数。`);
+            e.code = 'AI_FREE_LIMIT'; throw e;
+          }
+          const e = new Error(`付费模型请求被限流（429）：${msg}。请稍后重试或到 AI Studio 核对付费层状态与账单。`);
+          e.status = 429; throw e;
         }
         const e = new Error(msg); e.status = r.status;
         if (/API key|not found|permission/i.test(msg)) throw e;
@@ -490,7 +518,7 @@ async function callGemini(prompt, { model, apiKey, maxOutputTokens = 3072, syste
   throw last;
 }
 function aiPublic() {
-  return { configured: !!BP_CFG.aiKey, model: BP_CFG.aiModel, models: aiModelsPublic(), guard: true };
+  return { configured: !!BP_CFG.aiKey, model: BP_CFG.aiModel, models: aiModelsPublic(), paidPriceTable: PAID_PRICE_TABLE, guard: true };
 }
 
 
@@ -523,7 +551,7 @@ function collectStyleSamples(category, maxSamples = 3, slugs = []) {
 
 
 window.BP_CORE = {
-  FREE_MODELS, aiLimitText, aiModelsPublic, aiPublic, aiUsage, assertAiQuota, blockAiModelToday,
+  FREE_MODELS, PAID_MODELS, PAID_PRICE_TABLE, ALL_MODELS, aiLimitText, aiModelsPublic, aiPublic, aiUsage, assertAiQuota, blockAiModelToday,
   unquote, parseInlineList, KNOWN, parsePost, parsePostRaw, q, buildPost,
   parseLinks, buildLinks, safeSlug, cleanEnglishSlug, uniqueSlug,
   TOPIC_DIRECTION_GROUPS, ALL_TOPIC_DIRECTIONS, normDirections, isSmallAndBig, directionGuide,

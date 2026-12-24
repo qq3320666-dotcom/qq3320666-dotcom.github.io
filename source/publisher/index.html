@@ -306,7 +306,7 @@ main.links-mode aside,main.links-mode .editor{display:none}
     <div style="display:none"><label>网络代理</label><input id="setProxy"><div class="hint" id="setProxyEff"></div></div>
     <div><label>分支</label><input id="setBranch"></div>
     <div class="hint" id="setRepo"></div>
-    <div class="set-hd">🤖 Gemini AI（免费层模型，可自由切换）</div>
+    <div class="set-hd">🤖 Gemini AI（免费层 / 收费层分开，价格写明）</div>
     <div>
       <label>Gemini API Key <a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--pri)">免费获取 ↗</a>（只保存在当前浏览器，不会进入博客仓库）</label>
       <div class="row"><input id="setAiKey" type="password" placeholder="留空表示不修改已保存的 Key"><button id="btnShowKey" title="显示/隐藏">显示</button><button id="btnClearKey" title="清除已保存的 Key">清除</button></div>
@@ -318,6 +318,13 @@ main.links-mode aside,main.links-mode .editor{display:none}
     </div>
     <div class="ai-note" id="aiFreeNote"></div>
     <div class="ai-note" id="aiGuardNote"></div>
+    <div class="set-hd" style="margin-top:10px">💳 收费层专属模型（免费层用不了，必须先在 Google AI Studio 开通付费层并绑卡）</div>
+    <div>
+      <div class="hint" style="margin-bottom:6px">钱直接付给 Google，发布器不收任何费用；<b>按实际 token 用量计费，不按次</b>。单位是「美元 / 每 100 万 token」，输出含思考 token。选中前会再确认一次。</div>
+      <div class="ai-models" id="paidModelList"></div>
+    </div>
+    <div class="ai-note" id="paidPriceNote"></div>
+    <div class="ai-note" id="paidPriceTable"></div>
     <div class="ai-note">
       <div style="font-weight:600;color:var(--txt);margin-bottom:6px">用量校准（次数与 token 均为本机估算，不实时同步 Google 官方数据；官方准确用量请看 <a href="https://aistudio.google.com/" target="_blank" style="color:var(--pri)">AI Studio 面板</a>）</div>
       <div class="row" style="flex-wrap:wrap">
@@ -550,9 +557,9 @@ main.links-mode aside,main.links-mode .editor{display:none}
 <input type="file" id="filePick" accept="image/*" multiple hidden>
 <input type="file" id="mdPick" accept=".md,.markdown,.txt" hidden>
 
-<script src="core.js?v=20261224e"></script>
-<script src="gh-api.js?v=20261224e"></script>
-<script src="frameworks.js?v=20261224e"></script>
+<script src="core.js?v=20261224f"></script>
+<script src="gh-api.js?v=20261224f"></script>
+<script src="frameworks.js?v=20261224f"></script>
 <script>
 const $ = s => document.querySelector(s);
 const state = { info: null, current: null /* {slug, extra} 或 null=新文章 */, tags: [], cats: [], dirty: false, coverMode: false, view: localStorage.getItem('bp_view') || 'split' };
@@ -984,6 +991,7 @@ function updateAiTag() {
   const m = ai.models.find(x => x.id === state.aiModel) || ai.models.find(x => x.id === ai.model);
   const b = $('#aiModelTag');
   if (!ai.configured) { b.textContent = '✨ AI 未配置（点此设置）'; return; }
+  if (m?.tier === 'paid') { b.textContent = `💳 ${m.name} · 按量计费（输入 ${m.inPrice} / 输出 ${m.outPrice} $/百万）`; return; }
   const left = m?.usage ? (m.usage.dayBlocked ? ' · 🛑 已拦截防扣费' : ` · 今天还能用 ${m.usage.dayLeft}/${m.rpd} 次`) : '';
   b.textContent = `✨ ${m ? m.name : ai.model}${left}`;
 }
@@ -996,7 +1004,7 @@ async function refreshAiUsage() {
   } catch (_) {}
 }
 function renderAiModels() {
-  const models = state.ai?.models || [];
+  const models = (state.ai?.models || []).filter(m => m.tier !== 'paid');
   const groups = [...new Set(models.map(m => m.group))];
   $('#aiModelList').innerHTML = groups.map(g => `
     <div style="grid-column:1/-1;font-size:11.5px;color:var(--muted);padding:4px 6px 0">${esc(g)}</div>
@@ -1023,6 +1031,45 @@ function renderAiModels() {
   }
   $('#aiFreeNote').innerHTML = '免费层说明：完全不花钱，但每天/每分钟有次数上限。<b>「今天还能用几次」是本机按你的使用记录估算</b>，每天太平洋时间午夜清零；如果别的软件也用同一个 Google 项目，实际可能更少。限额按 <b>Google Cloud 项目</b>统计（同项目多建 Key 不会叠加），最终以 <a href="https://aistudio.google.com/" target="_blank" style="color:var(--pri)">AI Studio 面板</a>为准。免费层的请求内容可能被 Google 用于改进产品。';
   $('#aiGuardNote').innerHTML = '<b style="color:var(--err)">🛑 防扣费保护已开启</b>：本机按每个模型的免费次数（500 / 20 次每天）计数，达到上限或 Google 返回 429 后，<b>直接拦截、不再发送任何请求</b>，避免已绑定银行卡的账号自动进入付费计费。换一个模型可继续用；若官方额度其实还有，核对 <a href="https://aistudio.google.com/" target="_blank" style="color:var(--pri)">AI Studio</a> 后点下方「校准今日已用」或「重置本机计数」即可放行。';
+  renderPaidModels();
+  renderPaidPriceTable();
+}
+function renderPaidModels() {
+  const box = $('#paidModelList'); if (!box) return;
+  const paid = (state.ai?.models || []).filter(m => m.tier === 'paid');
+  box.innerHTML = paid.map(m => `
+    <div class="ai-model ${state.aiModel === m.id ? 'on' : ''}" data-id="${esc(m.id)}">
+      <input type="radio" name="aiModel" ${state.aiModel === m.id ? 'checked' : ''} style="width:auto" readonly>
+      <div><div class="nm">💳 ${esc(m.name)}</div><div class="id">${esc(m.id)}</div></div>
+      <div class="lim">输入 <b>${esc(m.inPrice)}</b> / 输出 <b>${esc(m.outPrice)}</b><br><small>美元 / 每百万 token · 按量计费</small></div>
+      <div class="nt">${esc(m.note)}</div>
+    </div>`).join('');
+  box.querySelectorAll('.ai-model').forEach(el => el.onclick = () => {
+    const m = paid.find(x => x.id === el.dataset.id);
+    const ok = confirm(`切换到收费模型「${m.name}」？\n\n单价：输入 ${m.inPrice} / 输出 ${m.outPrice}（美元 / 每百万 token，输出含思考）\n前提：你已在 Google AI Studio 开通付费层并绑定银行卡，否则调用会失败。\n\n钱直接付给 Google，发布器不收费；本机免费额度熔断对它不生效。确定切换吗？`);
+    if (!ok) { renderAiModels(); return; }
+    state.aiModel = m.id; renderAiModels(); updateAiTag(); $('#aiTestResult').textContent = '';
+    toast('已切到收费模型：' + m.name + '（按量计费）', 'ok');
+  });
+}
+function renderPaidPriceTable() {
+  const note = $('#paidPriceNote'), box = $('#paidPriceTable');
+  if (!note || !box) return;
+  const rows = state.ai?.paidPriceTable || [];
+  const est = r => {
+    const i = parseFloat(r.inPrice.replace(/[^\d.]/g, '')), o = parseFloat(r.outPrice.replace(/[^\d.]/g, ''));
+    if (!i || !o) return '';
+    const usd = 0.002 * i + 0.003 * o; // 约 1500 字文章：输入 2 千 + 输出 3 千 token
+    return `≈ ¥${(usd * 7.2).toFixed(2)}`;
+  };
+  note.innerHTML = '<b>收费层价目表（2026-12-24 核对 Google 官方）</b>：开通付费层后，该 Google 项目的请求按下面单价计费，不再受免费层每日次数限制。以写一篇约 1500 字文章（输入约 2 千 token、输出约 3 千 token）估算，实际随输出长度与思考 token 浮动。';
+  box.innerHTML = `<table style="width:100%;border-collapse:collapse;font-size:11.5px">
+    <tr style="text-align:left;color:var(--muted);border-bottom:1px solid var(--line)"><th style="padding:4px 6px">模型</th><th>免费层</th><th>输入 $/百万</th><th>输出 $/百万</th><th>写一篇约</th></tr>
+    ${rows.map(r => `<tr style="border-bottom:1px solid var(--line)">
+      <td style="padding:4px 6px"><b>${esc(r.name)}</b><br><small style="color:var(--muted)">${esc(r.id)}${r.note ? ' · ' + esc(r.note) : ''}</small></td>
+      <td>${esc(r.free)}</td><td>${esc(r.inPrice)}</td><td>${esc(r.outPrice)}</td><td>${est(r)}</td>
+    </tr>`).join('')}
+  </table><div class="hint" style="margin-top:6px">价格来源：<a href="https://ai.google.dev/gemini-api/docs/pricing" target="_blank" style="color:var(--pri)">Google Gemini API 官方定价 ↗</a>。未开通付费层时，上面标「有」的模型仍按免费额度使用、不扣费；标「不可用」的三个模型必须付费才能调用。</div>`;
 }
 function syncUsageUsed() {
   const sel = $('#usageModel'), inp = $('#usageUsed');

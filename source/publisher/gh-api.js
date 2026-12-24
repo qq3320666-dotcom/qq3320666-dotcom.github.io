@@ -150,7 +150,7 @@
   const stripFence = t => String(t || '').replace(/^```(?:markdown|md|text)?\s*\n?/, '').replace(/\n?```\s*$/, '').trim();
 
   async function callAI(prompt, model, maxOutputTokens, system, apiKey) {
-    const m = model && C.FREE_MODELS.some(x => x.id === model) ? model : cfg.aiModel;
+    const m = model && C.ALL_MODELS.some(x => x.id === model) ? model : cfg.aiModel;
     return await C.callGemini(prompt, { model: m, apiKey, maxOutputTokens, system });
   }
 
@@ -268,7 +268,7 @@
         cfg.token = body.githubToken.trim(); treeCache = postsCache = postsFullCache = null;
       }
       if (body.clearGithubToken) { cfg.token = ''; treeCache = postsCache = postsFullCache = null; }
-      if (typeof body.aiModel === 'string' && C.FREE_MODELS.some(m => m.id === body.aiModel.trim())) cfg.aiModel = body.aiModel.trim();
+      if (typeof body.aiModel === 'string' && C.ALL_MODELS.some(m => m.id === body.aiModel.trim())) cfg.aiModel = body.aiModel.trim();
       if (typeof body.aiApiKey === 'string' && body.aiApiKey.trim()) cfg.aiKey = body.aiApiKey.trim();
       if (body.clearAiKey) cfg.aiKey = '';
       saveCfg();
@@ -282,9 +282,9 @@
     },
     'POST /api/ai/usage': async (_req, _u, body) => {
       const action = String(body.action || '');
-      const model = body.model && C.FREE_MODELS.some(x => x.id === body.model) ? body.model : cfg.aiModel;
+      const model = body.model && C.ALL_MODELS.some(x => x.id === body.model) ? body.model : cfg.aiModel;
       const m = C.FREE_MODELS.find(x => x.id === model);
-      if (action === 'calibrate') {
+      if (m && action === 'calibrate') {
         const used = Number(body.used);
         if (!Number.isInteger(used) || used < 0 || used > m.rpd) throw new Error(`今日已用次数需为 0 ~ ${m.rpd} 的整数`);
         const rec = C.aiUsageData[model] || {};
@@ -293,7 +293,8 @@
       } else if (action === 'reset') {
         if (body.model) delete C.aiUsageData[body.model]; else C.aiUsageData = {};
         C.saveUsage();
-      } else throw new Error('未知的用量操作：' + action);
+      } else if (action === 'calibrate' && !m) throw new Error('付费模型按量计费，没有免费次数可校准；准确用量请看 Google AI Studio 账单');
+      else throw new Error('未知的用量操作：' + action);
       return { ok: true, action, model, usage: C.aiUsage(model), ai: C.aiPublic(), config: { ...cfg, token: undefined, aiApiKey: undefined } };
     },
     'POST /api/ai': async (_req, _u, body) => {
