@@ -556,6 +556,84 @@ ${ctx.topic}${ctx.extra ? '\n\n【补充要求（受众、具体事实/硬账素
     }
   };
 
+  function buildMetaRequest(packId, spec, { body, fields = {}, existingCats = [] } = {}) {
+    const want = {
+      title: !!fields.title,
+      desc: !!fields.desc,
+      tags: !!fields.tags,
+      slug: !!fields.slug,
+      category: !!fields.category,
+    };
+    const isRaw = packId === 'raw';
+    const tasks = [];
+    const formatLines = [];
+
+    if (want.title) {
+      const styleHint = isRaw && spec
+        ? `紧扣「${spec.no}：${spec.name}」的原味气质与人性开关（${spec.humanSwitch || spec.short}），有反差、锋芒、悬念或金句张力，拒绝平庸鸡汤和 AI 味`
+        : '自然、简洁、有吸引力，贴合个人博客「星星点灯」质感';
+      tasks.push(`- 标题候选（titles）：生成 3 个不同切入角度的中文标题，${styleHint}，每条 10~28 字，不要序号和书名号。`);
+      formatLines.push('标题1：<候选标题1>\n标题2：<候选标题2>\n标题3：<候选标题3>');
+    }
+    if (want.desc) {
+      tasks.push('- 摘要描述（desc）：写一段 60~110 字的中文摘要（用于首页卡片与搜索引擎），单段输出，保留文章核心观点与张力，不要加引号或前缀。');
+      formatLines.push('摘要：<60~110字中文摘要>');
+    }
+    if (want.tags) {
+      tasks.push('- 标签（tags）：提炼 3~6 个最精准的中文标签，用中文逗号「，」分隔，不要加 # 号。');
+      formatLines.push('标签：<标签1>，<标签2>，<标签3>');
+    }
+    if (want.slug) {
+      tasks.push('- 英文网址（slug）：2~4 个英文小写单词，用短横线 - 连接，贴合文章核心意象，参考风格：first-light、where-the-tide-comes-from。');
+      formatLines.push('网址：<english-kebab-slug>');
+    }
+    if (want.category) {
+      const catHint = existingCats.length ? `优先从博客已有分类【${existingCats.join('、')}】中选最贴切的一个；都不贴切再给一个 2~4 字新分类` : '给出 1 个最贴切的 2~4 字中文分类（如 随笔、商业、实事、复盘）';
+      tasks.push(`- 分类（category）：${catHint}，只输出 1 个分类名。`);
+      formatLines.push('分类：<分类名>');
+    }
+
+    const system = '你是中文博客「星星点灯」的资深内容编辑，擅长根据已定稿正文一次性精准提炼高点击标题与规范元数据。严格按指定键值格式输出，不要任何多余解释或 Markdown 代码块。';
+    const prompt = `请根据下面已经生成好的文章正文，**仅生成用户勾选的以下配套信息**（未列出的项不要输出）：
+
+${tasks.join('\n')}
+
+【严格输出格式（只输出下列行，不要解释、不要代码块）】
+${formatLines.join('\n')}
+
+【文章所用框架】${spec ? `${spec.no} · ${spec.name}（${isRaw ? '原味实战版' : '温和博客版'}）` : '自定义'}
+
+【文章正文】
+${String(body || '').slice(0, 6000)}`;
+
+    return { prompt, system, maxOutputTokens: 1024, temperature: isRaw ? 0.82 : 0.72 };
+  }
+
+  function parseMetaResult(text) {
+    const raw = String(text || '').replace(/^```(?:text|markdown|json)?\s*\n?/, '').replace(/\n?```\s*$/, '').trim();
+    const out = { titles: [], desc: '', tags: [], slug: '', category: '' };
+    const cleanVal = s => String(s || '').trim().replace(/^["'「『【]+|["'」』】]+$/g, '').trim();
+
+    for (const line of raw.split(/\r?\n/)) {
+      const l = line.trim();
+      if (!l) continue;
+      let m;
+      if ((m = l.match(/^标题\s*\d*\s*[：:]\s*(.+)$/))) {
+        const t = cleanVal(m[1]).replace(/^\d+[.、)]\s*/, '');
+        if (t && !out.titles.includes(t)) out.titles.push(t);
+      } else if ((m = l.match(/^摘要(?:描述)?\s*[：:]\s*(.+)$/))) {
+        out.desc = cleanVal(m[1]);
+      } else if ((m = l.match(/^标签\s*[：:]\s*(.+)$/))) {
+        out.tags = m[1].split(/[，,、\s|/]+/).map(s => cleanVal(s).replace(/^#/, '')).filter(Boolean).slice(0, 8);
+      } else if ((m = l.match(/^(?:英文)?网址\s*[：:]\s*(.+)$/i)) || (m = l.match(/^slug\s*[：:]\s*(.+)$/i))) {
+        out.slug = m[1].trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
+      } else if ((m = l.match(/^(?:推荐)?分类\s*[：:]\s*(.+)$/))) {
+        out.category = cleanVal(m[1]).split(/[，,、\s/]+/)[0] || '';
+      }
+    }
+    return out;
+  }
+
   window.BP_FRAMEWORK_PACKS = PACKS;
   window.BP_FRAMEWORK_FORMATS = FORMAT_GUIDES;
   window.BP_FRAMEWORK_INTENSITIES = INTENSITY_GUIDES;
@@ -564,6 +642,8 @@ ${ctx.topic}${ctx.extra ? '\n\n【补充要求（受众、具体事实/硬账素
     return pack.buildRequest(spec, ctx || {});
   };
   window.BP_FRAMEWORK_SKELETON = buildSkeleton;
+  window.BP_FRAMEWORK_META_BUILD = buildMetaRequest;
+  window.BP_FRAMEWORK_META_PARSE = parseMetaResult;
 
   // 向后兼容旧接口
   window.BP_FRAMEWORKS = LEGACY_FRAMEWORKS;

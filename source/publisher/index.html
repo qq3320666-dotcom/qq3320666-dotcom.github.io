@@ -186,7 +186,16 @@ main.links-mode aside,main.links-mode .editor{display:none}
 .frame-formula{margin-top:8px;border:1px dashed #cdd7ff;border-radius:8px;padding:8px 10px;background:#fff}
 .frame-formula summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--pri2)}
 .frame-formula pre{margin:6px 0 0;white-space:pre-wrap;font:12px/1.65 Consolas,"Microsoft YaHei",monospace;color:#333;background:#fafbfe;padding:8px;border-radius:6px}
-@media (max-width:720px){.frame-packs{grid-template-columns:1fr}#frameList{grid-template-columns:1fr !important}}
+.fr-meta-box{border:1px solid #d5dcfa;border-radius:10px;padding:12px 14px;background:#f7f9ff;display:grid;gap:10px}
+.fr-checks{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fr-chk{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:16px;border:1px solid var(--line);background:#fff;font-size:12.5px;color:var(--text);cursor:pointer;user-select:none;margin:0}
+.fr-chk:has(input:checked){background:#eef1ff;border-color:var(--pri);color:var(--pri2);font-weight:600}
+.fr-chk input{width:auto;margin:0}
+.fr-title-picks{display:grid;gap:5px}
+.fr-title-pick{text-align:left;padding:6px 10px;border-radius:8px;font-size:13px;background:#fff;border:1px solid var(--line);line-height:1.45}
+.fr-title-pick.on{background:#eef1ff;border-color:var(--pri);color:var(--pri2);font-weight:600}
+.fr-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:8px}
+@media (max-width:720px){.frame-packs{grid-template-columns:1fr}#frameList{grid-template-columns:1fr !important}.fr-grid>div{grid-column:span 12 !important}}
 </style>
 </head>
 <body>
@@ -558,6 +567,59 @@ main.links-mode aside,main.links-mode .editor{display:none}
   </div>
 </div></div>
 
+<div class="modal" id="frameResultModal"><div class="box" style="max-width:920px">
+  <div class="hd"><span id="frTitle">📐 生成结果</span><div class="sp"></div><button id="btnFrBack" style="margin-right:8px">← 返回换版/调框架</button><button onclick="closeModal('frameResultModal')">关闭</button></div>
+  <div class="bd" style="display:grid;gap:12px;max-height:84vh;overflow:auto">
+    <div>
+      <div class="row" style="margin-bottom:4px">
+        <label style="margin:0">生成的文章正文（可直接修改）</label>
+        <div class="sp"></div>
+        <span class="hint" id="frWordCount"></span>
+      </div>
+      <textarea id="frBody" class="ai-result" style="min-height:240px"></textarea>
+    </div>
+    <div class="fr-meta-box">
+      <div class="row" style="flex-wrap:wrap;gap:6px">
+        <b style="font-size:13px;color:var(--pri2)">🎯 是否需要生成标题、标签等配套信息？（由你决定，不点不消耗额度）</b>
+        <div class="sp"></div>
+        <button type="button" id="btnFrChkAll" style="padding:2px 8px;font-size:11.5px">全选</button>
+        <button type="button" id="btnFrChkNone" style="padding:2px 8px;font-size:11.5px">全不选</button>
+      </div>
+      <div class="fr-checks">
+        <label class="fr-chk"><input type="checkbox" data-frmeta="title" checked>标题（3 个候选）</label>
+        <label class="fr-chk"><input type="checkbox" data-frmeta="tags" checked>标签</label>
+        <label class="fr-chk"><input type="checkbox" data-frmeta="desc" checked>摘要描述</label>
+        <label class="fr-chk"><input type="checkbox" data-frmeta="slug">英文网址</label>
+        <label class="fr-chk"><input type="checkbox" data-frmeta="category">推荐分类</label>
+        <button type="button" class="pri" id="btnFrGenMeta" style="margin-left:auto">✨ 按勾选生成配套信息</button>
+      </div>
+      <div class="hint" id="frMetaHint">只把勾选的项打包成 1 次 AI 请求生成；只想用正文可直接点下方按钮，无需生成。</div>
+      <div id="frMetaOut" style="display:none;gap:8px">
+        <div id="frTitlePicksWrap" style="display:none">
+          <label>候选标题（点选一条填入下方标题框，也可手改）</label>
+          <div id="frTitlePicks" class="fr-title-picks"></div>
+        </div>
+        <div class="fr-grid">
+          <div class="c8"><label>标题</label><input id="frMetaTitle" placeholder="未生成（填入时保持原样）"></div>
+          <div class="c4"><label>分类</label><input id="frMetaCat" list="catList" placeholder="未生成（填入时保持原样）"></div>
+          <div class="c6"><label>标签（中文逗号分隔）</label><input id="frMetaTags" placeholder="未生成（填入时保持原样）"></div>
+          <div class="c6"><label>英文网址（slug）</label><input id="frMetaSlug" placeholder="未生成（留空保存时自动生成）"></div>
+          <div class="c12"><label>摘要描述</label><textarea id="frMetaDesc" rows="2" placeholder="未生成（填入时保持原样）"></textarea></div>
+        </div>
+      </div>
+    </div>
+    <div class="row" style="flex-wrap:wrap;gap:8px">
+      <button class="pri" id="btnFrNewPost">📝 新建文章并填入</button>
+      <button id="btnFrFillCur" title="替换当前正文，且仅更新已生成的标题/标签等字段">📥 填入当前文章</button>
+      <button id="btnFrAppendBody" title="只把正文追加到编辑器末尾，不动标题/标签">➕ 仅追加正文</button>
+      <button id="btnFrCopy">📋 复制正文</button>
+      <div class="sp"></div>
+      <button id="btnFrAgain">↺ 同条件再写一版</button>
+    </div>
+    <div class="hint" id="frStatusMeta"></div>
+  </div>
+</div></div>
+
 <div class="modal" id="readModal"><div class="box" style="max-width:620px">
   <div class="hd"><span>🔊 免费语音朗读</span><div class="sp"></div><button onclick="closeRead()">关闭</button></div>
   <div class="bd" style="display:grid;gap:12px">
@@ -581,9 +643,9 @@ main.links-mode aside,main.links-mode .editor{display:none}
 <input type="file" id="filePick" accept="image/*" multiple hidden>
 <input type="file" id="mdPick" accept=".md,.markdown,.txt" hidden>
 
-<script src="core.js?v=20261224g"></script>
-<script src="gh-api.js?v=20261224g"></script>
-<script src="frameworks.js?v=20261224g"></script>
+<script src="core.js?v=20261224h"></script>
+<script src="gh-api.js?v=20261224h"></script>
+<script src="frameworks.js?v=20261224h"></script>
 <script>
 const $ = s => document.querySelector(s);
 const state = { info: null, current: null /* {slug, extra} 或 null=新文章 */, tags: [], cats: [], dirty: false, coverMode: false, view: localStorage.getItem('bp_view') || 'split' };
@@ -1522,12 +1584,55 @@ $('#btnFramePreview').onclick = () => {
     `当前版本：<b>${esc(pack.name)}</b>${req.variant ? ` ｜ 变体：<b>${esc(req.variant.name)}</b>` : ''}`,
     [`=== SYSTEM INSTRUCTION ===\n${sysText}`, `=== USER PROMPT ===\n${req.prompt}`]);
 };
-$('#btnFrameWrite').onclick = async () => {
+let frameLastRun = null;
+function loadFrameMetaPrefs() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('bp_frame_meta_prefs') || 'null');
+    if (saved && typeof saved === 'object') {
+      document.querySelectorAll('[data-frmeta]').forEach(cb => {
+        if (cb.dataset.frmeta in saved) cb.checked = !!saved[cb.dataset.frmeta];
+      });
+    }
+  } catch (_) {}
+}
+function saveFrameMetaPrefs() {
+  const obj = {};
+  document.querySelectorAll('[data-frmeta]').forEach(cb => { obj[cb.dataset.frmeta] = cb.checked; });
+  try { localStorage.setItem('bp_frame_meta_prefs', JSON.stringify(obj)); } catch (_) {}
+}
+document.querySelectorAll('[data-frmeta]').forEach(cb => cb.onchange = saveFrameMetaPrefs);
+$('#btnFrChkAll').onclick = () => { document.querySelectorAll('[data-frmeta]').forEach(cb => cb.checked = true); saveFrameMetaPrefs(); };
+$('#btnFrChkNone').onclick = () => { document.querySelectorAll('[data-frmeta]').forEach(cb => cb.checked = false); saveFrameMetaPrefs(); };
+function updateFrWordCount() {
+  const len = $('#frBody').value.replace(/\s+/g, '').length;
+  $('#frWordCount').textContent = `约 ${len} 字`;
+}
+$('#frBody').addEventListener('input', updateFrWordCount);
+function resetFrMetaFields() {
+  $('#frMetaOut').style.display = 'none';
+  $('#frTitlePicksWrap').style.display = 'none';
+  $('#frTitlePicks').innerHTML = '';
+  ['#frMetaTitle', '#frMetaCat', '#frMetaTags', '#frMetaSlug', '#frMetaDesc'].forEach(s => $(s).value = '');
+  $('#frMetaHint').textContent = '只把勾选的项打包成 1 次 AI 请求生成；只想用正文可直接点下方按钮，无需生成。';
+}
+function renderFrTitlePicks(titles) {
+  const list = (titles || []).filter(Boolean);
+  if (!list.length) { $('#frTitlePicksWrap').style.display = 'none'; $('#frTitlePicks').innerHTML = ''; return; }
+  $('#frTitlePicksWrap').style.display = '';
+  $('#frTitlePicks').innerHTML = list.map((t, i) => `<button type="button" class="fr-title-pick ${i === 0 ? 'on' : ''}" data-fti="${i}">${i + 1}. ${esc(t)}</button>`).join('');
+  $('#frTitlePicks').querySelectorAll('[data-fti]').forEach(b => b.onclick = () => {
+    $('#frTitlePicks').querySelectorAll('[data-fti]').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    $('#frMetaTitle').value = list[Number(b.dataset.fti)];
+  });
+  $('#frMetaTitle').value = list[0];
+}
+async function runFrameWrite(btn) {
   const topic = $('#frameTopic').value.trim();
   if (!topic) return toast('先写下要写的主题或素材', 'err');
   if (!(await ensureAiReady())) return;
   const { f, pack, req } = buildCurFrameReq(topic);
-  await withBusy($('#btnFrameWrite'), async () => {
+  await withBusy(btn, async () => {
     try {
       const payload = { action: 'framework', prompt: req.prompt, model: state.aiModel };
       if (req.system) payload.system = req.system;
@@ -1535,14 +1640,115 @@ $('#btnFrameWrite').onclick = async () => {
       if (req.temperature != null) payload.temperature = req.temperature;
       const r = await api('/api/ai', payload);
       await refreshAiUsage();
-      aiCtx = { action: 'framework', start: 0, end: $('#body').value.length };
-      $('#aiModalTitle').textContent = `📐 [${pack.shortName}] ${f.name} · ${r.model}`;
-      $('#aiResultText').value = r.text;
+      frameLastRun = { packId: pack.id, packName: pack.shortName, spec: f, variant: req.variant, model: r.model };
+      $('#frTitle').textContent = `📐 [${pack.shortName}] ${f.no} · ${f.name}`;
+      $('#frBody').value = r.text;
+      updateFrWordCount();
+      loadFrameMetaPrefs();
+      resetFrMetaFields();
       const limit = state.ai?.models.find(m => m.id === r.model);
-      $('#aiModalMeta').textContent = `版本：${pack.shortName} · 框架：${f.no} ${f.name}${req.variant ? '（' + req.variant.name + '）' : ''} · 模型：${r.model}${limit ? '（' + fmtLimit(limit) + '）' : ''}　·　点「替换选中」可直接整篇替换正文`;
-      closeModal('frameModal'); openModal('aiModal');
+      $('#frStatusMeta').textContent = `版本：${pack.shortName} · 框架：${f.no} ${f.name}${req.variant ? '（' + req.variant.name + '）' : ''} · 模型：${r.model}${limit ? '（' + fmtLimit(limit) + '）' : ''}`;
+      closeModal('frameModal');
+      openModal('frameResultModal');
     } catch (e) { await refreshAiUsage(); showLog('❌ 生成失败', esc(e.message), [e.message]); }
   });
+}
+$('#btnFrameWrite').onclick = () => runFrameWrite($('#btnFrameWrite'));
+$('#btnFrAgain').onclick = () => runFrameWrite($('#btnFrAgain'));
+$('#btnFrBack').onclick = () => { closeModal('frameResultModal'); openFrameModal(); };
+$('#btnFrCopy').onclick = async () => {
+  const txt = $('#frBody').value.trim();
+  if (!txt) return toast('正文为空', 'err');
+  try { await navigator.clipboard.writeText(txt); toast('已复制正文', 'ok'); }
+  catch (_) { $('#frBody').select(); document.execCommand('copy'); toast('已复制正文', 'ok'); }
+};
+$('#btnFrGenMeta').onclick = async () => {
+  const body = $('#frBody').value.trim();
+  if (!body) return toast('正文为空，无法生成配套信息', 'err');
+  const fields = {};
+  document.querySelectorAll('[data-frmeta]').forEach(cb => { fields[cb.dataset.frmeta] = cb.checked; });
+  const pickedNames = Object.entries(fields).filter(([, v]) => v).map(([k]) => ({ title: '标题', tags: '标签', desc: '摘要', slug: '英文网址', category: '分类' }[k]));
+  if (!pickedNames.length) return toast('请先勾选至少一项（如标题或标签）', 'err');
+  if (!(await ensureAiReady())) return;
+  const existingCats = [...new Set([...(state.info?.categories || []), ...(state.cats || [])])];
+  const req = window.BP_FRAMEWORK_META_BUILD(frameLastRun?.packId || frameState.packId, frameLastRun?.spec || curFrameSpec(), { body, fields, existingCats });
+  $('#frMetaHint').textContent = `正在一次性生成：${pickedNames.join('、')}…`;
+  await withBusy($('#btnFrGenMeta'), async () => {
+    try {
+      const r = await api('/api/ai', { action: 'meta', prompt: req.prompt, system: req.system, maxOutputTokens: req.maxOutputTokens, temperature: req.temperature, model: state.aiModel });
+      await refreshAiUsage();
+      const parsed = window.BP_FRAMEWORK_META_PARSE(r.text);
+      $('#frMetaOut').style.display = 'grid';
+      if (fields.title) renderFrTitlePicks(parsed.titles);
+      if (fields.tags && parsed.tags.length) $('#frMetaTags').value = parsed.tags.join('，');
+      if (fields.desc && parsed.desc) $('#frMetaDesc').value = parsed.desc;
+      if (fields.slug && parsed.slug) {
+        const s = window.BP_CORE?.uniqueSlug ? window.BP_CORE.uniqueSlug(parsed.slug) : parsed.slug;
+        $('#frMetaSlug').value = s;
+      }
+      if (fields.category && parsed.category) $('#frMetaCat').value = parsed.category;
+      const left = state.ai?.models.find(m => m.id === r.model)?.usage?.dayLeft;
+      $('#frMetaHint').textContent = `已生成：${pickedNames.join('、')}（1 次调用 · ${r.model}${left != null ? ' · 今日剩余 ' + left + ' 次' : ''}），可直接在下方修改后填入。`;
+      toast(`已生成 ${pickedNames.join('、')}`, 'ok');
+    } catch (e) {
+      await refreshAiUsage();
+      $('#frMetaHint').textContent = '配套信息生成失败，可重试或手动填写';
+      showLog('❌ 配套信息生成失败', esc(e.message), [e.message]);
+    }
+  });
+};
+function collectFrMeta() {
+  return {
+    body: $('#frBody').value.trim(),
+    title: $('#frMetaTitle').value.trim(),
+    cat: $('#frMetaCat').value.trim(),
+    tags: $('#frMetaTags').value.split(/[，,、\n]+/).map(s => s.trim().replace(/^#/, '')).filter(Boolean).slice(0, 8),
+    slug: $('#frMetaSlug').value.trim(),
+    desc: $('#frMetaDesc').value.trim(),
+  };
+}
+$('#btnFrNewPost').onclick = () => {
+  const d = collectFrMeta();
+  if (!d.body) return toast('正文为空', 'err');
+  if (!confirmLeave()) return;
+  state.current = null;
+  $('#title').value = d.title;
+  $('#slug').value = d.slug;
+  $('#date').value = ''; $('#cover').value = '';
+  $('#desc').value = d.desc;
+  $('#body').value = d.body;
+  state.tags = d.tags;
+  state.cats = d.cat ? [d.cat] : [];
+  renderTags(); renderCats(); updateCoverPrev(); updatePreview();
+  setDirty(true); renderList(); updateButtons();
+  $('#saveHint').textContent = '新文章（尚未保存）';
+  closeModal('frameResultModal');
+  const filled = ['正文', d.title && '标题', d.tags.length && '标签', d.desc && '摘要', d.slug && '网址', d.cat && '分类'].filter(Boolean);
+  toast(`已新建文章并填入：${filled.join('、')}`, 'ok');
+};
+$('#btnFrFillCur').onclick = () => {
+  const d = collectFrMeta();
+  if (!d.body) return toast('正文为空', 'err');
+  if ($('#body').value.trim() && !confirm('用生成的正文覆盖当前编辑区？（已生成的标题/标签等会一并更新，未生成的项保持当前原样）')) return;
+  $('#body').value = d.body;
+  if (d.title) $('#title').value = d.title;
+  if (d.desc) $('#desc').value = d.desc;
+  if (d.slug && !$('#slug').value.trim()) $('#slug').value = d.slug;
+  if (d.tags.length) { d.tags.forEach(t => { if (!state.tags.includes(t)) state.tags.push(t); }); renderTags(); }
+  if (d.cat && !state.cats.includes(d.cat)) { state.cats.push(d.cat); renderCats(); }
+  markDirty(); updatePreview();
+  closeModal('frameResultModal');
+  const filled = ['正文', d.title && '标题', d.tags.length && '标签', d.desc && '摘要', d.slug && '网址', d.cat && '分类'].filter(Boolean);
+  toast(`已填入当前文章：${filled.join('、')}`, 'ok');
+};
+$('#btnFrAppendBody').onclick = () => {
+  const txt = $('#frBody').value.trim();
+  if (!txt) return toast('正文为空', 'err');
+  const ta2 = $('#body');
+  ta2.setRangeText((ta2.value.trim() ? '\n\n' : '') + txt, ta2.value.length, ta2.value.length, 'end');
+  markDirty(); updatePreview();
+  closeModal('frameResultModal');
+  toast('已仅把正文追加到当前文章末尾', 'ok');
 };
 // ---------------- AI 选题（方向可选 + 人群/联想链两步交互） ----------------
 const TOPIC_DIR_FOLK = ['生活消费与避坑', '老百姓心里话', '民生与阶层'];
