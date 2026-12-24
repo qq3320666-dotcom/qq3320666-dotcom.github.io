@@ -232,6 +232,7 @@ main.links-mode aside,main.links-mode .editor{display:none}
         <span style="font-size:12px;color:var(--pri2);font-weight:600;padding:0 4px">✨ AI</span>
         <button data-ai="draft" title="选分类、填灵感，仿该分类已有文章的口吻写整篇">✍ 灵感成文…</button>
         <button data-ai="topics" title="多视角拆分 / 五步链式联想，挑出想写的选题">💡 AI 选题…</button>
+        <button data-ai="framework" title="九大写作框架：选结构骨架，按框架写整篇">📐 内容框架…</button>
         <button data-ai="title" title="根据正文生成 5 个标题候选">拟标题</button>
         <button data-ai="desc" title="根据正文生成摘要，自动填入摘要框">写摘要</button>
         <button data-ai="tags" title="根据正文生成标签，自动加入标签">加标签</button>
@@ -509,6 +510,23 @@ main.links-mode aside,main.links-mode .editor{display:none}
   </div>
 </div></div>
 
+<div class="modal" id="frameModal"><div class="box" style="max-width:960px">
+  <div class="hd"><span>📐 内容框架 · 九大写作骨架</span><div class="sp"></div><button onclick="closeModal('frameModal')">关闭</button></div>
+  <div class="bd" style="display:grid;gap:12px">
+    <div class="hint">点选一个框架 → 填主题 → 可以「只插骨架」自己写，也可以「按框架写整篇」。九套骨架按《派系生存》第七、八册整理，已剔除恐吓、洗白、贬低读者等用法，只留正向表达工艺。</div>
+    <div id="frameList" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"></div>
+    <div id="frameDetail" style="border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fafbfe"></div>
+    <div class="row"><input id="frameTopic" placeholder="要写什么主题 / 素材（必填，如：为啥大家越来越不敢换工作）" style="flex:1"></div>
+    <div class="row"><input id="frameExtra" placeholder="可选：语气、字数、给谁看、要避开的点" style="flex:1"></div>
+    <div class="row" style="flex-wrap:wrap">
+      <button class="pri" id="btnFrameWrite">✨ 按这个框架写整篇</button>
+      <button id="btnFrameSkeleton">📄 把骨架插进正文</button>
+      <div class="sp"></div>
+      <span class="hint" id="frameMeta">选好框架、填好主题即可开始</span>
+    </div>
+  </div>
+</div></div>
+
 <div class="modal" id="readModal"><div class="box" style="max-width:620px">
   <div class="hd"><span>🔊 免费语音朗读</span><div class="sp"></div><button onclick="closeRead()">关闭</button></div>
   <div class="bd" style="display:grid;gap:12px">
@@ -532,8 +550,9 @@ main.links-mode aside,main.links-mode .editor{display:none}
 <input type="file" id="filePick" accept="image/*" multiple hidden>
 <input type="file" id="mdPick" accept=".md,.markdown,.txt" hidden>
 
-<script src="core.js?v=20261224c"></script>
-<script src="gh-api.js?v=20261224c"></script>
+<script src="core.js?v=20261224d"></script>
+<script src="gh-api.js?v=20261224d"></script>
+<script src="frameworks.js?v=20261224d"></script>
 <script>
 const $ = s => document.querySelector(s);
 const state = { info: null, current: null /* {slug, extra} 或 null=新文章 */, tags: [], cats: [], dirty: false, coverMode: false, view: localStorage.getItem('bp_view') || 'split' };
@@ -1261,10 +1280,66 @@ $('#btnDraftReplace').onclick = () => {
   closeModal('draftModal');
   toast('已覆盖当前文章', 'ok');
 };
-document.querySelectorAll('[data-ai]').forEach(b => b.onclick = () => b.dataset.ai === 'draft' ? openDraftModal() : b.dataset.ai === 'topics' ? openTopicModal() : aiAction(b.dataset.ai));
+document.querySelectorAll('[data-ai]').forEach(b => b.onclick = () => b.dataset.ai === 'draft' ? openDraftModal() : b.dataset.ai === 'topics' ? openTopicModal() : b.dataset.ai === 'framework' ? openFrameModal() : aiAction(b.dataset.ai));
 document.querySelectorAll('[data-ai-apply]').forEach(b => b.onclick = () => applyAiResult(b.dataset.aiApply));
 $('#btnAiCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#aiResultText').value); toast('已复制', 'ok'); } catch (_) { $('#aiResultText').select(); document.execCommand('copy'); toast('已复制', 'ok'); } };
 
+// ---------------- 内容框架（九大写作骨架） ----------------
+let frameSel = window.BP_FRAMEWORKS?.[0] || null;
+function renderFrameList() {
+  const fs = window.BP_FRAMEWORKS || [];
+  $('#frameList').innerHTML = fs.map(f => `
+    <div class="topic-card ${frameSel?.id === f.id ? 'on' : ''}" data-fid="${esc(f.id)}" style="display:block;cursor:pointer">
+      <div class="nm">${esc(f.no)} · ${esc(f.name)}</div>
+      <div class="ds">${esc(f.short)}</div>
+    </div>`).join('');
+  $('#frameList').querySelectorAll('[data-fid]').forEach(el => el.onclick = () => {
+    frameSel = fs.find(f => f.id === el.dataset.fid); renderFrameList(); renderFrameDetail();
+  });
+}
+function renderFrameDetail() {
+  const f = frameSel;
+  if (!f) return;
+  $('#frameDetail').innerHTML = `
+    <div style="font-weight:600;font-size:13.5px;margin-bottom:6px">${esc(f.no)} · ${esc(f.name)} <span class="hint" style="font-weight:400">｜标本：${esc(f.sample)}</span></div>
+    <div style="font-size:12.5px;line-height:1.7;color:var(--txt)">${f.steps.map((s, i) => `<div style="margin:3px 0"><b style="color:var(--pri2)">${i + 1}.</b> ${esc(s)}</div>`).join('')}</div>
+    <div class="hint" style="margin-top:8px">✨ 正向边界：${esc(f.positive)}</div>`;
+}
+function openFrameModal() {
+  if (!frameSel) frameSel = window.BP_FRAMEWORKS?.[0] || null;
+  renderFrameList(); renderFrameDetail();
+  $('#frameMeta').textContent = '选好框架、填好主题即可开始';
+  openModal('frameModal'); $('#frameTopic').focus();
+}
+$('#btnFrameSkeleton').onclick = () => {
+  if (!frameSel) return;
+  const f = frameSel, topic = $('#frameTopic').value.trim() || '（在这里填你要写的主题）';
+  const text = `## ${topic}\n\n` + f.steps.map((s, i) => `${i + 1}. ${s}`).join('\n') + `\n\n> 正向边界：${f.positive}`;
+  const ta2 = $('#body');
+  if (ta2.value.trim() && !confirm('把这套骨架插入正文末尾吗？')) return;
+  ta2.setRangeText((ta2.value.trim() ? '\n\n' : '') + text, ta2.value.length, ta2.value.length, 'end');
+  markDirty(); updatePreview(); closeModal('frameModal');
+  toast('已把「' + f.name + '」骨架插入正文', 'ok');
+};
+$('#btnFrameWrite').onclick = async () => {
+  const topic = $('#frameTopic').value.trim();
+  if (!topic) return toast('先写下要写的主题或素材', 'err');
+  if (!(await ensureAiReady())) return;
+  const f = frameSel;
+  const prompt = window.BP_FRAMEWORK_PROMPT(f, { topic, extra: $('#frameExtra').value.trim() });
+  await withBusy($('#btnFrameWrite'), async () => {
+    try {
+      const r = await api('/api/ai', { action: 'framework', prompt, model: state.aiModel });
+      await refreshAiUsage();
+      aiCtx = { action: 'framework', start: 0, end: $('#body').value.length };
+      $('#aiModalTitle').textContent = '📐 ' + f.name + ' · ' + r.model;
+      $('#aiResultText').value = r.text;
+      const limit = state.ai?.models.find(m => m.id === r.model);
+      $('#aiModalMeta').textContent = `框架：${f.no} ${f.name} · 模型：${r.model}${limit ? '（' + fmtLimit(limit) + '）' : ''}　·　点「替换选中」可直接整篇替换正文`;
+      closeModal('frameModal'); openModal('aiModal');
+    } catch (e) { await refreshAiUsage(); showLog('❌ 生成失败', esc(e.message), [e.message]); }
+  });
+};
 // ---------------- AI 选题（方向可选 + 人群/联想链两步交互） ----------------
 const TOPIC_DIR_FOLK = ['生活消费与避坑', '老百姓心里话', '民生与阶层'];
 const TOPIC_DIR_BIG = ['政治与治理', '经济与产业', '金融与资本', '国际与地缘', '商业与内幕', '法律与合规', '历史与周期', '人性与心理', '科技与工具'];
