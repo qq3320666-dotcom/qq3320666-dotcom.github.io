@@ -94,3 +94,15 @@
       link: https://www.duanjuso.cc
       avatar: https://favicon.im/www.duanjuso.cc
       descr: 免登录无广告，偏短剧/影视
+
+- class_name: 学院
+  class_desc:
+  link_list:
+    - name: 可汗学院
+      link: https://zh.khanacademy.org/
+      avatar: https://favicon.im/zh.khanacademy.org
+      descr: 非营利免费学习平台，覆盖数学、科学、计算机、经济、历史等基础与进阶课程。课程结构清晰，适合学生自学和教师辅助教学。
+    - name: 词境
+      link: https://wordscape.imyai.top/
+      avatar: https://favicon.im/wordscape.imyai.top
+      descr: 3D互背单词
