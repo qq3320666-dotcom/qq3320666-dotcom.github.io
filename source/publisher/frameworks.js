@@ -154,6 +154,27 @@
       const ns = tc.selectedNodes.map(n => typeof n === 'string' ? n : `${n.key ? n.key + '. ' : ''}${n.keyword || ''}${n.layer ? '【' + n.layer + '】' : ''}${n.reason ? '（机制：' + n.reason + '）' : ''}`).filter(Boolean);
       if (ns.length) lines.push(`- 锁定联想传导节点：${ns.join('；')}`);
     }
+    if (tc.hotEvent && (tc.hotEvent.title || tc.hotEvent.summary)) {
+      const h = tc.hotEvent;
+      lines.push(`- 锁定热门事件：${h.title || ''}${h.date ? '（' + h.date + '）' : ''}${h.summary ? ' — ' + h.summary : ''}${h.source ? '［来源：' + h.source + '］' : ''}`);
+    }
+    if (Array.isArray(tc.timeline) && tc.timeline.length) {
+      const verified = tc.timeline.filter(n => n && n.verified);
+      const unverified = tc.timeline.filter(n => n && !n.verified);
+      if (verified.length) {
+        lines.push('- 已核实时间线硬事实（可直接用于正文还原脉络与框架八第三段「溯源钉账」）：');
+        verified.forEach((n, i) => {
+          lines.push(`  ${i + 1}. [${n.date || '时间'} · ${n.stage || '节点'}] ${n.fact}${n.source ? '（来源：' + n.source + '）' : ''}`);
+        });
+      }
+      if (unverified.length) {
+        lines.push('- 待核实线索（严禁当成确定事实或硬账写入正文，也不得自行补全数字/人名）：');
+        unverified.forEach((n, i) => {
+          lines.push(`  ${i + 1}. [${n.date || '待核实'} · ${n.stage || '线索'}] ${n.fact}`);
+        });
+      }
+      lines.push('- 【时间线事实铁律】正文引用具体时间、数据与当事方表态时，只能采用上方标为「已核实」的节点，严禁把「待核实」节点当硬账，严禁编造任何未给出的细节。');
+    }
     if (tc.smallAndBig) lines.push('- 视角要求：已触发「以小见大」，请从一个普通人的日常痛点或具体画面切入，顺着它把背后的大逻辑讲透');
     if (tc.tone === 'warm') lines.push('- 选题阶段偏好语气：偏暖心、克制、有温度');
     if (!lines.length) return '';
@@ -162,12 +183,21 @@
 
   function recommendFramework(tc) {
     if (!tc || typeof tc !== 'object') return null;
+    if (tc.preferFramework === 'f8') {
+      const vc = (tc.timeline || []).filter(n => n && n.verified).length;
+      return { id: 'f8', reason: `已从 ⓪ 热门事件时间线直达「框架八 · 官媒锐评/规则立尺」${vc ? `（已带入 ${vc} 条已核实硬事实喂入第三段溯源钉账）` : ''}` };
+    }
     const text = [
       tc.title, tc.angle, tc.tag, tc.inspiration,
+      tc.hotEvent?.title, tc.hotEvent?.summary,
       ...(tc.directions || []), ...(tc.chainLogics || []),
       ...(tc.selectedGroups || []).map(g => (g.name || '') + ' ' + (g.pain || '')),
       ...(tc.selectedNodes || []).map(n => (n.keyword || '') + ' ' + (n.reason || '')),
+      ...(tc.timeline || []).map(n => (n.stage || '') + ' ' + (n.fact || '')),
     ].filter(Boolean).join(' ');
+    if (Array.isArray(tc.timeline) && tc.timeline.length >= 2 && /通报|回应|反转|争议|曝光|调查|风波|监管|处罚|维权|致歉|事故/.test(text)) {
+      return { id: 'f8', reason: '带有完整事件时间线与公共争议，优先推荐「框架八 · 官媒锐评/规则立尺」' };
+    }
     if (tc.tone === 'warm' || /节气|冬至|过年|中秋|端午|温情|烟火|饭桌|家常|祝酒|暖心/.test(text)) {
       return { id: 'f9', reason: '选题带烟火日常/温情反差气质，推荐「框架九 · 烟火升维」' };
     }

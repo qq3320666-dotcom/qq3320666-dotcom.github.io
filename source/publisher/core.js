@@ -395,6 +395,105 @@ function buildTopicContext(body) {
   return `\n\n【本轮选题上下文（必须严格遵守，正文风格与深度不要跑偏）】\n${lines.join('\n')}`;
 }
 
+// ---------- 热门事件联网检索与时间线解析 ----------
+function shanghaiToday(d = new Date()) {
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+  } catch (_) {
+    return d.toISOString().slice(0, 10);
+  }
+}
+function isStaleDate(dateStr, todayStr) {
+  const s = String(dateStr || '').trim();
+  const base = String(todayStr || shanghaiToday());
+  const tm = base.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!tm) return false;
+  const todayMs = Date.UTC(+tm[1], +tm[2] - 1, +tm[3]);
+  let y, m, d;
+  const full = s.match(/(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})/);
+  if (full) { y = +full[1]; m = +full[2]; d = +full[3]; }
+  else {
+    const md = s.match(/(?:^|[^\d])(\d{1,2})\s*[月/.-]\s*(\d{1,2})/);
+    if (!md) return false;
+    y = +tm[1]; m = +md[1]; d = +md[2];
+    if (m > +tm[2] + 1) y -= 1;
+  }
+  const dMs = Date.UTC(y, m - 1, d);
+  if (!Number.isFinite(dMs)) return false;
+  return (todayMs - dMs) / 86400000 > 3;
+}
+function parseHotEvents(text, todayStr = shanghaiToday()) {
+  const out = [];
+  for (const rawLine of String(text || '').split(/\r?\n/)) {
+    const l = rawLine.trim();
+    if (!l || /^#/.test(l)) continue;
+    const stripped = l.replace(/^\s*(?:\d+[.、)）]|[-*•])\s*/, '').trim();
+    if (!stripped.includes('｜') && !stripped.includes('|')) continue;
+    const parts = stripped.split(/[｜|]/).map(s => s.trim()).filter(Boolean);
+    if (parts.length < 2) continue;
+    const title = parts[0].replace(/^(?:事件|标题|热点)[：:]\s*/, '').replace(/^["'「『【]+|["'」』】]+$/g, '').trim();
+    let date = '', summary = '', source = '';
+    for (const p of parts.slice(1)) {
+      if (/^(?:日期|时间)[：:]/.test(p)) date = p.replace(/^(?:日期|时间)[：:]\s*/, '').trim();
+      else if (/^(?:摘要|事实|简介)[：:]/.test(p)) summary = p.replace(/^(?:摘要|事实|简介)[：:]\s*/, '').trim();
+      else if (/^来源[：:]/.test(p)) source = p.replace(/^来源[：:]\s*/, '').trim();
+      else if (!summary) summary = p;
+    }
+    if (!title) continue;
+    out.push({ title, date, summary, source, stale: isStaleDate(date, todayStr) });
+  }
+  return out;
+}
+function parseHotTimeline(text, todayStr = shanghaiToday()) {
+  const out = [];
+  let idx = 0;
+  for (const rawLine of String(text || '').split(/\r?\n/)) {
+    const l = rawLine.trim();
+    if (!l || /^#/.test(l)) continue;
+    const stripped = l.replace(/^\s*(?:\d+[.、)）]|[-*•])\s*/, '').trim();
+    if (!stripped.includes('｜') && !stripped.includes('|')) continue;
+    const parts = stripped.split(/[｜|]/).map(s => s.trim()).filter(Boolean);
+    if (parts.length < 2) continue;
+    const date = parts[0].replace(/^(?:日期|时间)[：:]\s*/, '').trim();
+    let stage = '', fact = '', statusText = '', source = '';
+    for (const p of parts.slice(1)) {
+      if (/^阶段[：:]/.test(p)) stage = p.replace(/^阶段[：:]\s*/, '').trim();
+      else if (/^(?:事实|事件|进展|内容)[：:]/.test(p)) fact = p.replace(/^(?:事实|事件|进展|内容)[：:]\s*/, '').trim();
+      else if (/^状态[：:]/.test(p)) statusText = p.replace(/^状态[：:]\s*/, '').trim();
+      else if (/^来源[：:]/.test(p)) source = p.replace(/^来源[：:]\s*/, '').trim();
+      else if (!fact) fact = p;
+    }
+    if (!fact) continue;
+    const verified = /已核实/.test(statusText) && !/待核实|未核实/.test(statusText);
+    idx++;
+    out.push({
+      id: 't' + idx,
+      date: date || '时间待补',
+      stage: stage || '进展',
+      fact,
+      verified,
+      statusText: verified ? '已核实' : '待核实',
+      source: source || (verified ? '公开报道' : '待核实'),
+      stale: isStaleDate(date, todayStr),
+      checked: verified,
+    });
+  }
+  return out;
+}
+function extractGroundingSources(cand) {
+  const chunks = cand?.groundingMetadata?.groundingChunks || [];
+  const seen = new Set();
+  const out = [];
+  for (const c of chunks) {
+    const url = String(c?.web?.uri || '').trim();
+    if (!url || seen.has(url)) continue;
+    seen.add(url);
+    out.push({ title: String(c?.web?.title || '').trim() || '参考来源', url });
+    if (out.length >= 12) break;
+  }
+  return out;
+}
+
 const AI_SYSTEM = '你是中文博客写作助手。输出内容必须直接可用，不要加解释、不要包裹 Markdown 代码块，除非用户明确要求。语言自然、简洁、有个人博客质感。严禁在非历史/时政专论的普通生活、商业、行业文章中使用“路线、斗争、阶级、派系、站队、阵营、清洗、纲领、体制、意识形态、平庸之恶”等绝对政治化词汇，遇到类似含义请改用“路子、做法、打法、思路、策略、选择、规矩、行当”等自然生活/商业表达。';
 const AI_PROMPTS = {
   framework: (c) => c.prompt,
@@ -449,6 +548,17 @@ const AI_PROMPTS = {
     const groups = (c.selectedGroups || []).map(g => typeof g === 'string' ? g : `${g.name}${g.pain ? '（最在意：' + g.pain + '）' : ''}`).join('\n');
     return `你是一位资深中文博客选题策划，为个人博客「星星点灯」定最终标题。\n\n${dir}\n\n${toneStyle}\n\n用户从人群清单中勾选了以下人群（标题必须严格围绕这些人群的痛点，不得泛泛而谈）：\n${groups}\n\n任务：输出 5 个中文博客标题；每条标题前标明对应的勾选人群标签，并用一句话说明怎么展开。\n\n严格按下面格式输出，不要标题、不要解释、不要代码块：\n【选题1】<标题>｜人群：<对应人群标签>｜切入：<一句话展开思路>\n【选题2】<标题>｜人群：<对应人群标签>｜切入：<一句话展开思路>\n……\n\n事件 / 灵感：\n${c.inspiration}`;
   },
+  hotSearch: (c) => {
+    const cat = c.category && c.category !== '综合' ? `聚焦领域：${c.category}` : '领域：综合（优先财经/商业、民生/消费、科技/AI、社会公共讨论）';
+    const kw = c.keyword ? `\n附加关键词：${c.keyword}（优先检索与该关键词直接相关的最新事件）` : '';
+    return `今天是 ${c.today}。请使用联网搜索，找出最近 72 小时内（优先近 24~48 小时）中文互联网讨论度最高的 6~8 条真实热门事件。\n\n${cat}${kw}\n\n【硬性规则】\n1. 每一条都必须有真实公开报道或官方通报支撑，严禁编造事件、数字、日期或人名。\n2. 涉及公共政策或争议事件时，只客观陈述事实与影响，严禁立场站队，严禁使用“路线、斗争、阶级、派系、阵营、站队”等绝对政治化词汇。\n3. 每条必须标明事件发生的最新具体日期（YYYY-MM-DD），便于判断时效。\n\n严格按下面格式输出 6~8 行，不要小标题、不要开场白、不要解释、不要代码块：\n1. <事件标题，12~26字>｜日期：<YYYY-MM-DD>｜摘要：<一句话核心硬事实，35~70字>｜来源：<媒体或通报机构名>\n2. ...`;
+  },
+  hotTimeline: (c) => {
+    const verifyRule = c.useSearch
+      ? '请结合联网搜索核实该事件的完整时间线（今天是 ' + c.today + '）。能从公开报道/官方通报查实日期与事实的节点标「状态：已核实」并写明来源；查不到确切依据的节点必须标「状态：待核实」，绝不允许脑补数字、人名或细节。'
+      : '【纯原文整理模式 · 未开启联网搜索】只许从用户粘贴的原始材料中提炼时间线节点！原文明确写出的事实可标「状态：已核实｜来源：用户提供」；原文时间不明、缺少细节或需进一步查证的节点必须标「状态：待核实」，严禁补充原文之外的任何数字、人名或进展。';
+    return `请把下面这件热门事件按时间推进拆成 4~6 个清晰的时间线节点（按「起因 → 引爆 → 发酵 → 回应/反转 → 当下最新进展」顺序排列）。\n\n${verifyRule}\n\n【硬性规则】\n- 每个节点只写一条硬事实（谁在什么时候做了什么、关键数字/结果），不写空话套话，不抒情不站队。\n- 严禁出现“路线、斗争、阶级、派系、站队、阵营、意识形态”等绝对政治化词汇。\n\n严格按下面格式输出 4~6 行，不要标题、不要解释、不要代码块：\n1. <YYYY-MM-DD 或 具体时间点>｜阶段：<起因/引爆/发酵/回应/反转/当下>｜事实：<一句话硬事实，25~65字>｜状态：<已核实 或 待核实>｜来源：<媒体/官方通报/用户提供>\n2. ...\n\n事件材料：\n${String(c.eventText || '').slice(0, 5000)}`;
+  },
 };
 const DRAFT_SYSTEM = '你是一位中文个人博客「星星点灯」的随笔作者，擅长从一件具体小事里写出层层递进的思索。语气像和老朋友聊天，第一人称、克制、真诚、有画面感，不堆术语、不写公文腔和励志鸡汤。绝对禁止使用“路线、斗争、阶级、派系、站队、阵营、清洗、纲领、体制、意识形态、平庸之恶”等绝对政治化词汇（用“路子、做法、打法、思路、选择”等自然表达替代）。严格遵守用户要求的输出格式。';
 // 暖心版以本博客第一篇《灯亮了，故事就从这里开始》为语感基准，动态读取以便日后改稿自动跟随
@@ -474,7 +584,7 @@ const DRAFT_TONE_STYLES = {
   },
 };
 
-async function callGemini(prompt, { model, apiKey, maxOutputTokens = 3072, system = AI_SYSTEM, temperature = 0.85 } = {}) {
+async function callGemini(prompt, { model, apiKey, maxOutputTokens = 3072, system = AI_SYSTEM, temperature = 0.85, useSearch = false } = {}) {
   const key = apiKey || BP_CFG.aiKey;
   const m = model || BP_CFG.aiModel;
   if (!key) throw new Error('请先在「设置 → Gemini AI」里填写免费 API Key');
@@ -487,13 +597,17 @@ async function callGemini(prompt, { model, apiKey, maxOutputTokens = 3072, syste
     systemInstruction: { parts: [{ text: system || AI_SYSTEM }] },
     generationConfig: { temperature: temp, maxOutputTokens },
   };
+  if (useSearch) payload.tools = [{ google_search: {} }];
   let last;
   for (let i = 0; i < 3; i++) {
     try {
       const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(payload) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) {
-        const msg = j?.error?.message || `HTTP ${r.status}`;
+        let msg = j?.error?.message || `HTTP ${r.status}`;
+        if (useSearch && (r.status === 400 || /google_search|search|grounding|tool|not supported/i.test(msg))) {
+          msg += '（当前模型可能不支持联网搜索，请换 Gemini 3.5/3.7/3.8 Flash，或改用手动粘贴）';
+        }
         if (r.status === 429) {
           if (fm) {
             blockAiModelToday(fm);
@@ -504,17 +618,22 @@ async function callGemini(prompt, { model, apiKey, maxOutputTokens = 3072, syste
           e.status = 429; throw e;
         }
         const e = new Error(msg); e.status = r.status;
-        if (/API key|not found|permission/i.test(msg)) throw e;
+        if (/API key|not found|permission|不支持联网/i.test(msg)) throw e;
         last = e; continue;
       }
-      const text = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
-      if (!text) throw new Error(j.candidates?.[0]?.finishReason === 'MAX_TOKENS' ? '输出被 token 上限截断，请缩短输入或换模型重试' : '模型返回了空内容，请重试');
+      const cand = j.candidates?.[0] || {};
+      const text = (cand.content?.parts || []).map(p => p.text || '').join('').trim();
+      if (!text) throw new Error(cand.finishReason === 'MAX_TOKENS' ? '输出被 token 上限截断，请缩短输入或换模型重试' : '模型返回了空内容，请重试');
       recordAiCall(m);
       recordAiTokens(m, j.usageMetadata);
-      return { text, model: m, usage: j.usageMetadata || null };
+      return {
+        text, model: m, usage: j.usageMetadata || null,
+        sources: extractGroundingSources(cand),
+        searchQueries: cand.groundingMetadata?.webSearchQueries || [],
+      };
     } catch (e) {
       last = e;
-      if (e.code === 'AI_FREE_LIMIT' || e.status || /API key|模型|截断|空内容/.test(e.message)) throw e;
+      if (e.code === 'AI_FREE_LIMIT' || e.status || /API key|模型|截断|空内容|不支持联网/.test(e.message)) throw e;
     }
   }
   throw last;
@@ -559,6 +678,7 @@ window.BP_CORE = {
   TOPIC_DIRECTION_GROUPS, ALL_TOPIC_DIRECTIONS, normDirections, isSmallAndBig, directionGuide,
   CHAIN_LOGIC_DEFS, CHAIN_LOGIC_ALIASES, normChainLogics, chainLogicGuide,
   parseGroups, parseChain, parseTopicOptions, buildTopicContext,
+  shanghaiToday, isStaleDate, parseHotEvents, parseHotTimeline,
   AI_SYSTEM, AI_PROMPTS, DRAFT_SYSTEM, DRAFT_TONE_STYLES, callGemini,
   warmReferenceText, collectStyleSamples, getCachedPosts,
 };

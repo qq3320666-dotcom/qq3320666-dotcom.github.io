@@ -149,9 +149,9 @@
   }
   const stripFence = t => String(t || '').replace(/^```(?:markdown|md|text)?\s*\n?/, '').replace(/\n?```\s*$/, '').trim();
 
-  async function callAI(prompt, model, maxOutputTokens, system, apiKey, temperature) {
+  async function callAI(prompt, model, maxOutputTokens, system, apiKey, temperature, useSearch) {
     const m = model && C.ALL_MODELS.some(x => x.id === model) ? model : cfg.aiModel;
-    return await C.callGemini(prompt, { model: m, apiKey, maxOutputTokens, system, temperature });
+    return await C.callGemini(prompt, { model: m, apiKey, maxOutputTokens, system, temperature, useSearch: !!useSearch });
   }
 
   const routes = {
@@ -384,6 +384,27 @@
       const options = C.parseTopicOptions(text);
       if (!options.length) throw new Error('未能解析出候选标题，请点一次重试');
       return { ok: true, method, tone, chainStyle, text, options, directions, chainLogics, selectedGroups, selectedNodes, smallAndBig: C.isSmallAndBig(directions), model: r.model, usage: r.usage };
+    },
+    'POST /api/ai/hot/search': async (_req, _u, body) => {
+      const category = String(body.category || '综合').trim().slice(0, 30);
+      const keyword = String(body.keyword || '').trim().slice(0, 80);
+      const today = C.shanghaiToday();
+      const r = await callAI(C.AI_PROMPTS.hotSearch({ category, keyword, today }), body.model, 3072, undefined, undefined, 0.35, true);
+      const text = stripFence(r.text);
+      const events = C.parseHotEvents(text, today);
+      if (!events.length) throw new Error('未能解析出热点列表，请点一次重试或改用手动粘贴');
+      return { ok: true, today, category, keyword, text, events, sources: r.sources || [], searchQueries: r.searchQueries || [], model: r.model, usage: r.usage };
+    },
+    'POST /api/ai/hot/timeline': async (_req, _u, body) => {
+      const eventText = String(body.eventText || '').trim();
+      if (!eventText) throw new Error('请先选中一条热点，或在框里粘贴事件素材');
+      const useSearch = !!body.useSearch;
+      const today = C.shanghaiToday();
+      const r = await callAI(C.AI_PROMPTS.hotTimeline({ eventText, today, useSearch }), body.model, 3072, undefined, undefined, 0.3, useSearch);
+      const text = stripFence(r.text);
+      const timeline = C.parseHotTimeline(text, today);
+      if (!timeline.length) throw new Error('未能解析出时间线节点，请点一次重试');
+      return { ok: true, today, useSearch, text, timeline, sources: r.sources || [], model: r.model, usage: r.usage };
     },
     'POST /api/ai/draft': async (_req, _u, body) => {
       const category = String(body.category || '随笔').trim();

@@ -215,6 +215,33 @@ main.links-mode aside,main.links-mode .editor{display:none}
 .studio-sec-hd button{padding:2px 9px;font-size:12px;font-weight:400}
 .studio-sec-bd{padding:12px 14px}
 .studio-sec-bd > .bd{padding:0!important;max-height:none!important;overflow:visible!important}
+
+/* ⓪ 热门事件：联网搜 / 手动粘贴 + 时间线拆分 + A/B/C 三条出路 */
+.hot-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(max-width:760px){.hot-cards{grid-template-columns:1fr}}
+.hot-card{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff;cursor:pointer;display:grid;gap:4px;text-align:left;transition:border-color .15s,background .15s}
+.hot-card:hover{border-color:var(--pri);background:#f8faff}
+.hot-card.on{border-color:var(--pri);background:#eef3ff;box-shadow:0 0 0 1px var(--pri) inset}
+.hot-card .ht{font-weight:600;font-size:13px;color:var(--text);line-height:1.4}
+.hot-card .hs{font-size:12px;color:var(--muted);line-height:1.5}
+.hot-card .hm{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11.5px;color:var(--muted)}
+.hot-badge{display:inline-flex;align-items:center;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap}
+.hot-badge.ok{background:#e7f8ee;color:#15803d;border:1px solid #bbf7d0}
+.hot-badge.warn{background:#fff3e0;color:#c2410c;border:1px solid #fed7aa}
+.hot-badge.stale{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}
+.hot-badge.stage{background:#eef3ff;color:var(--pri2);border:1px solid #c7d7fe}
+.hot-tl-list{display:grid;gap:7px}
+.hot-tl-item{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff}
+.hot-tl-item.on{border-color:var(--pri);background:#f7faff}
+.hot-tl-item.unv{border-style:dashed}
+.hot-tl-body{flex:1;min-width:0;display:grid;gap:5px}
+.hot-tl-hd{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px}
+.hot-tl-fact{width:100%;font-size:12.5px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:#fafbfe}
+.hot-tl-fact:focus{background:#fff;border-color:var(--pri);outline:none}
+.hot-srcs{font-size:12px;color:var(--muted);border:1px dashed var(--line);border-radius:8px;padding:7px 10px;background:#fafbfe}
+.hot-srcs a{color:var(--pri);text-decoration:none;margin-right:10px;display:inline-block}
+.hot-srcs a:hover{text-decoration:underline}
+.hot-out-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-radius:10px;background:linear-gradient(90deg,#fff7ed,#f0f5ff);border:1px solid #fed7aa}
 </style>
 </head>
 <body>
@@ -275,6 +302,7 @@ main.links-mode aside,main.links-mode .editor{display:none}
       <div class="toolbar ai-bar">
         <span style="font-size:12px;color:var(--pri2);font-weight:600;padding:0 4px">✨ AI</span>
         <button data-ai="draft" title="选分类、填灵感，仿该分类已有文章的口吻写整篇">✍ 灵感成文…</button>
+        <button data-ai="hot" title="联网搜今日热点或手动粘贴 → 拆时间线 → 联想/选题/锐评">🔥 追热点…</button>
         <button data-ai="topics" title="多视角拆分 / 五步链式联想，挑出想写的选题">💡 AI 选题…</button>
         <button data-ai="framework" title="九大写作框架：选结构骨架，按框架写整篇">📐 内容框架…</button>
         <button data-ai="title" title="根据正文生成 5 个标题候选">拟标题</button>
@@ -650,13 +678,64 @@ main.links-mode aside,main.links-mode .editor{display:none}
 </div></div>
 
 <div class="modal" id="studioModal"><div class="box studio-box">
-  <div class="hd"><span>✍️ 一站式写作台</span><span class="studio-flow">选题 → 框架成文 → 标题 / 标签 / 摘要，一个面板走完，上下文全程自动带</span><div class="sp"></div><button id="btnStudioClose">关闭</button></div>
+  <div class="hd"><span>✍️ 一站式写作台</span><span class="studio-flow">热点时间线 → 选题 / 联想 → 框架成文 → 标题 / 标签 / 摘要，一个面板走完</span><div class="sp"></div><button id="btnStudioClose">关闭</button></div>
   <div class="studio-steps">
+    <button type="button" data-st="stHot">⓪ 热门事件（可选）</button>
     <button type="button" data-st="stTopic">① 选题（可跳过）</button>
     <button type="button" data-st="stFrame">② 选框架写正文</button>
     <button type="button" data-st="stResult">③ 成稿 · 标题标签</button>
   </div>
   <div class="bd" id="studioScroll" style="padding:14px 20px">
+    <section class="studio-sec" id="stHot">
+      <div class="studio-sec-hd">⓪ 🔥 热门事件<span class="studio-flow" id="stHotFlow">联网搜今日热点或手动粘贴 → 拆时间线 → 联想 / 选题 / 锐评</span><div class="sp"></div><button type="button" data-st-fold="stHot">收起</button></div>
+      <div class="studio-sec-bd" id="stHotBody" style="display:grid;gap:10px">
+        <div class="topic-dir-box" style="gap:8px">
+          <div class="topic-dir-hd"><b>方式一 · 联网搜今日热点（Gemini Google Search）</b><span class="hint" id="hotQuotaHint"></span></div>
+          <div class="topic-tags" id="hotCatTags">
+            <button type="button" class="topic-tag on" data-hot-cat="综合">综合</button>
+            <button type="button" class="topic-tag" data-hot-cat="财经与商业">财经与商业</button>
+            <button type="button" class="topic-tag" data-hot-cat="民生与消费">民生与消费</button>
+            <button type="button" class="topic-tag" data-hot-cat="科技与AI">科技与AI</button>
+            <button type="button" class="topic-tag" data-hot-cat="社会与职场">社会与职场</button>
+          </div>
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            <input id="hotKeyword" placeholder="可选：补充关键词（如 新能源 / 外卖 / 房贷 / 教育）" style="flex:1;min-width:220px">
+            <button type="button" class="pri" id="btnHotSearch">🌐 联网搜今日热点</button>
+          </div>
+          <div id="hotEventsList" class="hot-cards" style="display:none"></div>
+          <details id="hotSourcesBox" class="hot-srcs" style="display:none"><summary style="cursor:pointer">🔗 本次联网检索参考来源（点击展开核实）</summary><div id="hotSourcesList" style="margin-top:6px;line-height:1.8"></div></details>
+        </div>
+
+        <div>
+          <div class="row" style="margin-bottom:4px;flex-wrap:wrap;gap:6px">
+            <label style="margin:0">方式二 · 手动粘贴热点 / 当前选中事件素材（点选上方热点会自动填入，也可直接贴热搜或新闻）</label>
+            <div class="sp"></div>
+            <button type="button" id="btnHotClear" style="padding:2px 8px;font-size:11.5px">清空</button>
+          </div>
+          <textarea id="hotInput" class="ai-result" style="min-height:76px" placeholder="点上方「联网搜今日热点」后选一条，或者直接粘贴几条热搜标题 / 一段新闻原文"></textarea>
+        </div>
+
+        <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+          <button type="button" class="pri" id="btnHotTimeline">🕒 拆成时间线（起因 → 引爆 → 发酵 → 回应 → 当下）</button>
+          <label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer;font-size:12.5px;color:var(--text)" title="勾选时联网交叉核实时间线；纯粘贴原文且不想额外联网可取消勾选"><input type="checkbox" id="hotTlUseSearch" checked style="width:auto">同时联网核实（不勾则只按粘贴原文拆，绝不编造）</label>
+          <span class="hint" id="hotMeta">每步都由你点击触发，不自动耗额度</span>
+        </div>
+
+        <div id="hotTimelineWrap" style="display:none;gap:8px">
+          <div class="row" style="flex-wrap:wrap;gap:6px">
+            <b style="font-size:13px">时间线硬事实节点</b>
+            <span class="hint" id="hotTlHint">勾选要带入下游的节点；点「待核实」徽章可人工确认切换为「已核实」，事实框可直接微调</span>
+          </div>
+          <div id="hotTimelineList" class="hot-tl-list"></div>
+          <div id="hotOutBar" class="hot-out-bar">
+            <b style="font-size:12.5px;color:#9a3412">选一条出路：</b>
+            <button type="button" id="btnHotToChain" title="以勾选的最后节点为延伸起点，带入 ① 五步跨层联想链继续往后推演">🔗 A. 从勾选节点往后联想</button>
+            <button type="button" id="btnHotToTitles" title="直接基于勾选的时间线节点，在 ① 一次性生成 3~5 个候选标题（1 次调用）">💡 B. 用这些节点直接出选题</button>
+            <button type="button" class="pri" id="btnHotToF8" title="自动选中框架八（官媒锐评），把已核实时间线直接喂入第三段「溯源钉账」">⚖️ C. 直接按锐评写（框架八）</button>
+          </div>
+        </div>
+      </div>
+    </section>
     <section class="studio-sec" id="stTopic">
       <div class="studio-sec-hd">① 💡 AI 选题<span class="studio-flow">点中任意候选标题，会自动同步到下方 ②</span><div class="sp"></div><button type="button" data-st-fold="stTopic">收起</button></div>
       <div class="studio-sec-bd" id="stTopicBody"></div>
@@ -695,9 +774,9 @@ main.links-mode aside,main.links-mode .editor{display:none}
 <input type="file" id="filePick" accept="image/*" multiple hidden>
 <input type="file" id="mdPick" accept=".md,.markdown,.txt" hidden>
 
-<script src="core.js?v=20261224i"></script>
-<script src="gh-api.js?v=20261224i"></script>
-<script src="frameworks.js?v=20261224i"></script>
+<script src="core.js?v=20261224j"></script>
+<script src="gh-api.js?v=20261224j"></script>
+<script src="frameworks.js?v=20261224j"></script>
 <script>
 const $ = s => document.querySelector(s);
 const state = { info: null, current: null /* {slug, extra} 或 null=新文章 */, tags: [], cats: [], dirty: false, coverMode: false, view: localStorage.getItem('bp_view') || 'split' };
@@ -1132,6 +1211,7 @@ function updateAiTag() {
   if (m?.tier === 'paid') { b.textContent = `💳 ${m.name} · 按量计费（输入 ${m.inPrice} / 输出 ${m.outPrice} $/百万）`; return; }
   const left = m?.usage ? (m.usage.dayBlocked ? ' · 🛑 已拦截防扣费' : ` · 今天还能用 ${m.usage.dayLeft}/${m.rpd} 次`) : '';
   b.textContent = `✨ ${m ? m.name : ai.model}${left}`;
+  if (typeof updateHotQuotaHint === 'function') updateHotQuotaHint();
 }
 async function refreshAiUsage() {
   try {
@@ -1491,7 +1571,7 @@ $('#btnDraftReplace').onclick = () => {
   closeModal('draftModal');
   toast('已覆盖当前文章', 'ok');
 };
-document.querySelectorAll('[data-ai]').forEach(b => b.onclick = () => b.dataset.ai === 'draft' ? openDraftModal() : b.dataset.ai === 'topics' ? openTopicModal() : b.dataset.ai === 'framework' ? openFrameModal() : aiAction(b.dataset.ai));
+document.querySelectorAll('[data-ai]').forEach(b => b.onclick = () => b.dataset.ai === 'draft' ? openDraftModal() : b.dataset.ai === 'hot' ? openHotModal() : b.dataset.ai === 'topics' ? openTopicModal() : b.dataset.ai === 'framework' ? openFrameModal() : aiAction(b.dataset.ai));
 document.querySelectorAll('[data-ai-apply]').forEach(b => b.onclick = () => applyAiResult(b.dataset.aiApply));
 $('#btnAiCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#aiResultText').value); toast('已复制', 'ok'); } catch (_) { $('#aiResultText').select(); document.execCommand('copy'); toast('已复制', 'ok'); } };
 
@@ -1528,6 +1608,7 @@ function renderFrameTopicBanner() {
   if (tc.chainLogics?.length) parts.push(`推演：${tc.chainLogics.join('、')}`);
   if (tc.selectedGroups?.length) parts.push(`人群：${tc.selectedGroups.map(g => g.name || g).join('、')}`);
   if (tc.selectedNodes?.length) parts.push(`节点：${tc.selectedNodes.map(n => `${n.key ? n.key + '.' : ''}${n.keyword || n}`).join(' → ')}`);
+  if (tc.timeline?.length) { const vc = tc.timeline.filter(n => n && n.verified).length; parts.push(`时间线：${tc.timeline.length} 节点（已核实 ${vc}）`); }
   const rec = frameState.rec;
   const needJump = rec && rec.id !== frameState.fid;
   box.style.display = 'grid';
@@ -2249,7 +2330,8 @@ $('#btnTopicDraft').onclick = () => {
 };
 
 // ---------------- 一站式写作台：把选题 / 内容框架 / 成稿配套 三个弹窗合进同一面板 ----------------
-const STUDIO_MAP = { topicModal: 'stTopic', frameModal: 'stFrame', frameResultModal: 'stResult' };
+const STUDIO_MAP = { hotModal: 'stHot', topicModal: 'stTopic', frameModal: 'stFrame', frameResultModal: 'stResult' };
+function openHotModal() { openModal('hotModal'); updateHotQuotaHint(); }
 let studioFrameReady = false;
 (function buildStudio() {
   // 结果页标题与「返回」按钮挪到 ③ 的分区头
@@ -2282,7 +2364,8 @@ function studioMarkStep(sid) {
   document.querySelectorAll('[data-st]').forEach(b => b.classList.toggle('on', b.dataset.st === sid));
 }
 function studioMarkOk() {
-  const okMap = { stTopic: !!topicSelected, stFrame: !!frameLastRun, stResult: !!$('#frMetaTitle').value.trim() };
+  const okMap = { stHot: typeof hotCheckedTimeline === 'function' && hotCheckedTimeline().length > 0, stTopic: !!topicSelected, stFrame: !!frameLastRun, stResult: !!$('#frMetaTitle').value.trim() };
+  if (typeof updateHotQuotaHint === 'function') updateHotQuotaHint();
   document.querySelectorAll('[data-st]').forEach(b => b.classList.toggle('ok', !!okMap[b.dataset.st]));
 }
 function studioInitFrame() {
@@ -2321,8 +2404,8 @@ document.querySelectorAll('[data-st-fold]').forEach(b => b.onclick = () => {
 });
 $('#studioScroll').addEventListener('scroll', () => {
   const top = $('#studioScroll').getBoundingClientRect().top;
-  let cur = 'stTopic';
-  ['stTopic', 'stFrame', 'stResult'].forEach(id => {
+  let cur = 'stHot';
+  ['stHot', 'stTopic', 'stFrame', 'stResult'].forEach(id => {
     const el = document.getElementById(id);
     if (el.style.display !== 'none' && el.getBoundingClientRect().top - top < 120) cur = id;
   });
@@ -2339,6 +2422,7 @@ function studioSyncTopic() {
     tag: topicSelected.tag || '',
     angle: topicSelected.angle || '',
     smallAndBig: topicSmallAndBig(dirs),
+    ...(hotCheckedTimeline().length ? { hotEvent: hotState.selectedEvent || { title: hotEventHeadline(), date: '', summary: '', source: '' }, timeline: hotCheckedTimeline() } : {}),
   };
   frameState.topicCtx = tc;
   frameState.rec = window.BP_FRAMEWORK_RECOMMEND ? window.BP_FRAMEWORK_RECOMMEND(tc) : null;
@@ -2359,6 +2443,233 @@ $('#btnTopicFrame').onclick = () => {
   if (!topicSelected) return toast('先生成并点选一个候选选题', 'err');
   studioSyncTopic();
   studioShow('stFrame');
+};
+
+// ---------------- ⓪ 热门事件：联网搜 / 手动粘贴 → 时间线拆分 → A联想 / B选题 / C锐评 ----------------
+const hotState = { category: '综合', events: [], selectedEvent: null, sources: [], timeline: [] };
+function updateHotQuotaHint() {
+  const el = $('#hotQuotaHint');
+  if (!el) return;
+  const ai = state.ai;
+  if (!ai?.configured) { el.textContent = '尚未填写 Gemini Key'; return; }
+  const m = (ai.models || []).find(x => x.id === state.aiModel);
+  if (!m) { el.textContent = ''; return; }
+  if (m.tier === 'paid') { el.textContent = `当前：${m.name}（按量计费）`; return; }
+  const u = m.usage;
+  el.textContent = u ? `当前：${m.name} · 今日剩余 ${u.dayLeft}/${m.rpd} 次` : `当前：${m.name}`;
+}
+function hotCheckedTimeline() {
+  return hotState.timeline.filter(n => n.checked && String(n.fact || '').trim());
+}
+function hotEventHeadline() {
+  if (hotState.selectedEvent?.title) return hotState.selectedEvent.title;
+  const first = ($('#hotInput').value || '').trim().split(/\r?\n/).find(Boolean) || '';
+  return first.replace(/^(?:事件|标题|热点)[：:]\s*/, '').slice(0, 60);
+}
+function hotTimelineBlock(nodes) {
+  return nodes.map((n, i) => `${i + 1}. [${n.date}｜${n.stage}｜${n.verified ? '已核实' : '待核实'}] ${n.fact}`).join('\n');
+}
+function renderHotSources(sources) {
+  const box = $('#hotSourcesBox'), list = $('#hotSourcesList');
+  if (!sources || !sources.length) { box.style.display = 'none'; list.innerHTML = ''; return; }
+  box.style.display = '';
+  list.innerHTML = sources.map((s, i) => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">[${i + 1}] ${esc(s.title)}</a>`).join('');
+}
+function renderHotEvents() {
+  const box = $('#hotEventsList');
+  if (!hotState.events.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  box.style.display = 'grid';
+  box.innerHTML = hotState.events.map((ev, i) => `
+    <button type="button" class="hot-card ${hotState.selectedEvent === ev ? 'on' : ''}" data-hi="${i}">
+      <div class="ht">${i + 1}. ${esc(ev.title)}</div>
+      <div class="hs">${esc(ev.summary || '')}</div>
+      <div class="hm">
+        ${ev.date ? `<span>📅 ${esc(ev.date)}</span>` : ''}
+        ${ev.stale ? '<span class="hot-badge stale">⚠ 超过3天·可能已过期</span>' : ''}
+        ${ev.source ? `<span>📰 ${esc(ev.source)}</span>` : ''}
+      </div>
+    </button>`).join('');
+  box.querySelectorAll('[data-hi]').forEach(b => b.onclick = () => {
+    const ev = hotState.events[Number(b.dataset.hi)];
+    hotState.selectedEvent = ev;
+    box.querySelectorAll('[data-hi]').forEach(x => x.classList.toggle('on', x === b));
+    $('#hotInput').value = `事件：${ev.title}${ev.date ? '（' + ev.date + '）' : ''}\n核心事实：${ev.summary || ''}${ev.source ? '\n来源：' + ev.source : ''}`;
+    $('#stHotFlow').textContent = `已选中「${ev.title}」，点下方「拆成时间线」即可拆硬事实`;
+    $('#hotMeta').textContent = `已选中「${ev.title}」，可点「拆成时间线」`;
+    studioMarkOk();
+  });
+}
+function renderHotTimeline() {
+  const wrap = $('#hotTimelineWrap'), box = $('#hotTimelineList');
+  if (!hotState.timeline.length) { wrap.style.display = 'none'; box.innerHTML = ''; return; }
+  wrap.style.display = 'grid';
+  box.innerHTML = hotState.timeline.map((n, i) => `
+    <div class="hot-tl-item ${n.checked ? 'on' : ''} ${n.verified ? '' : 'unv'}" data-ti="${i}">
+      <input type="checkbox" ${n.checked ? 'checked' : ''} style="width:auto;margin-top:4px">
+      <div class="hot-tl-body">
+        <div class="hot-tl-hd">
+          <b>${esc(n.date)}</b>
+          <span class="hot-badge stage">${esc(n.stage)}</span>
+          <button type="button" class="hot-badge ${n.verified ? 'ok' : 'warn'}" data-tver="${i}" style="cursor:pointer" title="点击切换「已核实 / 待核实」（仅已核实节点会作为硬账写入框架八）">${n.verified ? '✓ 已核实' : '⚠ 待核实（点此确认）'}</button>
+          ${n.stale ? '<span class="hot-badge stale">⚠ 超过3天</span>' : ''}
+          ${n.source ? `<span class="hint">来源：${esc(n.source)}</span>` : ''}
+        </div>
+        <input type="text" class="hot-tl-fact" data-tfact="${i}" value="${esc(n.fact)}">
+      </div>
+    </div>`).join('');
+  box.querySelectorAll('input[type="checkbox"]').forEach((cb, i) => cb.onchange = () => {
+    hotState.timeline[i].checked = cb.checked;
+    cb.closest('.hot-tl-item').classList.toggle('on', cb.checked);
+    updateHotTlHint();
+  });
+  box.querySelectorAll('[data-tver]').forEach(b => b.onclick = () => {
+    const i = Number(b.dataset.tver);
+    hotState.timeline[i].verified = !hotState.timeline[i].verified;
+    hotState.timeline[i].statusText = hotState.timeline[i].verified ? '已核实' : '待核实';
+    if (hotState.timeline[i].verified) hotState.timeline[i].checked = true;
+    renderHotTimeline();
+  });
+  box.querySelectorAll('[data-tfact]').forEach(inp => inp.oninput = () => {
+    hotState.timeline[Number(inp.dataset.tfact)].fact = inp.value;
+  });
+  updateHotTlHint();
+  studioMarkOk();
+}
+function updateHotTlHint() {
+  const sel = hotCheckedTimeline();
+  const vc = sel.filter(n => n.verified).length;
+  const uc = sel.length - vc;
+  $('#hotTlHint').textContent = sel.length
+    ? `已勾选 ${sel.length} 个节点（已核实 ${vc} / 待核实 ${uc}）；锐评第三段硬账仅采用「已核实」节点`
+    : '请至少勾选 1 个时间线节点';
+}
+$('#hotCatTags').querySelectorAll('[data-hot-cat]').forEach(b => b.onclick = () => {
+  hotState.category = b.dataset.hotCat;
+  $('#hotCatTags').querySelectorAll('[data-hot-cat]').forEach(x => x.classList.toggle('on', x === b));
+});
+$('#hotKeyword').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#btnHotSearch').click(); } };
+$('#btnHotClear').onclick = () => {
+  $('#hotInput').value = '';
+  hotState.selectedEvent = null;
+  hotState.timeline = [];
+  renderHotEvents();
+  renderHotTimeline();
+  $('#stHotFlow').textContent = '联网搜今日热点或手动粘贴 → 拆时间线 → 联想 / 选题 / 锐评';
+  studioMarkOk();
+};
+$('#btnHotSearch').onclick = async () => {
+  if (!(await ensureAiReady())) return;
+  const category = hotState.category || '综合';
+  const keyword = $('#hotKeyword').value.trim();
+  $('#hotMeta').textContent = `正在联网检索「${category}${keyword ? ' · ' + keyword : ''}」今日热门事件…`;
+  await withBusy($('#btnHotSearch'), async () => {
+    try {
+      const r = await api('/api/ai/hot/search', { category, keyword, model: state.aiModel });
+      await refreshAiUsage();
+      hotState.events = r.events || [];
+      hotState.selectedEvent = null;
+      hotState.sources = r.sources || [];
+      renderHotEvents();
+      renderHotSources(hotState.sources);
+      $('#hotMeta').textContent = `已检出 ${hotState.events.length} 条热点（日期基准：${r.today}），点选一条即可拆时间线`;
+      toast(`已搜到 ${hotState.events.length} 条今日热点`, 'ok');
+    } catch (e) {
+      await refreshAiUsage();
+      $('#hotMeta').textContent = '联网搜热点失败，可换模型重试或直接手动粘贴新闻';
+      showLog('❌ 联网搜热点失败', esc(e.message), [e.message]);
+    }
+  });
+};
+$('#btnHotTimeline').onclick = async () => {
+  const eventText = $('#hotInput').value.trim();
+  if (!eventText) return toast('先在上方点选一条热点，或在框里粘贴新闻/热搜', 'err');
+  if (!(await ensureAiReady())) return;
+  const useSearch = $('#hotTlUseSearch').checked;
+  $('#hotMeta').textContent = useSearch ? '正在联网核实并拆分时间线…' : '正在严格按粘贴原文拆时间线（不补充外部内容）…';
+  await withBusy($('#btnHotTimeline'), async () => {
+    try {
+      const r = await api('/api/ai/hot/timeline', { eventText, useSearch, model: state.aiModel });
+      await refreshAiUsage();
+      hotState.timeline = (r.timeline || []).map(n => ({ ...n, checked: n.checked !== false }));
+      if (r.sources && r.sources.length) { hotState.sources = r.sources; renderHotSources(hotState.sources); }
+      renderHotTimeline();
+      const vc = hotState.timeline.filter(n => n.verified).length;
+      $('#stHotFlow').textContent = `已拆出 ${hotState.timeline.length} 个时间节点（已核实 ${vc}），选下方 A / B / C 继续`;
+      $('#hotMeta').textContent = `时间线拆分完成（${useSearch ? '已联网核实' : '纯原文整理'}），选下方 A / B / C 进入下一步`;
+      toast(`已拆出 ${hotState.timeline.length} 个时间线节点`, 'ok');
+    } catch (e) {
+      await refreshAiUsage();
+      $('#hotMeta').textContent = '时间线拆分失败，可重试';
+      showLog('❌ 时间线拆分失败', esc(e.message), [e.message]);
+    }
+  });
+};
+function switchTopicMethodUI(method) {
+  const radio = document.querySelector(`input[name="topicMethod"][value="${method}"]`);
+  if (radio) { radio.checked = true; radio.dispatchEvent(new Event('change')); }
+}
+function fillTopicChainFromTimeline(nodes) {
+  const headline = hotEventHeadline() || '热门事件';
+  const letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+  const list = [{
+    key: 'A',
+    keyword: headline.slice(0, 28),
+    reason: '热门事件起点（来自 ⓪ 热点）',
+    layer: '热点触发',
+    selectable: false,
+    checked: false,
+  }];
+  nodes.slice(0, 6).forEach((n, i) => {
+    list.push({
+      key: letters[i + 1] || String(i + 2),
+      keyword: `[${n.date}·${n.stage}] ${n.fact.slice(0, 26)}`,
+      reason: `${n.fact}（${n.verified ? '已核实' : '待核实'}${n.source ? ' · ' + n.source : ''}）`,
+      layer: n.stage || '时间节点',
+      selectable: true,
+      checked: i < 3,
+    });
+  });
+  topicState.chain = list;
+  topicState.chainOrigin = `热门事件时间线：${headline}`;
+  renderTopicChain();
+}
+$('#btnHotToChain').onclick = () => {
+  const nodes = hotCheckedTimeline();
+  if (!nodes.length) return toast('请先勾选至少 1 个时间线节点', 'err');
+  const headline = hotEventHeadline();
+  $('#topicInsp').value = `热门事件：${headline}\n\n时间线关键节点：\n${hotTimelineBlock(nodes)}`;
+  switchTopicMethodUI('chain');
+  fillTopicChainFromTimeline(nodes);
+  openTopicExtend(topicState.chain.length - 1);
+  studioShow('stTopic');
+  toast('已带入 ① 联想链并锚定最后节点，点「继续破圈推演」即可往后联想', 'ok');
+};
+$('#btnHotToTitles').onclick = async () => {
+  const nodes = hotCheckedTimeline();
+  if (!nodes.length) return toast('请先勾选至少 1 个时间线节点', 'err');
+  const headline = hotEventHeadline();
+  $('#topicInsp').value = `热门事件：${headline}\n\n时间线关键节点：\n${hotTimelineBlock(nodes)}`;
+  switchTopicMethodUI('chain');
+  fillTopicChainFromTimeline(nodes);
+  studioShow('stTopic');
+  await runTopicTitles('chain');
+};
+$('#btnHotToF8').onclick = () => {
+  const nodes = hotCheckedTimeline();
+  if (!nodes.length) return toast('请先勾选至少 1 个时间线节点', 'err');
+  const vc = nodes.filter(n => n.verified).length;
+  if (!vc && !confirm('当前勾选的节点都标为「待核实」，框架八第三段硬账不会引用待核实信息。仍要直接进入框架八吗？（也可以先点节点上的「待核实」徽章人工确认）')) return;
+  const headline = hotEventHeadline();
+  const tc = {
+    inspiration: $('#hotInput').value.trim(),
+    title: headline,
+    hotEvent: hotState.selectedEvent || { title: headline, date: '', summary: '', source: '' },
+    timeline: nodes,
+    preferFramework: 'f8',
+  };
+  openFrameModal(tc);
+  $('#stFrameFlow').textContent = `已从 ⓪ 热点直达框架八锐评（已核实 ${vc} / 共 ${nodes.length} 节点）`;
+  toast('已自动选中框架八（官媒锐评），时间线已核实硬事实将直接喂入第三段溯源钉账', 'ok');
 };
 
 // ---------------- 免费语音朗读（浏览器本机 Web Speech，零费用） ----------------
