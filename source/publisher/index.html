@@ -199,6 +199,22 @@ main.links-mode aside,main.links-mode .editor{display:none}
 .frame-topic-banner b{color:#c2410c}
 .frame-rec-tag{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:10px;background:#fff0db;color:#c2410c;font-weight:700;margin-left:4px;vertical-align:middle}
 @media (max-width:720px){.frame-packs{grid-template-columns:1fr}#frameList{grid-template-columns:1fr !important}.fr-grid>div{grid-column:span 12 !important}}
+
+/* 一站式写作台：选题 → 框架成文 → 标题标签 同一面板 */
+#logModal{z-index:80}
+.studio-box{width:min(1060px,96vw)!important;max-height:94vh!important}
+.studio-flow{font-size:12px;color:var(--muted);font-weight:400;margin-left:6px}
+.studio-steps{display:flex;gap:6px;padding:8px 20px;border-bottom:1px solid var(--line);background:#fafbfe}
+.studio-steps button{flex:1;padding:7px 10px;font-size:13px;border-radius:8px}
+.studio-steps button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.studio-steps button.ok::after{content:' ✓';color:#16a34a;font-weight:700}
+.studio-steps button.on.ok::after{color:#fff}
+.studio-sec{border:1px solid var(--line);border-radius:12px;margin-bottom:14px;overflow:hidden;scroll-margin-top:4px}
+.studio-sec-hd{display:flex;align-items:center;gap:8px;padding:10px 14px;background:linear-gradient(90deg,#f3f6ff,#fff);font-weight:600;font-size:14px;border-bottom:1px solid var(--line)}
+.studio-sec-hd .sp{flex:1}
+.studio-sec-hd button{padding:2px 9px;font-size:12px;font-weight:400}
+.studio-sec-bd{padding:12px 14px}
+.studio-sec-bd > .bd{padding:0!important;max-height:none!important;overflow:visible!important}
 </style>
 </head>
 <body>
@@ -535,7 +551,7 @@ main.links-mode aside,main.links-mode .editor{display:none}
     <div id="topicOut" style="display:none;gap:10px">
       <div><label>完整分析（可直接编辑）</label><textarea id="topicText" class="ai-result" style="min-height:170px"></textarea></div>
       <div class="row" style="flex-wrap:wrap">
-        <button class="pri" id="btnTopicFrame" title="带入选题、方向、人群/传导链，直接用双版本九大内容框架生成">📐 用选中选题按内容框架写</button>
+        <button class="pri" id="btnTopicFrame" title="带入选题、方向、人群/传导链，直接用双版本九大内容框架生成">📐 下一步：按内容框架写正文 ↓</button>
         <button id="btnTopicDraft" title="带入选题上下文，按博客已有分类文风生成">✍ 按分类文风写整篇</button>
         <button id="btnTopicTitle">填入文章标题</button>
         <div class="sp"></div>
@@ -561,7 +577,7 @@ main.links-mode aside,main.links-mode .editor{display:none}
       <div class="row" style="margin-bottom:4px">
         <label style="margin:0">要写的主题 / 核心事实 / 素材（必填；切换版本时不会清空，方便双版同题对比）</label>
         <div class="sp"></div>
-        <button type="button" id="btnFrameToTopic" style="padding:2px 9px;font-size:12px" title="把这段灵感先送到 AI 选题拆人群或做五步跨层传导，选完再一键跳回来">💡 先拿去 AI 选题拆角度 →</button>
+        <button type="button" id="btnFrameToTopic" style="padding:2px 9px;font-size:12px" title="把这段灵感先送到 AI 选题拆人群或做五步跨层传导，选完再一键跳回来">💡 回 ① 用 AI 拆选题 ↑</button>
       </div>
       <textarea id="frameTopic" rows="2" placeholder="如：为什么越努力学方法论的人越做不出结果；或贴一段新闻/产品卖点/日常槽点"></textarea>
     </div>
@@ -630,6 +646,29 @@ main.links-mode aside,main.links-mode .editor{display:none}
       <button id="btnFrAgain">↺ 同条件再写一版</button>
     </div>
     <div class="hint" id="frStatusMeta"></div>
+  </div>
+</div></div>
+
+<div class="modal" id="studioModal"><div class="box studio-box">
+  <div class="hd"><span>✍️ 一站式写作台</span><span class="studio-flow">选题 → 框架成文 → 标题 / 标签 / 摘要，一个面板走完，上下文全程自动带</span><div class="sp"></div><button id="btnStudioClose">关闭</button></div>
+  <div class="studio-steps">
+    <button type="button" data-st="stTopic">① 选题（可跳过）</button>
+    <button type="button" data-st="stFrame">② 选框架写正文</button>
+    <button type="button" data-st="stResult">③ 成稿 · 标题标签</button>
+  </div>
+  <div class="bd" id="studioScroll" style="padding:14px 20px">
+    <section class="studio-sec" id="stTopic">
+      <div class="studio-sec-hd">① 💡 AI 选题<span class="studio-flow">点中任意候选标题，会自动同步到下方 ②</span><div class="sp"></div><button type="button" data-st-fold="stTopic">收起</button></div>
+      <div class="studio-sec-bd" id="stTopicBody"></div>
+    </section>
+    <section class="studio-sec" id="stFrame">
+      <div class="studio-sec-hd">② 📐 选框架写正文<span class="studio-flow" id="stFrameFlow">没有选题也可以直接填主题开写</span><div class="sp"></div><button type="button" data-st-fold="stFrame">收起</button></div>
+      <div class="studio-sec-bd" id="stFrameBody"></div>
+    </section>
+    <section class="studio-sec" id="stResult" style="display:none">
+      <div class="studio-sec-hd" id="stResultHd">③ <div class="sp"></div></div>
+      <div class="studio-sec-bd" id="stResultBody"></div>
+    </section>
   </div>
 </div></div>
 
@@ -1504,8 +1543,8 @@ function renderFrameTopicBanner() {
     ${rec ? `<div style="font-size:12px;color:#9a3412">⭐ ${esc(rec.reason)}（也可自由点选其他任意框架）</div>` : ''}`;
   const jb = $('#btnFrJumpRec');
   if (jb) jb.onclick = () => { frameState.fid = rec.id; localStorage.setItem('bp_frame_id', rec.id); syncFrameVariantDefault(); renderFrameAll(); };
-  $('#btnFrBackTopic').onclick = () => { closeModal('frameModal'); openTopicModal(); };
-  $('#btnFrClearTopic').onclick = () => { frameState.topicCtx = null; frameState.rec = null; renderFrameAll(); toast('已解除选题上下文绑定', 'ok'); };
+  $('#btnFrBackTopic').onclick = () => { studioShow('stTopic'); };
+  $('#btnFrClearTopic').onclick = () => { frameState.topicCtx = null; frameState.rec = null; renderFrameAll(); if ($('#stFrameFlow')) $('#stFrameFlow').textContent = '没有选题也可以直接填主题开写'; toast('已解除选题上下文绑定', 'ok'); };
 }
 function renderFramePacks() {
   const packs = Object.values(window.BP_FRAMEWORK_PACKS || {});
@@ -1591,9 +1630,8 @@ $('#frameFormat').onchange = () => { frameState.format = $('#frameFormat').value
 $('#frameIntensity').onchange = () => { frameState.intensity = $('#frameIntensity').value; localStorage.setItem('bp_frame_int', frameState.intensity); };
 $('#btnFrameToTopic').onclick = () => {
   const seed = $('#frameTopic').value.trim();
-  closeModal('frameModal');
   openTopicModal();
-  if (seed) $('#topicInsp').value = seed;
+  if (seed && !$('#topicInsp').value.trim()) $('#topicInsp').value = seed;
   toast(seed ? '已把主题带入 AI 选题，拆完角度后可一键回到内容框架写作' : '拆完选题后可点「用选中选题按内容框架写」直达回来', 'ok');
 };
 function openFrameModal(topicCtx = null) {
@@ -1712,9 +1750,10 @@ async function runFrameWrite(btn) {
       loadFrameMetaPrefs();
       resetFrMetaFields();
       $('#btnFrUseTopicTitle').style.display = frameLastRun.topicTitle ? '' : 'none';
+      if (frameLastRun.topicTitle) { $('#frMetaOut').style.display = 'grid'; $('#frMetaTitle').value = frameLastRun.topicTitle; $('#frMetaHint').textContent = '已自动带入 ① 选定的选题标题；还想要标签/摘要/更多候选标题，勾选后点「按勾选生成配套信息」（不点不耗额度）。'; }
+      if (typeof studioMarkOk === 'function') studioMarkOk();
       const limit = state.ai?.models.find(m => m.id === r.model);
       $('#frStatusMeta').textContent = `版本：${pack.shortName} · 框架：${f.no} ${f.name}${req.variant ? '（' + req.variant.name + '）' : ''} · 模型：${r.model}${limit ? '（' + fmtLimit(limit) + '）' : ''}`;
-      closeModal('frameModal');
       openModal('frameResultModal');
     } catch (e) { await refreshAiUsage(); showLog('❌ 生成失败', esc(e.message), [e.message]); }
   });
@@ -1723,11 +1762,12 @@ $('#btnFrUseTopicTitle').onclick = () => {
   if (!frameLastRun?.topicTitle) return;
   $('#frMetaOut').style.display = 'grid';
   $('#frMetaTitle').value = frameLastRun.topicTitle;
+  if (typeof studioMarkOk === 'function') studioMarkOk();
   toast('已直接填入选题阶段定好的标题', 'ok');
 };
 $('#btnFrameWrite').onclick = () => runFrameWrite($('#btnFrameWrite'));
 $('#btnFrAgain').onclick = () => runFrameWrite($('#btnFrAgain'));
-$('#btnFrBack').onclick = () => { closeModal('frameResultModal'); openFrameModal(); };
+$('#btnFrBack').onclick = () => { openFrameModal(); };
 $('#btnFrCopy').onclick = async () => {
   const txt = $('#frBody').value.trim();
   if (!txt) return toast('正文为空', 'err');
@@ -1751,7 +1791,8 @@ $('#btnFrGenMeta').onclick = async () => {
       await refreshAiUsage();
       const parsed = window.BP_FRAMEWORK_META_PARSE(r.text);
       $('#frMetaOut').style.display = 'grid';
-      if (fields.title) renderFrTitlePicks(parsed.titles);
+      if (fields.title) renderFrTitlePicks([...new Set([frameLastRun?.topicTitle, ...parsed.titles].filter(Boolean))]);
+      if (typeof studioMarkOk === 'function') studioMarkOk();
       if (fields.tags && parsed.tags.length) $('#frMetaTags').value = parsed.tags.join('，');
       if (fields.desc && parsed.desc) $('#frMetaDesc').value = parsed.desc;
       if (fields.slug && parsed.slug) {
@@ -2205,6 +2246,119 @@ $('#btnTopicDraft').onclick = () => {
   openDraftModal(ctx);
   $('#draftInsp').value = `选题：${topicSelected.title}\n\n围绕这个选题，严格按照本轮选定的切入点展开。`;
   toast('已带入选题与上下文，点「按这个灵感写文章」即可成文', 'ok');
+};
+
+// ---------------- 一站式写作台：把选题 / 内容框架 / 成稿配套 三个弹窗合进同一面板 ----------------
+const STUDIO_MAP = { topicModal: 'stTopic', frameModal: 'stFrame', frameResultModal: 'stResult' };
+let studioFrameReady = false;
+(function buildStudio() {
+  // 结果页标题与「返回」按钮挪到 ③ 的分区头
+  const hd = $('#stResultHd'), sp = hd.querySelector('.sp');
+  const frTitle = $('#frTitle'), frBack = $('#btnFrBack');
+  if (frTitle) hd.insertBefore(frTitle, sp);
+  if (frBack) { frBack.textContent = '↑ 回 ② 换框架'; frBack.style.marginRight = '0'; hd.appendChild(frBack); }
+  for (const [mid, sid] of Object.entries(STUDIO_MAP)) {
+    const m = document.getElementById(mid);
+    const bd = m && m.querySelector('.bd');
+    if (!bd) continue;
+    bd.style.maxHeight = ''; bd.style.overflow = '';
+    document.getElementById(sid + 'Body').appendChild(bd);
+    m.remove();
+  }
+})();
+const _rawOpenModal = openModal, _rawCloseModal = closeModal;
+function studioShow(sid, smooth = true) {
+  const sec = document.getElementById(sid);
+  if (!sec) return;
+  sec.style.display = '';
+  const bd = sec.querySelector('.studio-sec-bd');
+  if (bd) bd.style.display = '';
+  const fold = sec.querySelector('[data-st-fold]');
+  if (fold) fold.textContent = '收起';
+  studioMarkStep(sid);
+  requestAnimationFrame(() => sec.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' }));
+}
+function studioMarkStep(sid) {
+  document.querySelectorAll('[data-st]').forEach(b => b.classList.toggle('on', b.dataset.st === sid));
+}
+function studioMarkOk() {
+  const okMap = { stTopic: !!topicSelected, stFrame: !!frameLastRun, stResult: !!$('#frMetaTitle').value.trim() };
+  document.querySelectorAll('[data-st]').forEach(b => b.classList.toggle('ok', !!okMap[b.dataset.st]));
+}
+function studioInitFrame() {
+  renderFrameSelectors();
+  syncFrameVariantDefault();
+  renderFrameAll();
+  const hasBody = !!$('#body').value.trim();
+  $('#frameUseDraft').disabled = !hasBody;
+  if (!hasBody) $('#frameUseDraft').checked = false;
+  studioFrameReady = true;
+}
+openModal = function (id) {
+  const sid = STUDIO_MAP[id];
+  if (!sid) return _rawOpenModal(id);
+  const wasOpen = $('#studioModal').classList.contains('show');
+  _rawOpenModal('studioModal');
+  if (!studioFrameReady) studioInitFrame();
+  studioMarkOk();
+  studioShow(sid, wasOpen);
+};
+closeModal = function (id) {
+  if (!STUDIO_MAP[id]) return _rawCloseModal(id);
+  _rawCloseModal('studioModal');
+};
+$('#btnStudioClose').onclick = () => _rawCloseModal('studioModal');
+$('#frMetaTitle').addEventListener('input', studioMarkOk);
+document.querySelectorAll('[data-st]').forEach(b => b.onclick = () => {
+  if (b.dataset.st === 'stResult' && $('#stResult').style.display === 'none') return toast('先在 ② 选好框架生成正文，③ 才会出现', 'err');
+  studioShow(b.dataset.st);
+});
+document.querySelectorAll('[data-st-fold]').forEach(b => b.onclick = () => {
+  const bd = document.getElementById(b.dataset.stFold).querySelector('.studio-sec-bd');
+  const hide = bd.style.display !== 'none';
+  bd.style.display = hide ? 'none' : '';
+  b.textContent = hide ? '展开' : '收起';
+});
+$('#studioScroll').addEventListener('scroll', () => {
+  const top = $('#studioScroll').getBoundingClientRect().top;
+  let cur = 'stTopic';
+  ['stTopic', 'stFrame', 'stResult'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el.style.display !== 'none' && el.getBoundingClientRect().top - top < 120) cur = id;
+  });
+  studioMarkStep(cur);
+}, { passive: true });
+// 选中候选选题 → 静默同步到 ② 内容框架（主题、人群/节点、推荐框架全带上）
+function studioSyncTopic() {
+  if (!topicSelected) return;
+  const dirs = topicDirs();
+  const tc = {
+    ...topicDraftContext(),
+    inspiration: $('#topicInsp').value.trim(),
+    title: topicSelected.title || '',
+    tag: topicSelected.tag || '',
+    angle: topicSelected.angle || '',
+    smallAndBig: topicSmallAndBig(dirs),
+  };
+  frameState.topicCtx = tc;
+  frameState.rec = window.BP_FRAMEWORK_RECOMMEND ? window.BP_FRAMEWORK_RECOMMEND(tc) : null;
+  if (frameState.rec?.id) { frameState.fid = frameState.rec.id; localStorage.setItem('bp_frame_id', frameState.fid); }
+  const lines = [`选题：${tc.title}`];
+  if (tc.angle) lines.push(`切入思路：${tc.angle}`);
+  if (tc.inspiration && tc.inspiration !== tc.title) lines.push(`原事件 / 灵感：${tc.inspiration}`);
+  $('#frameTopic').value = lines.join('\n');
+  if (!studioFrameReady) studioInitFrame(); else { syncFrameVariantDefault(); renderFrameAll(); }
+  $('#stFrameFlow').textContent = `已同步选题「${tc.title}」${frameState.rec ? '，已标出推荐框架 ⭐' : ''}`;
+  studioMarkOk();
+}
+['#topicPOptions', '#topicCOptions'].forEach(s => {
+  const box = $(s);
+  if (box) box.addEventListener('click', e => { if (e.target.closest('.topic-opt-card')) { studioSyncTopic(); toast('已同步到下方 ② 内容框架，点「下一步」或往下滑即可选框架成文', 'ok'); } });
+});
+$('#btnTopicFrame').onclick = () => {
+  if (!topicSelected) return toast('先生成并点选一个候选选题', 'err');
+  studioSyncTopic();
+  studioShow('stFrame');
 };
 
 // ---------------- 免费语音朗读（浏览器本机 Web Speech，零费用） ----------------
