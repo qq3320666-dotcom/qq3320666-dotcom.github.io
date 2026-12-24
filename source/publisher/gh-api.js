@@ -310,7 +310,7 @@
       if (['title', 'desc', 'tags', 'outline'].includes(action) && !ctx.title && !ctx.body) throw new Error('请先填写标题或正文内容');
       const customSys = typeof body.system === 'string' && body.system.trim() ? body.system.trim() : undefined;
       const customMax = Number(body.maxOutputTokens);
-      const maxTok = Number.isFinite(customMax) && customMax >= 512 && customMax <= 6144 ? Math.round(customMax) : undefined;
+      const maxTok = Number.isFinite(customMax) && customMax >= 512 && customMax <= 8192 ? Math.round(customMax) : undefined;
       const customTemp = typeof body.temperature === 'number' && Number.isFinite(body.temperature) ? body.temperature : undefined;
       const r = await callAI(C.AI_PROMPTS[action](ctx), body.model, maxTok, customSys, undefined, customTemp);
       return { ok: true, action, model: r.model, text: stripFence(r.text), usage: r.usage };

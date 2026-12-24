@@ -138,8 +138,68 @@
     }
   ];
 
+  function formatTopicContext(tc) {
+    if (!tc || typeof tc !== 'object') return '';
+    const lines = [];
+    if (tc.inspiration) lines.push(`- 原始事件 / 灵感：${String(tc.inspiration).slice(0, 600)}`);
+    if (tc.title) lines.push(`- 选定选题方向：${tc.title}${tc.tag ? `（切入锚点：${tc.tag}）` : ''}`);
+    if (tc.angle) lines.push(`- 选定展开思路：${tc.angle}`);
+    if (Array.isArray(tc.directions) && tc.directions.length) lines.push(`- 切入方向：${tc.directions.join('、')}`);
+    if (Array.isArray(tc.chainLogics) && tc.chainLogics.length) lines.push(`- 推演传导逻辑：${tc.chainLogics.join('、')}（正文须顺着这条传导链展开，保持原事件格局，不降维跑偏）`);
+    if (Array.isArray(tc.selectedGroups) && tc.selectedGroups.length) {
+      const gs = tc.selectedGroups.map(g => typeof g === 'string' ? g : `${g.name || ''}${g.pain ? '（痛点：' + g.pain + '）' : ''}`).filter(Boolean);
+      if (gs.length) lines.push(`- 锁定关注人群与痛点：${gs.join('；')}`);
+    }
+    if (Array.isArray(tc.selectedNodes) && tc.selectedNodes.length) {
+      const ns = tc.selectedNodes.map(n => typeof n === 'string' ? n : `${n.key ? n.key + '. ' : ''}${n.keyword || ''}${n.layer ? '【' + n.layer + '】' : ''}${n.reason ? '（机制：' + n.reason + '）' : ''}`).filter(Boolean);
+      if (ns.length) lines.push(`- 锁定联想传导节点：${ns.join('；')}`);
+    }
+    if (tc.smallAndBig) lines.push('- 视角要求：已触发「以小见大」，请从一个普通人的日常痛点或具体画面切入，顺着它把背后的大逻辑讲透');
+    if (tc.tone === 'warm') lines.push('- 选题阶段偏好语气：偏暖心、克制、有温度');
+    if (!lines.length) return '';
+    return `\n\n【来自 AI 选题的锁定上下文（必须紧扣上述人群痛点、传导节点与切入角度，不要跑题）】\n${lines.join('\n')}`;
+  }
+
+  function recommendFramework(tc) {
+    if (!tc || typeof tc !== 'object') return null;
+    const text = [
+      tc.title, tc.angle, tc.tag, tc.inspiration,
+      ...(tc.directions || []), ...(tc.chainLogics || []),
+      ...(tc.selectedGroups || []).map(g => (g.name || '') + ' ' + (g.pain || '')),
+      ...(tc.selectedNodes || []).map(n => (n.keyword || '') + ' ' + (n.reason || '')),
+    ].filter(Boolean).join(' ');
+    if (tc.tone === 'warm' || /节气|冬至|过年|中秋|端午|温情|烟火|饭桌|家常|祝酒|暖心/.test(text)) {
+      return { id: 'f9', reason: '选题带烟火日常/温情反差气质，推荐「框架九 · 烟火升维」' };
+    }
+    if (/差评|低分|探店|性价比|便宜|包装|自黑|洗白|带货|买不买|测评/.test(text)) {
+      return { id: 'f6', reason: '选题偏消费实测/低预期反杀，推荐「框架六 · 借黑洗白/预期锚点反杀」' };
+    }
+    if (/毁掉|摧毁|拖垮|废掉|越努力|越忙|规划|内耗|陷阱|暗道|套路|自己把自己/.test(text)) {
+      return { id: 'f1', reason: '选题带“表面正确实则消耗”的反常识张力，推荐「框架一 · 极性倒置」' };
+    }
+    if (/大佬|龙头|巨头|身家|百万|破防|扛得住|扛不住|挤兑|断供|洗牌|翻车/.test(text)) {
+      return { id: 'f7', reason: '选题聚焦标杆翻车与风险警示，推荐「框架七 · 满级大号破防流」' };
+    }
+    if (/监管|严查|整治|合规|热搜|风波|事件|追责|底线|谁负责|不该由|物业|奇葩|形式主义/.test(text)) {
+      return { id: 'f8', reason: '选题涉及规则、责任链条或风波点评，推荐「框架八 · 官媒锐评/规则立尺」' };
+    }
+    if (/速通|几天|模板|清单|资料|学习|效率|方法论|上手|教程/.test(text)) {
+      return { id: 'f3', reason: '选题偏向方法拆解与降门槛上手，推荐「框架三 · 门槛碎石化」' };
+    }
+    if (/过去|以前|怀旧|当年|公平|推荐制|阶层|滤镜/.test(text)) {
+      return { id: 'f4', reason: '选题涉及现实痛点与公平滤镜辨析，推荐「框架四 · 30%真痛点+破局流」' };
+    }
+    if (/利益链|谁受益|定价权|底层|真相|本质|金融|法律|商业与内幕|资本|供需/.test(text)) {
+      return { id: 'f2', reason: '选题直指行业底层账本与利益分配，推荐「框架二 · 暗黑认知流」' };
+    }
+    return { id: 'f1', reason: '可用「框架一 · 极性倒置」或「框架八 · 官媒锐评」制造强反差切入' };
+  }
+
+  const NO_POLITICAL_WORDS = '【严禁用词红线 · 禁用绝对政治化与意识形态词汇】全文（含标题、正文、摘要、标签）绝对禁止出现“路线、斗争、阶级、派系、阵营、站队、清洗、纲领、体制、意识形态、政治正确、左倾/右倾、思想运动、组织路线、平庸之恶”等绝对政治化或强意识形态色彩的词汇；严禁把商业经营、行业做法、个人选择或日常决策称作“路线”或“斗争”，必须改用“路子、做法、打法、门道、思路、策略、选择、规矩、账本、行当、圈子”等自然、生活化或商业化的中文表达。';
+
   function buildLegacyPrompt(spec, ctx) {
     const steps = spec.steps.map((s, i) => `${i + 1}. ${s}`).join('\n');
+    const topicCtxBlock = formatTopicContext(ctx.topicCtx);
     return `你是中文个人博客「星星点灯」的写作编辑。请严格按下面的「${spec.no}：${spec.name}」结构骨架，写一篇完整可用的中文文章。
 
 【框架定位】${spec.short}
@@ -150,18 +210,20 @@ ${steps}
 
 【语言与事实要求】
 - 第一人称、有真实生活与具体画面，不空喊口号、不堆砌大词，语言自然、简洁、有个人博客质感；
+- ${NO_POLITICAL_WORDS}
 - 事实、数据与案例必须准确，不编造，不做虚假归因，不贬低读者；
 - 不制造恐慌、不搞稀缺逼单、不替劣质对象洗白、不挑动群体对立；
 - 直接输出 Markdown 正文，不要解释、不要代码块、不要附"写作说明"或"框架对照表"。
 
 【要写的主题 / 素材】
-${ctx.topic}${ctx.extra ? '\n\n【补充要求（语气、篇幅、读者、避开的点）】\n' + ctx.extra : ''}${ctx.draft ? '\n\n【已有草稿，请在此基础上按本骨架重写或扩写】\n' + ctx.draft.slice(0, 3000) : ''}`;
+${ctx.topic}${topicCtxBlock}${ctx.extra ? '\n\n【补充要求（语气、篇幅、读者、避开的点）】\n' + ctx.extra : ''}${ctx.draft ? '\n\n【已有草稿，请在此基础上按本骨架重写或扩写】\n' + ctx.draft.slice(0, 3000) : ''}`;
   }
 
   // =====================================================================
   // 版本一：全新重构 · 原味实战版（《派系生存》第七、八册原骨还原）
   // =====================================================================
   const ANTI_AI_SLOP = [
+    NO_POLITICAL_WORDS,
     '禁止任何温吞鸡汤、教科书说教和 AI 八股过渡词（严禁出现“总而言之”“综上所述”“不可否认”“值得深思”“在这个快节奏的时代”“是一把双刃剑”“一方面…另一方面…”“希望以上建议对你有所帮助”）。',
     '严禁在正文里暴露“第一步/第二步/底层逻辑/结构骨架/莫比乌斯环/人性开关”这类框架元术语，必须全部化进血肉与句子节奏里。',
     '严禁在结尾画蛇添足硬贴“最后给大家三条建议 / 理性看待 / 让我们一起努力”来冲淡本框架的原生后劲。',
@@ -183,7 +245,7 @@ ${ctx.topic}${ctx.extra ? '\n\n【补充要求（语气、篇幅、读者、避�
         { id: 'B', name: '变体 B · 高频苦干流', desc: '收割务实派、鄙视空谈的实干家 → 投喂脚踏实地、立刻执行、吃苦耐劳、死磕低维细节' },
         { id: 'C', name: '变体 C · 道德兜底流', desc: '收割重情义、有责任感、怕让人失望的人 → 投喂顾全大局、靠谱、替团队/家庭收拾烂摊子' },
         { id: 'D', name: '变体 D · 微奖赏驯化流', desc: '收割求稳、厌恶不确定性的中坚力量 → 投喂体面头衔、可预期小幅加薪、占满精力的规范 KPI' },
-        { id: 'E', name: '变体 E · 正义旁观流', desc: '收割敏锐、有批判精神、渴望真理的人 → 投喂揭露黑幕、剖析宏大趋势、站队辩论、骂醒“装睡的人”' }
+        { id: 'E', name: '变体 E · 正义旁观流', desc: '收割敏锐、有批判精神、渴望真理的人 → 投喂揭露黑幕、剖析宏大趋势、口水辩论、骂醒“装睡的人”' }
       ],
       steps: [
         '第一层 · 禁用常规武器（强约束立局）：开篇直接封死所有低维俗套坏手段（如贪污、乱降价、摆烂、沉迷娱乐等），主动抬高解题难度，10 秒拉满智力预期。',
@@ -318,7 +380,7 @@ ${ctx.topic}${ctx.extra ? '\n\n【补充要求（语气、篇幅、读者、避�
       humanSwitch: '底层代码：占便宜（低价吃高感知稀缺品）+ 怕吃亏（天然信任敢说坏话的排雷人）｜社会衍生情绪：猎奇看乐子、反硬广防御松懈、“我看穿了差评真相”的理性优越感',
       engine: '两招隐藏偷换术：① 缺点置换术（牺牲装修、包装、赠品等非核心面子，焊死新鲜、安全、真材实料、国标等核心转化底线）；② 差评性质降维术（直接承认差评存在，将其精准归因为“人太多忙不过来/把包装广告费全省下来砸进原料里”，一秒把负面证据反转为高性价比背书）。',
       nativeFormat: '第一人称毒舌排雷 / 探店测评口播或图文（约 500~900 字，全程穿插接地气的街头碎碎念，彻底洗掉广告腔）',
-      systemPersona: '你是嘴毒心实、专门替大家去踩雷的接地气探店/测评老炮。开局敢自嘲敢骂，进场只认眼睛看到的物理事实和硬参数，挑刺毫不客气、夸底线全是内行细节，夹杂着“挡到大哥进攻路线”式的街头闲聊，完全不像广告。',
+      systemPersona: '你是嘴毒心实、专门替大家去踩雷的接地气探店/测评老炮。开局敢自嘲敢骂，进场只认眼睛看到的物理事实和硬参数，挑刺毫不客气、夸底线全是内行细节，夹杂着“挡到大哥夹菜动线”式的街头闲聊，完全不像广告。',
       variants: [
         { id: 'auto', name: '自动匹配最贴合场景', desc: '按主题自动适配餐饮探店 / 电商带货 / 新品测评 / 舆论降温' },
         { id: 'A', name: '变体 A · 实体/餐饮洗差评流', desc: '晒低分差评 → 拍排队现做反差 → 挑环境服务小刺、夸卫生新鲜底线 → 归因“生意太火忙不过来”，引导错峰' },
@@ -337,7 +399,7 @@ ${ctx.topic}${ctx.extra ? '\n\n【补充要求（语气、篇幅、读者、避�
       formula: '今天测一个开局王炸的【店铺/产品】，【极端低分/最狠差评数据】，看着马上就要黄，咱们去看看是【夸张毒舌调侃】。\n结果刚到/拆开竟然【反直觉物理画面：排队/现做/实测硬参数】，边上还挂着【底线承诺/规矩】。\n【极低价格锚点】居然给配了【越级稀缺亮点 A/B + 密集品项清单】，听着都有点离谱。\n先说缺点，【非致命边缘瑕疵 1/2/3】确实跟【高价标杆】没法比；但实话实说，【核心安全/新鲜/真材实料细节 1/2/3】确实没异味、挑不出毛病。\n总体没差评说得那么玄乎，差评主要集中在【可原谅的次生摩擦：人多忙不过来/包装丑/发货慢】。在【价格锚点】下，只要【规避瑕疵的实操建议】，其实完全可以冲。',
       anchors: [
         '标本开局：“33 评 21 差评，评分 3.0，刚开业就得黄，进门老板抽我大嘴巴子也不至于这么低。”',
-        '标本挑刺与闲聊：“豆腐卷淀粉重、脊骨略柴，但黄花鱼去净黑膜无腥新鲜、金丝蛹仔细挑过没坏的；挡到大哥进攻路线了，蘸酱油保平安。”',
+        '标本挑刺与闲聊：“豆腐卷淀粉重、脊骨略柴，但黄花鱼去净黑膜无腥新鲜、金丝蛹仔细挑过没坏的；挡到大哥夹菜动线了，蘸酱油保平安。”',
         '标本收尾：“没有差评说得那么玄乎，差评集中在开业人多、服务混乱、补餐不及时，挑人少的时候来还是可以的。”'
       ],
       detoxKeepBone: '严禁替真正存在食安、造假或坑骗问题的劣质对象洗白；用于真材实料、仅在颜值/包装/服务有非致命短板的对象时，100% 释放“毒舌自黑 → 物理打脸 → 挑小刺守底线 → 差评变肥料”的顶级转化穿透力。',
@@ -378,7 +440,7 @@ ${ctx.topic}${ctx.extra ? '\n\n【补充要求（语气、篇幅、读者、避�
       short: '不跟情绪吵架，直接站上“规则、程序、底线”最高裁判席：定调 → 时间差物理打脸 → 溯源钉硬账 → 链条三连问 → 对仗金句压轴。',
       sample: '《一只网红白虎的去向，不该由热搜说了算》',
       humanSwitch: '底层代码：怕吃亏（怕被情绪/流量带偏、渴望规则兜底）｜社会衍生情绪：秩序安全感、权威服从、理性旁观者优越感（评小事时叠加病毒级反差吐槽爽感）',
-      engine: '两招底层心法：① 用“冷程序”降维打击“热情绪”（跳出站队、举起规则尺子掌握终审权）；② 从“骂个体”跳到“问链条”（顺着产业链追问审核者、借势者、围观者三道关口）。',
+      engine: '两招底层心法：① 用“冷程序”降维打击“热情绪”（跳出情绪互撕、举起规则尺子掌握终审权）；② 从“骂个体”跳到“问链条”（顺着产业链追问审核者、借势者、围观者三道关口）。',
       nativeFormat: '五段式官媒锐评体（约 450~850 字，五段严丝合缝、一句废话没有，第三段硬账扎实、第四段三连排比、第五段工整对仗压轴；严禁拆成松散随笔或加普通小标题）',
       systemPersona: '你是执笔官媒头版锐评的冷峻裁判官。文字极具权威感、程序感与节奏感：不骂脏字、不陷情绪互喷，只拿时间差打脸、拿白纸黑字的硬账钉死、拿链条排比三连问升维、拿铿锵对仗划出不容触碰的底线。当迁移到日常小事（轨道 B）时，你依然一本正经端满央视锐评庄重庙堂腔，用最严肃的句式去评最接地气的小事，制造极致荒诞反差。',
       variants: [
@@ -464,10 +526,12 @@ ${ctx.topic}${ctx.extra ? '\n\n【补充要求（语气、篇幅、读者、避�
     const anchors = (spec.anchors || []).map(a => `- ${a}`).join('\n');
 
     const system = `${spec.systemPersona}
-你的唯一任务是严格按照《派系生存》第七、八册中的「${spec.no}：${spec.name}」原味骨架进行创作。
-严禁切回温吞的“普通个人博客/公众号科普腔”，严禁为了显得客观温和而破坏该框架的反转、压迫感、反差或收尾杀招。直接输出成品正文，不加任何解释或代码围栏。`;
+你的唯一任务是严格按照「${spec.no}：${spec.name}」原味骨架进行创作。
+严禁切回温吞的“普通个人博客/公众号科普腔”，严禁为了显得客观温和而破坏该框架的反转、压迫感、反差或收尾杀招。
+绝对禁止在正文中使用“路线、斗争、阶级、派系、站队、阵营、清洗、纲领、体制、意识形态、平庸之恶”等政治化词汇；商业经营、行业做法或个人选择请使用“路子、做法、打法、门道、思路、策略、选择”等自然中文词。直接输出成品正文，不加任何解释或代码围栏。`;
 
-    const prompt = `请严格按照《派系生存》第七、八册的「${spec.no}：${spec.name}」原味骨架，围绕下面主题写一篇高浓度、有原味的成品。
+    const topicCtxBlock = formatTopicContext(ctx.topicCtx);
+    const prompt = `请严格按照「${spec.no}：${spec.name}」原味骨架，围绕下面主题写一篇高浓度、有原味的成品。
 
 【一、框架灵魂与底层开关（写的时候必须精准按响）】
 - 框架定位：${spec.short}
@@ -493,9 +557,9 @@ ${anchors}
 - ${ANTI_AI_SLOP}
 
 【六、本次要写的主题 / 素材】
-${ctx.topic}${ctx.extra ? '\n\n【补充要求（受众、具体事实/硬账素材、避开的点）】\n' + ctx.extra : ''}${ctx.draft ? '\n\n【已有草稿，请彻底按本框架的原味骨架重写升级】\n' + ctx.draft.slice(0, 3500) : ''}`;
+${ctx.topic}${topicCtxBlock}${ctx.extra ? '\n\n【补充要求（受众、具体事实/硬账素材、避开的点）】\n' + ctx.extra : ''}${ctx.draft ? '\n\n【已有草稿，请彻底按本框架的原味骨架重写升级】\n' + ctx.draft.slice(0, 3500) : ''}`;
 
-    const maxOutputTokens = formatKey === 'article' ? 4096 : (spec.id === 'f7' && formatKey === 'native' ? 1536 : 3072);
+    const maxOutputTokens = formatKey === 'article' ? 8192 : (spec.id === 'f7' && formatKey === 'native' ? 3072 : 6144);
     const temperature = spec.id === 'f8' ? 0.78 : 0.92;
     return { prompt, system, maxOutputTokens, temperature, variant: variantObj };
   }
@@ -504,7 +568,7 @@ ${ctx.topic}${ctx.extra ? '\n\n【补充要求（受众、具体事实/硬账素
     return {
       prompt: buildLegacyPrompt(spec, ctx),
       system: null, // 沿用原 AI 留存版默认 AI_SYSTEM
-      maxOutputTokens: 3072,
+      maxOutputTokens: 6144,
       temperature: null,
       variant: null
     };
@@ -593,7 +657,7 @@ ${ctx.topic}${ctx.extra ? '\n\n【补充要求（受众、具体事实/硬账素
       formatLines.push('分类：<分类名>');
     }
 
-    const system = '你是中文博客「星星点灯」的资深内容编辑，擅长根据已定稿正文一次性精准提炼高点击标题与规范元数据。严格按指定键值格式输出，不要任何多余解释或 Markdown 代码块。';
+    const system = '你是中文博客「星星点灯」的资深内容编辑，擅长根据已定稿正文一次性精准提炼高点击标题与规范元数据。绝对禁止使用“路线、斗争、阶级、派系、站队、阵营、意识形态”等政治化词汇。严格按指定键值格式输出，不要任何多余解释或 Markdown 代码块。';
     const prompt = `请根据下面已经生成好的文章正文，**仅生成用户勾选的以下配套信息**（未列出的项不要输出）：
 
 ${tasks.join('\n')}
@@ -606,7 +670,7 @@ ${formatLines.join('\n')}
 【文章正文】
 ${String(body || '').slice(0, 6000)}`;
 
-    return { prompt, system, maxOutputTokens: 1024, temperature: isRaw ? 0.82 : 0.72 };
+    return { prompt, system, maxOutputTokens: 2048, temperature: isRaw ? 0.82 : 0.72 };
   }
 
   function parseMetaResult(text) {
@@ -644,6 +708,8 @@ ${String(body || '').slice(0, 6000)}`;
   window.BP_FRAMEWORK_SKELETON = buildSkeleton;
   window.BP_FRAMEWORK_META_BUILD = buildMetaRequest;
   window.BP_FRAMEWORK_META_PARSE = parseMetaResult;
+  window.BP_FRAMEWORK_FORMAT_TOPIC = formatTopicContext;
+  window.BP_FRAMEWORK_RECOMMEND = recommendFramework;
 
   // 向后兼容旧接口
   window.BP_FRAMEWORKS = LEGACY_FRAMEWORKS;
