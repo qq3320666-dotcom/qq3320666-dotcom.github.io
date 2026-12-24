@@ -74,3 +74,23 @@
       link: https://blog.anheyu.com
       avatar: https://favicon.im/blog.anheyu.com
       descr: 本站视觉风格的参考站
+
+- class_name: 网盘搜索
+  class_desc:
+  link_list:
+    - name: 海搜
+      link: https://haisou.cc
+      avatar: https://favicon.im/haisou.cc
+      descr: 最稳，4.5 亿文件、免登录无广告，搜「关键词」直接出行情列表，还标了链接有效性、文件数/大小；可按 15 个网盘筛
+    - name: 大盘搜
+      link: https://dapanso.com
+      avatar: https://favicon.im/dapanso.com
+      descr: "?keyword=关键词 直接出结果，免登录"
+    - name: 伏羲盘
+      link: https://fuxipan.com
+      avatar: https://favicon.im/fuxipan.com
+      descr: /search?q=关键词 直接出结果，免登录
+    - name: 短剧搜
+      link: https://www.duanjuso.cc
+      avatar: https://favicon.im/www.duanjuso.cc
+      descr: 免登录无广告，偏短剧/影视
