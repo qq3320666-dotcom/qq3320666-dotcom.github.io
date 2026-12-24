@@ -1,0 +1,1876 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>星星点灯 · 文章发布器</title>
+<style>
+:root{--bg:#f5f6fa;--panel:#fff;--line:#e5e7ef;--text:#1f2330;--muted:#8a90a2;--pri:#4f6ef7;--pri2:#3b57d9;--ok:#1fa463;--warn:#e8a317;--err:#e5484d;--r:10px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:var(--text);background:var(--bg)}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 14px;color:var(--text);transition:.15s}
+button:hover{border-color:var(--pri);color:var(--pri)}
+button.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+button.pri:hover{background:var(--pri2);color:#fff}
+button.danger{color:var(--err)}
+button.danger:hover{border-color:var(--err)}
+button:disabled{opacity:.5;cursor:not-allowed}
+input,textarea,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fff;outline:none;width:100%}
+input:focus,textarea:focus{border-color:var(--pri);box-shadow:0 0 0 3px rgba(79,110,247,.12)}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}
+.app{display:grid;grid-template-rows:56px 1fr;height:100vh}
+header{display:flex;align-items:center;gap:12px;padding:0 18px;background:#1d2233;color:#fff}
+header h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.5px}
+header h1 span{color:#ffd166}
+header .sp{flex:1}
+header button{background:transparent;color:#dfe3f0;border-color:#3a4260}
+header button:hover{color:#fff;border-color:#8ea2ff}
+.badge{font-size:12px;padding:3px 10px;border-radius:20px;background:#2c3350;color:#cfd5ea;white-space:nowrap}
+#gitBadge{cursor:pointer}
+#gitBadge:hover{filter:brightness(1.18)}
+.badge.ok{background:rgba(31,164,99,.2);color:#6fe0a6}.badge.warn{background:rgba(232,163,23,.2);color:#ffd166}.badge.err{background:rgba(229,72,77,.2);color:#ff9a9d}
+main{display:grid;grid-template-columns:280px 1fr;min-height:0}
+aside{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+aside .top{padding:14px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--line)}
+#postList{overflow:auto;flex:1}
+.post{padding:10px 14px;border-bottom:1px solid #f0f1f6;cursor:pointer}
+.post:hover{background:#f7f8fd}
+.post.active{background:#eef1ff;border-left:3px solid var(--pri);padding-left:11px}
+.post .t{font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.post .m{font-size:12px;color:var(--muted);margin-top:2px}
+section.editor{display:flex;flex-direction:column;min-height:0;overflow:auto}
+.form{padding:16px 20px 8px;display:grid;grid-template-columns:repeat(12,1fr);gap:12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.c12{grid-column:span 12}.c6{grid-column:span 6}.c4{grid-column:span 4}.c3{grid-column:span 3}.c8{grid-column:span 8}
+#title{font-size:20px;font-weight:600;padding:10px 12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:5px 6px;background:#fff;min-height:38px}
+.chips input{border:none;box-shadow:none;flex:1;min-width:100px;padding:3px 4px}
+.chip{background:#eef1ff;color:var(--pri2);border-radius:14px;padding:2px 6px 2px 10px;font-size:13px;display:flex;align-items:center;gap:4px}
+.chip b{cursor:pointer;font-weight:400;color:#8a97d8;padding:0 3px}.chip b:hover{color:var(--err)}
+.row{display:flex;gap:8px;align-items:center}
+.hint{font-size:12px;color:var(--muted)}
+.toolbar{display:flex;flex-wrap:wrap;gap:4px;padding:8px 20px;background:#fafbfe;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+.toolbar button{padding:4px 10px;font-size:13px}
+.toolbar .sp{flex:1}
+.split{display:grid;grid-template-columns:1fr 1fr;flex:1;min-height:520px}
+.split.edit-only{grid-template-columns:1fr}.split.edit-only #preview{display:none}
+.split.preview-only{grid-template-columns:1fr}.split.preview-only #body{display:none}
+#body{border:none;border-radius:0;resize:none;padding:18px 22px;font:15px/1.8 Consolas,"Microsoft YaHei",monospace;background:#fff;border-right:1px solid var(--line);min-height:520px}
+#body:focus{box-shadow:none}
+#body.drag{background:#f0f4ff}
+#preview{padding:18px 28px;overflow:auto;background:#fff;font-size:15px;line-height:1.9}
+#preview img{max-width:100%;border-radius:6px}
+#preview blockquote{margin:1em 0;padding:6px 16px;border-left:4px solid #49b1f5;background:#f4f8fb;color:#555}
+#preview pre{background:#282c34;color:#e6e6e6;padding:12px 16px;border-radius:8px;overflow:auto}
+#preview code{background:#f1f2f6;padding:1px 5px;border-radius:4px;font-family:Consolas,monospace}
+#preview pre code{background:none;padding:0}
+#preview .table-wrap{overflow-x:auto;margin:1em 0}
+#preview table{border-collapse:collapse;width:100%;font-size:14px}
+#preview th,#preview td{border:1px solid var(--line);padding:7px 11px;text-align:left;vertical-align:top;line-height:1.7}
+#preview th{background:#f4f7fb;font-weight:600;white-space:nowrap}
+#preview tr:nth-child(even) td{background:#fafbfd}
+#preview h1,#preview h2,#preview h3{line-height:1.4}
+#preview h2{border-bottom:1px solid var(--line);padding-bottom:4px}
+.actions{position:sticky;bottom:0;display:flex;gap:10px;align-items:center;padding:12px 20px;background:rgba(255,255,255,.96);border-top:1px solid var(--line);backdrop-filter:blur(6px)}
+.actions .sp{flex:1}
+.modal{position:fixed;inset:0;background:rgba(20,24,40,.45);display:none;align-items:center;justify-content:center;z-index:50}
+.modal.show{display:flex}
+.modal .box{background:#fff;border-radius:14px;width:min(720px,92vw);max-height:86vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal .hd{padding:14px 20px;font-weight:600;border-bottom:1px solid var(--line);display:flex;align-items:center}
+.modal .hd .sp{flex:1}
+.modal .bd{padding:16px 20px;overflow:auto}
+.modal pre{background:#1d2233;color:#cfe3ff;padding:12px;border-radius:8px;white-space:pre-wrap;word-break:break-all;font-size:12.5px;max-height:50vh;overflow:auto}
+#toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#1d2233;color:#fff;padding:10px 20px;border-radius:8px;opacity:0;transition:.25s;pointer-events:none;z-index:60;max-width:80vw}
+#toast.show{opacity:1}#toast.err{background:var(--err)}#toast.ok{background:var(--ok)}
+.empty{padding:40px;color:var(--muted);text-align:center}
+.cover-prev{width:100%;max-height:120px;object-fit:cover;border-radius:8px;margin-top:6px;display:none}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.tabs{display:flex;gap:4px;margin-left:10px}
+.tabs button{border:none;background:transparent;color:#aab2cc;border-radius:6px}
+.tabs button.on{background:#323a5a;color:#fff}
+.post{position:relative}
+.post .ops{position:absolute;right:8px;top:8px;display:none;gap:4px}
+.post:hover .ops{display:flex}
+.post .ops button{padding:1px 8px;font-size:12px;background:#fff}
+.post:hover .t{padding-right:96px}
+main.links-mode{grid-template-columns:1fr}
+main.links-mode aside,main.links-mode .editor{display:none}
+.links{display:flex;flex-direction:column;min-height:0;overflow:auto}
+.links[hidden]{display:none}
+.lwrap{padding:18px 24px;display:flex;flex-direction:column;gap:14px;max-width:1200px;width:100%;margin:0 auto}
+.lcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.lcard.quick{background:linear-gradient(135deg,#eef1ff,#fff)}
+.lt{font-weight:600;margin-bottom:8px}
+.qrow{display:flex;gap:8px;flex-wrap:wrap}
+.lhead{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.lhead .cn{font-weight:600;font-size:16px;flex:2}
+.lhead .cd{flex:4}
+.ltab{width:100%;border-collapse:collapse}
+.ltab th{font-size:12px;color:var(--muted);font-weight:400;text-align:left;padding:4px}
+.ltab td{padding:3px 4px;vertical-align:middle}
+.ltab tr:hover td{background:#fafbff}
+.ltab img{width:28px;height:28px;border-radius:6px;object-fit:cover;background:#f0f1f6;display:block}
+.ltab input,.ltab select{padding:5px 8px}
+.ltab .opsc{white-space:nowrap}
+.ltab .opsc button{padding:3px 8px;font-size:12px}
+.lempty{color:var(--muted);font-size:13px;padding:8px 4px}
+.toolbar.ai-bar{background:#f4f6ff;border-bottom:1px solid #dfe4fb}
+.toolbar.ai-bar button{border-color:#d5dcfa;color:var(--pri2);background:#fff}
+.toolbar.ai-bar button:hover{background:#eef1ff}
+#aiModelTag{font-size:12px;padding:3px 10px;border-radius:20px;background:#e7ecff;color:var(--pri2);white-space:nowrap;cursor:pointer}
+#aiModelTag:hover{filter:brightness(.97)}
+.ai-models{display:grid;gap:6px;max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px;background:#fafbfe}
+.ai-model{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:7px 9px;border:1px solid transparent;border-radius:7px;cursor:pointer;background:#fff}
+.ai-model:hover{border-color:#cfd8ff}
+.ai-model.on{background:#eef1ff;border-color:var(--pri)}
+.ai-model .nm{font-weight:600;font-size:13px}
+.ai-model .id{font:11.5px Consolas,monospace;color:var(--muted)}
+.ai-model .lim{font-size:11.5px;color:#5a6178;text-align:right;white-space:nowrap;line-height:1.5}
+.ai-model .lim b{font-size:13px;color:var(--ok)}
+.ai-model .lim.low b{color:#d9822b}
+.ai-model .lim.out b{color:var(--err)}
+.ai-model .lim small{color:var(--muted);font-size:10.5px}
+.ai-model .nt{grid-column:2/4;font-size:11.5px;color:var(--muted)}
+.ai-note{font-size:12px;color:var(--muted);line-height:1.7;background:#fafbfe;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.topic-opt{font-size:12px;text-align:left;line-height:1.5;max-width:100%;white-space:normal}
+.topic-dir-box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fafbfe;display:grid;gap:8px}
+.topic-dir-hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}
+.topic-dir-row{display:flex;gap:10px;align-items:flex-start}
+.topic-grp-nm{font-size:11.5px;color:var(--muted);min-width:78px;line-height:1.4;padding-top:5px;flex:none}
+.topic-tags{display:flex;flex-wrap:wrap;gap:6px;flex:1;align-items:center}
+.topic-tag{font-size:12px;padding:4px 10px;border-radius:16px;background:#fff;color:var(--text)}
+.topic-tag.on{background:#eef1ff;border-color:var(--pri);color:var(--pri2);font-weight:600}
+.topic-tag-del{margin-left:4px;color:var(--muted);font-weight:700}
+.topic-step{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;display:grid;gap:8px}
+.topic-step-hd{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px}
+.topic-cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.topic-card{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer;background:#fafbfe}
+.topic-card.on{background:#eef1ff;border-color:var(--pri)}
+.topic-card input{margin-top:3px}
+.topic-card .nm{font-weight:600;font-size:13px}
+.topic-card .ds{font-size:11.5px;color:var(--muted);line-height:1.5;margin-top:2px}
+.topic-chain{display:grid;gap:0}
+.topic-chain-item{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fafbfe;cursor:pointer}
+.topic-chain-item.on{background:#eef1ff;border-color:var(--pri)}
+.topic-chain-item .k{width:26px;height:26px;border-radius:50%;background:var(--pri);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none}
+.topic-chain-item .bd{flex:1;min-width:0}
+.topic-chain-item .nm{font-weight:600;font-size:13px}
+.topic-chain-item .ds{font-size:11.5px;color:var(--muted);line-height:1.5;margin-top:2px}
+.topic-chain-item .mini{font-size:11px;padding:3px 8px;white-space:nowrap}
+.topic-layer{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:10px;background:#eef2f9;color:var(--muted);margin-left:6px;vertical-align:middle;font-weight:500}
+.topic-extend{border:1px dashed var(--pri);border-radius:8px;padding:10px;background:#f6f8ff;display:grid;gap:8px}
+.topic-arrow{font-size:11px;color:var(--pri2);padding:3px 0 3px 22px;font-weight:600}
+.topic-options{display:grid;gap:6px}
+.topic-opt-card{text-align:left;display:block;width:100%;padding:8px 10px;border-radius:8px}
+.topic-opt-card.pri{background:#eef1ff;border-color:var(--pri)}
+.topic-opt-card .t{font-size:13px;font-weight:600;line-height:1.5}
+.topic-opt-card .m{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.5}
+.topic-opt-card.pri .m{color:var(--pri2)}
+[data-topic-method] .hint{display:inline;color:var(--muted);font-size:11.5px}
+.set-hd{font-weight:600;font-size:14px;margin-top:4px;padding-top:10px;border-top:1px solid var(--line)}
+.ai-result{width:100%;min-height:180px;font:14px/1.7 Consolas,"Microsoft YaHei",monospace}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>✦ <span>星星点灯</span> · 发布器</h1>
+    <nav class="tabs"><button class="on" data-tab="posts">✎ 文章管理</button><button data-tab="links">🧭 网址导航</button></nav>
+    <span class="badge" id="gitBadge">检查中…</span>
+    <span class="badge" id="deployBadge" title="GitHub Actions 最近一次部署状态" style="cursor:pointer">部署状态</span>
+    <div class="sp"></div>
+    <button id="btnSync" title="重新读取 GitHub 最新内容">⟳ 刷新</button>
+    <button id="btnPushAll" style="display:none"></button>
+    <button id="btnSite">打开网站</button>
+    <button id="btnSettings">⚙ 设置</button>
+  </header>
+  <main>
+    <aside>
+      <div class="top">
+        <button class="pri" id="btnNew">＋ 写新文章</button>
+        <input id="search" placeholder="搜索文章标题 / 分类 / 标签">
+      </div>
+      <div id="postList"></div>
+      <div class="hint" style="padding:8px 14px;border-top:1px solid var(--line)" id="postCount"></div>
+    </aside>
+    <section class="editor" id="editorSec">
+      <div class="form">
+        <div class="c12"><input id="title" placeholder="文章标题"></div>
+        <div class="c4"><label>文件名（网址；留空保存时按标题自动生成英文网址）</label><div class="row"><input id="slug" placeholder="如 first-light，留空自动生成"><button id="btnGenSlug" title="按当前标题生成英文短横线网址">✨ 生成网址</button></div></div>
+        <div class="c4"><label>发布时间</label><input id="date" type="datetime-local" step="1"></div>
+        <div class="c4"><label>分类</label><div class="chips" id="catChips"><input list="catList" placeholder="输入后回车，如 随笔"></div></div>
+        <div class="c12"><label>标签</label><div class="chips" id="tagChips"><input list="tagList" placeholder="输入后回车添加，可多个"></div></div>
+        <div class="c8"><label>摘要描述（显示在首页卡片和搜索引擎）</label><textarea id="desc" rows="2" placeholder="一两句话概括文章"></textarea></div>
+        <div class="c4"><label>封面图（可选，留空使用主题默认）</label>
+          <div class="row"><input id="cover" placeholder="/img/... 或 https://..."><button id="btnCover" title="上传封面">上传</button></div>
+          <img id="coverPrev" class="cover-prev" alt="">
+        </div>
+        <datalist id="catList"></datalist><datalist id="tagList"></datalist>
+      </div>
+      <div class="toolbar">
+        <button data-md="h2" title="二级标题">H2</button>
+        <button data-md="h3" title="三级标题">H3</button>
+        <button data-md="bold" title="加粗 Ctrl+B"><b>B</b></button>
+        <button data-md="italic" title="斜体 Ctrl+I"><i>I</i></button>
+        <button data-md="quote" title="引用">❝ 引用</button>
+        <button data-md="ul" title="无序列表">• 列表</button>
+        <button data-md="ol" title="有序列表">1. 列表</button>
+        <button data-md="link" title="链接 Ctrl+K">🔗 链接</button>
+        <button data-md="img" title="插入图片（也可直接粘贴/拖拽图片）">🖼 图片</button>
+        <button data-md="code" title="代码块">&lt;/&gt; 代码</button>
+        <button data-md="hr" title="分割线">— 分割线</button>
+        <button data-md="more" title="首页摘要截断位置">✂ 摘要截断</button>
+        <button id="btnImportMd" title="选择本地 .md 文件，按原文载入正文，表格不会丢失">📥 导入 .md</button>
+        <div class="sp"></div>
+        <button data-view="split" title="编辑 + 预览">▥ 分屏</button>
+        <button data-view="edit-only">✎ 只编辑</button>
+        <button data-view="preview-only">👁 只预览</button>
+      </div>
+      <div class="toolbar ai-bar">
+        <span style="font-size:12px;color:var(--pri2);font-weight:600;padding:0 4px">✨ AI</span>
+        <button data-ai="draft" title="选分类、填灵感，仿该分类已有文章的口吻写整篇">✍ 灵感成文…</button>
+        <button data-ai="topics" title="多视角拆分 / 五步链式联想，挑出想写的选题">💡 AI 选题…</button>
+        <button data-ai="title" title="根据正文生成 5 个标题候选">拟标题</button>
+        <button data-ai="desc" title="根据正文生成摘要，自动填入摘要框">写摘要</button>
+        <button data-ai="tags" title="根据正文生成标签，自动加入标签">加标签</button>
+        <button data-ai="outline" title="根据标题生成 Markdown 大纲并插入正文">起大纲</button>
+        <button data-ai="polish" title="润色选中的文字">润色选中</button>
+        <button data-ai="continue" title="续写选中的文字">续写</button>
+        <button data-ai="custom" title="自定义 AI 指令">自定义…</button>
+        <div class="sp"></div>
+        <button id="btnRead" title="免费语音朗读，可试听文章效果">🔊 朗读…</button>
+        <span id="aiModelTag" title="点击设置 Gemini API Key 与模型">AI 未配置</span>
+      </div>
+      <div class="split" id="split">
+        <textarea id="body" placeholder="在这里用 Markdown 写正文……&#10;&#10;小技巧：截图后直接 Ctrl+V 粘贴，或把图片拖进来，会自动上传到博客仓库。"></textarea>
+        <div id="preview"></div>
+      </div>
+      <div class="actions">
+        <span class="hint" id="saveHint"></span>
+        <div class="sp"></div>
+        <button class="danger" id="btnDelete" style="display:none">删除文章</button>
+        <button id="btnView" style="display:none">在网站查看</button>
+        <button id="btnSave" title="暂存为浏览器草稿，不提交到 GitHub (Ctrl+S)">💾 暂存草稿</button>
+        <button class="pri" id="btnPublish">🚀 发布到网站</button>
+      </div>
+    </section>
+    <section class="links" id="linksSec" hidden>
+      <div class="lwrap">
+        <div class="lcard quick">
+          <div class="lt">⚡ 快速添加网址</div>
+          <div class="qrow">
+            <input id="qLink" placeholder="网址，如 https://example.com" style="flex:3">
+            <input id="qName" placeholder="网站名称" style="flex:2">
+            <input id="qDescr" placeholder="一句话简介" style="flex:3">
+            <select id="qClass" style="flex:2"></select>
+            <button class="pri" id="qAdd">添加</button>
+          </div>
+        </div>
+        <div class="lcard">
+          <div class="lt">📝 导航页顾部说明（可选）</div>
+          <textarea id="lIntro" rows="2"></textarea>
+        </div>
+        <div id="lClasses"></div>
+        <button id="lAddClass" style="width:100%;padding:10px;border-style:dashed">＋ 新增分类</button>
+      </div>
+      <div class="actions">
+        <span class="hint" id="lHint">编辑的是 source/_data/link.yml</span>
+        <div class="sp"></div>
+        <button id="lReload">↺ 放弃修改</button>
+        <button id="lView">在网站查看</button>
+        <button id="lSave">💾 保存到本地</button>
+        <button class="pri" id="lPublish">🚀 发布到网站</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="modal" id="logModal"><div class="box">
+  <div class="hd"><span id="logTitle">执行结果</span><div class="sp"></div><button onclick="closeModal('logModal')">关闭</button></div>
+  <div class="bd"><div id="logMsg"></div><pre id="logPre"></pre></div>
+</div></div>
+
+<div class="modal" id="setModal"><div class="box">
+  <div class="hd">设置<div class="sp"></div><button onclick="closeModal('setModal')">关闭</button></div>
+  <div class="bd" style="display:grid;gap:12px">
+    <div style="background:#eef1ff;border:1px solid #cdd7ff;border-radius:10px;padding:12px">
+      <div style="font-weight:600;color:var(--pri2);margin-bottom:6px">🔑 GitHub 个人令牌（首次使用必填）</div>
+      <div class="hint" style="margin-bottom:8px">在 <a href="https://github.com/settings/tokens" target="_blank" style="color:var(--pri)">GitHub Settings → Developer settings → Personal access tokens → Tokens (classic)</a> 生成，勾选 <b>repo</b> 权限（有写入本仓库的权限即可）。令牌只保存在<b>当前浏览器</b>，不会上传到任何服务器，也不会进入博客仓库。</div>
+      <div class="row"><input id="setGhToken" type="password" placeholder="粘贴 ghp_ 开头的 Personal Access Token"><button id="btnShowGhToken">显示</button><button id="btnClearGhToken">清除</button></div>
+      <div class="hint" id="setGhTokenState" style="margin-top:6px"></div>
+    </div>
+    <div><label>网站地址</label><input id="setSite"></div>
+    <div style="display:none"><label>网络代理</label><input id="setProxy"><div class="hint" id="setProxyEff"></div></div>
+    <div><label>分支</label><input id="setBranch"></div>
+    <div class="hint" id="setRepo"></div>
+    <div class="set-hd">🤖 Gemini AI（免费层模型，可自由切换）</div>
+    <div>
+      <label>Gemini API Key <a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--pri)">免费获取 ↗</a>（只保存在当前浏览器，不会进入博客仓库）</label>
+      <div class="row"><input id="setAiKey" type="password" placeholder="留空表示不修改已保存的 Key"><button id="btnShowKey" title="显示/隐藏">显示</button><button id="btnClearKey" title="清除已保存的 Key">清除</button></div>
+      <div class="hint" id="setAiKeyState"></div>
+    </div>
+    <div>
+      <label>选择模型（点击即选中；右侧显示免费额度、本机统计的「今天还能用几次」和今天已用 token）</label>
+      <div class="ai-models" id="aiModelList"></div>
+    </div>
+    <div class="ai-note" id="aiFreeNote"></div>
+    <div class="ai-note" id="aiGuardNote"></div>
+    <div class="ai-note">
+      <div style="font-weight:600;color:var(--txt);margin-bottom:6px">用量校准（次数与 token 均为本机估算，不实时同步 Google 官方数据；官方准确用量请看 <a href="https://aistudio.google.com/" target="_blank" style="color:var(--pri)">AI Studio 面板</a>）</div>
+      <div class="row" style="flex-wrap:wrap">
+        <select id="usageModel" style="width:auto;min-width:190px;flex:1"></select>
+        <input id="usageUsed" type="number" min="0" step="1" style="width:110px" placeholder="今日已用次数">
+        <button id="btnUsageCalibrate">校准今日已用</button>
+        <button id="btnUsageReset">重置本机计数</button>
+      </div>
+      <div class="hint" id="usageMsg" style="margin-top:6px"></div>
+    </div>
+    <div class="row"><button id="btnAiTest">测试当前模型</button><span class="hint" id="aiTestResult"></span></div>
+    <div><button class="pri" id="btnSaveSet">保存设置</button></div>
+  </div>
+</div></div>
+
+<div class="modal" id="aiModal"><div class="box">
+  <div class="hd"><span id="aiModalTitle">AI 结果</span><div class="sp"></div><button onclick="closeModal('aiModal')">关闭</button></div>
+  <div class="bd" style="display:grid;gap:12px">
+    <textarea id="aiResultText" class="ai-result"></textarea>
+    <div class="row" style="flex-wrap:wrap">
+      <button class="pri" data-ai-apply="title">填入标题</button>
+      <button data-ai-apply="desc">填入摘要</button>
+      <button data-ai-apply="tags">设为标签</button>
+      <button data-ai-apply="insert">插入正文</button>
+      <button data-ai-apply="replace">替换选中</button>
+      <div class="sp"></div>
+      <button id="btnAiCopy">复制</button>
+    </div>
+    <div class="hint" id="aiModalMeta"></div>
+  </div>
+</div></div>
+
+<div class="modal" id="draftModal"><div class="box" style="max-width:780px">
+  <div class="hd"><span>✍ 按分类文风写整篇</span><div class="sp"></div><button onclick="closeModal('draftModal')">关闭</button></div>
+  <div class="bd" style="display:grid;gap:12px">
+    <div class="row" style="flex-wrap:wrap">
+      <div style="flex:1;min-width:170px"><label>文章分类（新文章归到哪一类）</label><select id="draftCat"></select></div>
+      <div style="width:160px"><label>篇幅</label><select id="draftLen"><option value="short">短 · 约 900 字</option><option value="medium" selected>中 · 约 1500 字</option><option value="long">长 · 约 2200 字</option></select></div>
+      <div style="width:210px"><label>参考文章怎么选</label><select id="draftSampleMode"><option value="auto">自动选（该分类最近 3 篇）</option><option value="manual">手动挑选文章</option></select></div>
+    </div>
+    <div class="topic-dir-box" style="gap:6px">
+      <div class="topic-dir-hd"><b>文风版本</b><span class="hint" id="draftToneHint">原味：按该分类样本的叙述方式与口吻</span></div>
+      <div class="topic-tags">
+        <button type="button" class="topic-tag on" data-tone="default">原味（按样本口吻）</button>
+        <button type="button" class="topic-tag" data-tone="warm">☀ 暖心版（像第一篇那样治愈）</button>
+      </div>
+    </div>
+    <div id="draftSamplePick" style="display:none;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fafbfe;max-height:190px;overflow:auto">
+      <div class="row" style="margin-bottom:6px"><span class="hint" id="draftSampleHint">勾选要模仿的文章</span><div class="sp"></div><button id="btnDraftAll">全选</button><button id="btnDraftNone">清空</button></div>
+      <div id="draftSampleList"></div>
+    </div>
+    <div><label>我的灵感</label><textarea id="draftInsp" class="ai-result" style="min-height:72px" placeholder="比如：AI 让信息差消失后，人和人反而回到了最简单的相处"></textarea></div>
+    <div class="row" style="flex-wrap:wrap">
+      <button class="pri" id="btnDraftGen">✍ 按这个灵感写文章</button>
+      <span class="hint" id="draftMeta">只学习该分类文章的口吻与结构，不会照搬原文内容</span>
+    </div>
+    <div id="draftOut" style="display:none;gap:10px">
+      <div><label>标题（可改）</label><input id="draftTitle"></div>
+      <div><label>网址（英文-短横线，可改）</label><input id="draftSlug"></div>
+      <div><label>摘要（可改）</label><input id="draftDesc"></div>
+      <div><label>正文（可直接编辑）</label><textarea id="draftBody" class="ai-result" style="min-height:280px"></textarea></div>
+      <div class="row" style="flex-wrap:wrap">
+        <button class="pri" id="btnDraftApply">📝 新建文章并填入</button>
+        <button id="btnDraftReplace">覆盖当前文章</button>
+        <div class="sp"></div>
+        <button id="btnDraftAgain">再写一版</button>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<div class="modal" id="topicModal"><div class="box" style="max-width:940px">
+  <div class="hd"><span>💡 AI 选题助手</span><div class="sp"></div><button onclick="closeModal('topicModal')">关闭</button></div>
+  <div class="bd" style="display:grid;gap:12px;max-height:80vh;overflow:auto">
+    <div><label>选题方法</label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <label class="ai-model on" data-topic-method="perspectives" style="display:block;padding:10px;line-height:1.6"><input type="radio" name="topicMethod" value="perspectives" checked style="width:auto"><b>① 多视角拆分</b><br><span class="hint">第一步拆 6~8 类关注人群 → 第二步勾选人群出 5 个带标签标题</span></label>
+        <label class="ai-model" data-topic-method="chain" style="display:block;padding:10px;line-height:1.6"><input type="radio" name="topicMethod" value="chain" style="width:auto"><b>② 五步链式联想</b><br><span class="hint">第一步展示 A→B→C→D→E 推导链 → 第二步勾选节点出 3~5 个标题</span></label>
+      </div>
+    </div>
+    <div><label>事件 / 灵感</label><textarea id="topicInsp" class="ai-result" style="min-height:72px" placeholder="比如：大家都说 AI 让信息差消失了，可我身边做小生意的人反而更焦虑了"></textarea></div>
+
+    <div class="topic-dir-box">
+      <div class="topic-dir-hd"><b>切入方向（可多选）</b><span class="hint" id="topicDirHint">默认「不限（自动跨界）」</span></div>
+      <div class="topic-dir-row"><span class="topic-grp-nm">默认</span><div class="topic-tags">
+        <button type="button" class="topic-tag on" data-dir="不限（自动跨界）">不限（自动跨界）</button>
+      </div></div>
+      <div class="topic-dir-row"><span class="topic-grp-nm">人间烟火<br>老百姓视角</span><div class="topic-tags">
+        <button type="button" class="topic-tag" data-dir="生活消费与避坑">生活消费与避坑</button>
+        <button type="button" class="topic-tag" data-dir="老百姓心里话">老百姓心里话</button>
+        <button type="button" class="topic-tag" data-dir="民生与阶层">民生与阶层</button>
+      </div></div>
+      <div class="topic-dir-row"><span class="topic-grp-nm">宏观格局<br>视角</span><div class="topic-tags">
+        <button type="button" class="topic-tag" data-dir="政治与治理">政治与治理</button>
+        <button type="button" class="topic-tag" data-dir="经济与产业">经济与产业</button>
+        <button type="button" class="topic-tag" data-dir="金融与资本">金融与资本</button>
+        <button type="button" class="topic-tag" data-dir="国际与地缘">国际与地缘</button>
+      </div></div>
+      <div class="topic-dir-row"><span class="topic-grp-nm">行业与<br>底层视角</span><div class="topic-tags">
+        <button type="button" class="topic-tag" data-dir="商业与内幕">商业与内幕</button>
+        <button type="button" class="topic-tag" data-dir="法律与合规">法律与合规</button>
+        <button type="button" class="topic-tag" data-dir="历史与周期">历史与周期</button>
+        <button type="button" class="topic-tag" data-dir="人性与心理">人性与心理</button>
+        <button type="button" class="topic-tag" data-dir="科技与工具">科技与工具</button>
+      </div></div>
+      <div class="topic-dir-row"><span class="topic-grp-nm">自定义</span><div class="topic-tags" id="topicCustomDirs"></div>
+        <div class="row" style="gap:6px;flex-wrap:nowrap">
+          <input id="topicCustomDirInput" placeholder="+ 自定义方向，回车添加" style="max-width:240px">
+          <button type="button" id="btnAddTopicDir">添加</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="topic-dir-box" style="gap:6px">
+      <div class="topic-dir-hd"><b>文风版本</b><span class="hint" id="topicToneHint">原味：候选标题有反差感或设问感</span></div>
+      <div class="topic-tags">
+        <button type="button" class="topic-tag on" data-topic-tone="default">原味（反差 / 设问）</button>
+        <button type="button" class="topic-tag" data-topic-tone="warm">☀ 暖心版（像第一篇那样治愈）</button>
+      </div>
+    </div>
+
+    <div id="topicPerspectivesStep" class="topic-step">
+      <div class="topic-step-hd"><b>第一步 · 拆分关注人群</b><span class="hint">先看谁在关注、痛在哪，所有人群卡片都可勾选</span></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <button class="pri" id="btnTopicGroups">第一步：拆分关注人群</button>
+        <input id="topicCustomGroup" placeholder="手动补充一个人群（可选）" style="max-width:250px">
+        <button id="btnAddTopicGroup">加入人群</button>
+      </div>
+      <div id="topicGroups" class="topic-cards"></div>
+      <div class="topic-step-hd" style="margin-top:4px"><b>第二步 · 勾选人群出标题</b><span class="hint" id="topicGroupsHint">勾选 1 类或多类人群</span></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <button class="pri" id="btnTopicTitlesP">第二步：生成选题</button>
+        <span class="hint" id="topicPTitleHint"></span>
+      </div>
+      <div id="topicPOptions" class="topic-options"></div>
+    </div>
+
+    <div id="topicChainStep" class="topic-step" style="display:none">
+      <div class="topic-dir-box" style="gap:6px">
+        <div class="topic-dir-hd"><b>联想风格</b><span class="hint" id="topicStyleHint">跨层传导：硬因果、不降维、跨层破圈</span></div>
+        <div class="topic-tags">
+          <button type="button" class="topic-tag on" data-chain-style="cross">🔗 跨层传导（新版 · 硬因果）</button>
+          <button type="button" class="topic-tag" data-chain-style="free">🌱 自由联想（旧版 · 视角发散有画面）</button>
+        </div>
+      </div>
+      <div class="topic-dir-box" id="topicLogicBox" style="gap:6px">
+        <div class="topic-dir-hd"><b>推演逻辑（传导方向，可多选）</b><span class="hint" id="topicLogicHint">未指定：按切入方向自动选传导线</span></div>
+        <div class="topic-tags">
+          <button type="button" class="topic-tag on" data-logic="不限（自动匹配）">不限（自动匹配）</button>
+          <button type="button" class="topic-tag" data-logic="供需与价格传导" title="事件 → 消费信任/供给变化 → 现货价格与产业链 → 期货/资本市场与受益方">供需与价格传导</button>
+          <button type="button" class="topic-tag" data-logic="利益链与谁受益" title="打破惯性负面推演，推演谁出清对手、谁拿走定价权、谁是隐性大赢家">利益链与谁受益</button>
+          <button type="button" class="topic-tag" data-logic="政策与行业洗牌" title="合规成本 → 劣币退出 → 行业格局重塑 → 长期周期影响">政策与行业洗牌</button>
+          <button type="button" class="topic-tag" data-logic="民生与社会演变" title="宏观变化如何一步步传导到普通人的钱包、就业与心理选择">民生与社会演变</button>
+        </div>
+        <div class="hint" style="line-height:1.6">横线说明：<b>供需与价格</b> 消费/供给→现货→期货与受益方 · <b>利益链</b> 谁出清对手、谁拿定价权 · <b>政策洗牌</b> 合规成本→劣币退出→格局重塑 · <b>民生演变</b> 宏观→钱包/就业/心理（原事件不降维）</div>
+      </div>
+      <div class="topic-step-hd"><b>第一步 · 五步联想链</b><span class="hint" id="topicChainHint">跨层破圈推演 A→B→C→D→E，原事件不缩水、不写小说化人物</span></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <button class="pri" id="btnTopicChain">第一步：展示联想链</button>
+        <button id="btnTopicChainRegen">换个方向重新联想</button>
+      </div>
+      <div id="topicChainList" class="topic-chain"></div>
+      <div id="topicExtendBox" class="topic-extend" style="display:none">
+        <div class="topic-dir-hd"><b id="topicExtendTitle">↳ 从该节点继续往下推演</b><span class="hint">引导词可选，仍按跨层破圈规则继续推</span></div>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <input id="topicExtendGuide" placeholder="引导词（可选）：如「往期货和上市企业推」「往老百姓餐桌成本推」" style="flex:1;min-width:260px">
+          <select id="topicExtendSteps" style="width:auto"><option value="2">续推 2 步</option><option value="3" selected>续推 3 步</option><option value="4" style="display:none">续推 4 步（旧版）</option></select>
+          <button class="pri" id="btnTopicExtendGo">继续破圈推演</button>
+          <button id="btnTopicExtendCancel">取消</button>
+        </div>
+      </div>
+      <div class="topic-step-hd" style="margin-top:4px"><b>第二步 · 勾选节点出标题</b><span class="hint" id="topicChainSelHint">勾选 1~3 个节点</span></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <button class="pri" id="btnTopicTitlesC">基于选中节点生成选题</button>
+        <span class="hint" id="topicCTitleHint"></span>
+      </div>
+      <div id="topicCOptions" class="topic-options"></div>
+    </div>
+
+    <div id="topicOut" style="display:none;gap:10px">
+      <div><label>完整分析（可直接编辑）</label><textarea id="topicText" class="ai-result" style="min-height:170px"></textarea></div>
+      <div class="row" style="flex-wrap:wrap">
+        <button class="pri" id="btnTopicDraft">✍ 用选中选题写整篇</button>
+        <button id="btnTopicTitle">填入文章标题</button>
+        <div class="sp"></div>
+        <button id="btnTopicCopy">复制全部</button>
+      </div>
+    </div>
+    <div class="hint" id="topicMeta">先写事件、选方向，再按步骤生成</div>
+  </div>
+</div></div>
+
+<div class="modal" id="readModal"><div class="box" style="max-width:620px">
+  <div class="hd"><span>🔊 免费语音朗读</span><div class="sp"></div><button onclick="closeRead()">关闭</button></div>
+  <div class="bd" style="display:grid;gap:12px">
+    <div class="ai-note">完全免费、不消耗 Gemini 额度，由浏览器本机朗读。优先挑系统里的「晓晓 / 云希 / Natural」等中文神经语音，语气更自然有感情；想更细腻可在 Windows 设置 → 时间和语言 → 语音 → 添加语音里安装「Microsoft Xiaoxiao / Yunxi（中文简体）」。</div>
+    <div class="row" style="flex-wrap:wrap">
+      <div style="flex:1;min-width:200px"><label>朗读声音</label><select id="readVoice"></select></div>
+      <div style="width:140px"><label>语速 <span id="readRateVal">1.0</span></label><input id="readRate" type="range" min="0.6" max="1.5" step="0.1" value="1" style="width:100%"></div>
+      <div style="width:140px"><label>语调 <span id="readPitchVal">1.0</span></label><input id="readPitch" type="range" min="0.7" max="1.3" step="0.1" value="1" style="width:100%"></div>
+    </div>
+    <div class="row" style="flex-wrap:wrap">
+      <button class="pri" id="btnReadFull">▶ 朗读全文</button>
+      <button id="btnReadSel">朗读选中段落</button>
+      <button id="btnReadPause">暂停 / 继续</button>
+      <button id="btnReadStop">■ 停止</button>
+    </div>
+    <div class="hint" id="readStatus">准备就绪</div>
+  </div>
+</div></div>
+
+<div id="toast"></div>
+<input type="file" id="filePick" accept="image/*" multiple hidden>
+<input type="file" id="mdPick" accept=".md,.markdown,.txt" hidden>
+
+<script src="core.js"></script>
+<script src="gh-api.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const state = { info: null, current: null /* {slug, extra} 或 null=新文章 */, tags: [], cats: [], dirty: false, coverMode: false, view: localStorage.getItem('bp_view') || 'split' };
+
+// ---------------- 通用 ----------------
+async function api(path, data) {
+  if (!window.GH_STATE.cfg.token && !/^POST \/api\/config/.test(path)) {
+    const e = new Error('请先点右上角「⚙ 设置」，填一次 GitHub 个人令牌（只保存在本浏览器）');
+    e.needToken = true; throw e;
+  }
+  try { return await window.GH_API(path, data); }
+  catch (e) {
+    if (e.needToken) throw e;
+    const err = new Error(e.message || '请求失败');
+    err.log = e.log || e.message;
+    throw err;
+  }
+}
+let toastT;
+function toast(msg, type = '') { const t = $('#toast'); t.textContent = msg; t.className = 'show ' + type; clearTimeout(toastT); toastT = setTimeout(() => t.className = '', 2800); }
+function openModal(id) { $('#' + id).classList.add('show'); }
+function closeModal(id) { $('#' + id).classList.remove('show'); }
+function showLog(title, msg, logs) { $('#logTitle').textContent = title; $('#logMsg').innerHTML = msg; $('#logPre').textContent = (logs || []).join('\n\n'); $('#logPre').style.display = logs && logs.length ? '' : 'none'; openModal('logModal'); }
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+function nowLocal() { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; }
+function toHexoDate(v) { if (!v) v = nowLocal(); v = v.replace('T', ' '); if (v.length === 16) v += ':00'; return v; }
+function fromHexoDate(v) { v = String(v || '').trim(); if (!v) return nowLocal(); const m = v.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}(:\d{2})?)/); return m ? `${m[1]}T${m[2].length === 5 ? m[2] + ':00' : m[2]}` : (/^\d{4}-\d{2}-\d{2}$/.test(v) ? v + 'T00:00:00' : nowLocal()); }
+async function withBusy(btn, fn) { const html = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<span class="spin"></span>' + btn.textContent.replace(/^\S+\s/, ''); try { return await fn(); } finally { btn.disabled = false; btn.innerHTML = html; } }
+
+// ---------------- Markdown 预览（轻量渲染） ----------------
+function siteUrl(u) {
+  if (!u) return u;
+  if (/^https?:\/\//i.test(u)) return u;
+  const c = window.GH_STATE.cfg;
+  if (/^\/img\//.test(u)) return `https://raw.githubusercontent.com/${c.owner}/${c.repo}/${c.branch}/source${u}`;
+  return c.siteUrl.replace(/\/$/, '') + u;
+}
+function inline(s) {
+  const codes = [];
+  s = s.replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return `\u0000${codes.length - 1}\u0000`; });
+  s = esc(s);
+  s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, (_, a, u) => `<img alt="${a}" src="${siteUrl(u.replace(/&amp;/g, '&'))}">`)
+       .replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, '<a href="$2" target="_blank">$1</a>')
+       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/__([^_]+)__/g, '<strong>$1</strong>')
+       .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>')
+       .replace(/~~([^~]+)~~/g, '<del>$1</del>')
+       .replace(/(^|[\s(])(https?:\/\/[^\s<]+)/g, '$1<a href="$2" target="_blank">$2</a>');
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${esc(codes[i])}</code>`);
+}
+function renderMd(src) {
+  const lines = src.replace(/\r\n/g, '\n').split('\n'); const out = []; let i = 0;
+  while (i < lines.length) {
+    let l = lines[i];
+    if (/^```/.test(l)) { const buf = []; i++; while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]); i++; out.push(`<pre><code>${esc(buf.join('\n'))}</code></pre>`); continue; }
+    if (/^\s*$/.test(l)) { i++; continue; }
+    if (/^<!--\s*more\s*-->/.test(l)) { out.push('<p style="text-align:center;color:#aaa;border-top:1px dashed #ccc;font-size:12px">— 首页摘要截断位置 —</p>'); i++; continue; }
+    let m;
+    if ((m = l.match(/^(#{1,6})\s+(.*)$/))) { out.push(`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`); i++; continue; }
+    if (/^(\*\s*){3,}$|^(-\s*){3,}$|^(_\s*){3,}$/.test(l.trim())) { out.push('<hr>'); i++; continue; }
+    if (/^>/.test(l)) { const buf = []; while (i < lines.length && /^>/.test(lines[i])) buf.push(lines[i++].replace(/^>\s?/, '')); out.push(`<blockquote>${renderMd(buf.join('\n'))}</blockquote>`); continue; }
+    if (/^\s*([-*+]|\d+\.)\s+/.test(l)) {
+      const ordered = /^\s*\d+\./.test(l); const items = [];
+      while (i < lines.length && /^\s*([-*+]|\d+\.)\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*([-*+]|\d+\.)\s+/, ''));
+      out.push(`<${ordered ? 'ol' : 'ul'}>${items.map(t => `<li>${inline(t)}</li>`).join('')}</${ordered ? 'ol' : 'ul'}>`); continue;
+    }
+    const isTableRow = r => /\|/.test(r) && /^\s*\|?[^|\n].*\|?\s*$/.test(r);
+    const isSepRow = r => /\|/.test(r) && /-/.test(r) && /^\s*\|?[\s:|-]+\|?\s*$/.test(r);
+    if (isTableRow(l) && i + 1 < lines.length && isSepRow(lines[i + 1])) {
+      const row = r => r.trim().replace(/^\|/, '').replace(/\|$/, '').split(/(?<!\\)\|/).map(c => inline(c.trim().replace(/\\\|/g, '|')));
+      const head = row(l); i += 2; const rows = [];
+      while (i < lines.length && isTableRow(lines[i])) rows.push(row(lines[i++]));
+      out.push(`<div class="table-wrap"><table><thead><tr>${head.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`); continue;
+    }
+    const buf = [];
+    while (i < lines.length && !/^\s*$/.test(lines[i]) && !/^(#{1,6}\s|```|>|\s*([-*+]|\d+\.)\s+)/.test(lines[i])) buf.push(lines[i++]);
+    if (!buf.length) buf.push(lines[i++]);
+    out.push(`<p>${buf.map(inline).join('<br>')}</p>`);
+  }
+  return out.join('\n');
+}
+let prevT;
+function updatePreview() { clearTimeout(prevT); prevT = setTimeout(() => { $('#preview').innerHTML = (state.tags.length || state.cats.length ? '' : '') + `<h1>${esc($('#title').value || '（无标题）')}</h1>` + renderMd($('#body').value); }, 120); }
+
+// ---------------- 标签/分类 chips ----------------
+function setupChips(boxId, key) {
+  const box = $('#' + boxId), input = box.querySelector('input');
+  const add = v => { v = v.trim().replace(/[,，]$/, '').trim(); if (v && !state[key].includes(v)) { state[key].push(v); render(); markDirty(); } input.value = ''; };
+  function render() { box.querySelectorAll('.chip').forEach(c => c.remove()); state[key].forEach((t, idx) => { const c = document.createElement('span'); c.className = 'chip'; c.innerHTML = `${esc(t)}<b title="移除">×</b>`; c.querySelector('b').onclick = () => { state[key].splice(idx, 1); render(); markDirty(); }; box.insertBefore(c, input); }); }
+  input.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ',' || e.key === '，') && !e.isComposing) { e.preventDefault(); add(input.value); } else if (e.key === 'Backspace' && !input.value && state[key].length) { state[key].pop(); render(); markDirty(); } });
+  input.addEventListener('change', () => { if (input.value) add(input.value); });
+  input.addEventListener('blur', () => { if (input.value) add(input.value); });
+  box.addEventListener('click', () => input.focus());
+  return render;
+}
+const renderTags = setupChips('tagChips', 'tags');
+const renderCats = setupChips('catChips', 'cats');
+
+// ---------------- 数据加载 ----------------
+async function loadInfo() {
+  state.info = await api('/api/info');
+  state.ai = state.info.ai || { configured: false, model: 'gemini-3.5-flash-lite', models: [] };
+  if (!state.aiModel) state.aiModel = state.ai.model;
+  updateAiTag();
+  const { status, categories, tags, repoReady, config } = state.info;
+  $('#catList').innerHTML = categories.map(c => `<option value="${esc(c)}">`).join('');
+  $('#tagList').innerHTML = tags.map(c => `<option value="${esc(c)}">`).join('');
+  const b = $('#gitBadge');
+  b.onclick = () => {
+    if (!window.GH_STATE.cfg.token) return openSettings();
+    showGitDetails();
+  };
+  if (!window.GH_STATE.cfg.token) { b.className = 'badge err'; b.textContent = '⚙ 请设置 GitHub 令牌'; b.title = '点击去设置'; }
+  else { b.className = 'badge ok'; b.textContent = '☁ 浏览器直连 GitHub'; b.title = '点击查看详情'; }
+  renderList();
+  return repoReady;
+}
+function fmtGitChange(line) {
+  const code = line.slice(0, 2), file = line.slice(3);
+  const map = { '??': '新增文件', 'A ': '新增', 'M ': '已修改（待提交）', ' M': '已修改（待提交）', 'MM': '已修改', 'D ': '已删除（待提交）', ' D': '已删除（待提交）', 'R ': '重命名', 'A?': '新增' };
+  return `${map[code] || code.trim() || '改动'}：${file}`;
+}
+function showGitDetails() {
+  const st = state.info?.status || { changes: [], ahead: 0, commits: [] };
+  const changes = st.changes || [], commits = st.commits || [];
+  if (!state.info?.repoReady) return showLog('仓库未下载', '首次使用时会自动从 GitHub 下载博客仓库。', []);
+  if (!changes.length && !st.ahead) return toast('已与 GitHub 同步，没有未推送的改动', 'ok');
+  const lines = [];
+  if (changes.length) { lines.push('── 工作区文件改动（尚未提交）──', ...changes.map(fmtGitChange)); }
+  if (st.ahead) { lines.push('', `── 本地提交（${st.ahead} 个，尚未推送到 GitHub）──`, ...commits); }
+  const summary = [
+    changes.length ? `工作区改动 <b>${changes.length}</b> 项` : '',
+    st.ahead ? `已提交未推送 <b>${st.ahead}</b> 个` : '',
+  ].filter(Boolean).join('　·　');
+  showLog('未推送改动详情', `${summary}<br><span class="hint">⚠️「⬇ 下载 GitHub 覆盖本地」会删掉本地多出的内容；要发到网站请点「⬆ 上传本地到 GitHub」。</span>`, [lines.join('\n')]);
+}
+function renderList() {
+  const kw = $('#search').value.trim().toLowerCase();
+  const posts = (state.info?.posts || []).filter(p => !kw || [p.title, p.slug, ...(p.categories || []), ...(p.tags || [])].join(' ').toLowerCase().includes(kw));
+  $('#postCount').textContent = `共 ${state.info?.posts.length || 0} 篇文章` + (kw ? `，匹配 ${posts.length} 篇` : '') + ' · 点击文章即可编辑';
+  $('#postList').innerHTML = posts.length ? posts.map(p => `<div class="post ${state.current?.slug === p.slug ? 'active' : ''}" data-slug="${esc(p.slug)}" title="点击编辑"><div class="ops"><button data-op="view" title="在网站查看">查看</button><button data-op="del" class="danger" title="删除">删除</button></div><div class="t">${esc(p.title || p.slug)}</div><div class="m">${esc(String(p.date).slice(0, 16))} · ${esc((p.categories || []).join('/') || '未分类')}</div></div>`).join('') : '<div class="empty">暂无文章</div>';
+}
+$('#postList').addEventListener('click', e => {
+  const el = e.target.closest('.post'); if (!el) return;
+  const op = e.target.closest('[data-op]')?.dataset.op;
+  const p = state.info.posts.find(x => x.slug === el.dataset.slug);
+  if (op === 'view') return window.open(`${state.info.config.siteUrl.replace(/\/$/, '')}/${encodeURIComponent(el.dataset.slug)}/`);
+  if (op === 'del') return deletePost(el.dataset.slug, p?.title || el.dataset.slug);
+  openPost(el.dataset.slug);
+});
+$('#search').addEventListener('input', renderList);
+
+function fillForm(d) {
+  $('#title').value = d.meta.title || ''; $('#slug').value = d.slug || ''; $('#date').value = fromHexoDate(d.meta.date);
+  $('#desc').value = d.meta.description || ''; $('#cover').value = d.meta.cover || ''; $('#body').value = d.body || '';
+  state.tags = [...(d.meta.tags || [])]; state.cats = [...(d.meta.categories || [])];
+  renderTags(); renderCats(); updateCoverPrev(); updatePreview();
+}
+function confirmLeave() { return !state.dirty || confirm('当前文章有未保存的修改，确定要离开吗？'); }
+async function openPost(slug) {
+  if (!confirmLeave()) return;
+  try {
+    const d = await api('/api/post?slug=' + encodeURIComponent(slug));
+    state.current = { slug, extra: d.extra, meta: d.meta };
+    fillForm(d); setDirty(false); renderList(); updateButtons();
+    $('#saveHint').textContent = `正在编辑：source/_posts/${slug}.md`;
+  } catch (e) { toast(e.message, 'err'); }
+}
+function newPost(skipConfirm) {
+  if (!skipConfirm && !confirmLeave()) return;
+  state.current = null;
+  const d = new Date();
+  fillForm({ slug: '', meta: { date: '', tags: [], categories: ['随笔'] }, body: '' });
+  const draft = JSON.parse(localStorage.getItem('bp_web_draft') || 'null');
+  if (draft && (draft.title || draft.body) && confirm(`发现上次未发布的新文章草稿「${draft.title || '无标题'}」，要恢复吗？`)) {
+    $('#title').value = draft.title; $('#slug').value = draft.slug; $('#desc').value = draft.desc; $('#cover').value = draft.cover; $('#body').value = draft.body;
+    state.tags = draft.tags || []; state.cats = draft.cats || []; renderTags(); renderCats(); updatePreview(); updateCoverPrev();
+  }
+  setDirty(false); renderList(); updateButtons();
+  $('#saveHint').textContent = '新文章（尚未保存）'; $('#title').focus();
+}
+function updateButtons() { const ex = !!state.current; $('#btnDelete').style.display = ex ? '' : 'none'; $('#btnView').style.display = ex ? '' : 'none'; }
+function setDirty(v) { state.dirty = v; document.title = (v ? '● ' : '') + '星星点灯 · 文章发布器'; }
+function markDirty() {
+  setDirty(true);
+  if (!state.current) localStorage.setItem('bp_web_draft', JSON.stringify({ title: $('#title').value, slug: $('#slug').value, desc: $('#desc').value, cover: $('#cover').value, body: $('#body').value, tags: state.tags, cats: state.cats }));
+}
+['#title', '#slug', '#date', '#desc', '#cover', '#body'].forEach(s => $(s).addEventListener('input', () => { markDirty(); if (s === '#body' || s === '#title') updatePreview(); if (s === '#cover') updateCoverPrev(); }));
+function updateCoverPrev() { const v = $('#cover').value.trim(); const img = $('#coverPrev'); if (v) { img.src = siteUrl(v); img.style.display = 'block'; img.onerror = () => img.style.display = 'none'; } else img.style.display = 'none'; }
+
+// ---------------- 保存/发布 ----------------
+function collect(publish) {
+  const pending = document.querySelectorAll('.chips input'); pending.forEach(i => i.value && i.dispatchEvent(new Event('blur')));
+  return {
+    slug: $('#slug').value.trim(), originalSlug: state.current?.slug || '', extra: state.current?.extra || '', publish,
+    meta: { ...(state.current?.meta || {}), title: $('#title').value.trim(), date: toHexoDate($('#date').value), tags: state.tags, categories: state.cats, description: $('#desc').value.trim(), cover: $('#cover').value.trim() },
+    body: $('#body').value,
+  };
+}
+async function genSlug(silent) {
+  const title = $('#title').value.trim();
+  if (!title) { if (!silent) toast('请先填写文章标题', 'err'); return ''; }
+  try {
+    const r = await api('/api/ai/slug', { title, desc: $('#desc').value.trim(), body: $('#body').value.slice(0, 600), excludeSlug: state.current?.slug || '' });
+    $('#slug').value = r.slug;
+    markDirty();
+    if (!silent) toast('已按标题生成英文网址：' + r.slug, 'ok');
+    await refreshAiUsage();
+    return r.slug;
+  } catch (e) {
+    if (!silent) toast(e.message, 'err');
+    return '';
+  }
+}
+$('#btnGenSlug').onclick = () => withBusy($('#btnGenSlug'), () => genSlug(false));
+
+async function save(publish) {
+  const data = collect(publish);
+  if (!data.meta.title) return toast('请先填写标题', 'err');
+  if (!data.body.trim() && !confirm('正文是空的，确定继续吗？')) return;
+  if (publish && !confirm(`确定把「${data.meta.title}」发布到网站吗？\n\n将直接提交到 GitHub 仓库，自动构建部署约需 1~3 分钟。`)) return;
+  const btn = publish ? $('#btnPublish') : $('#btnSave');
+  await withBusy(btn, async () => {
+    try {
+      if (!data.slug) {
+        const r0 = await api('/api/ai/slug', { title: data.meta.title, desc: data.meta.description, body: data.body.slice(0, 600), excludeSlug: state.current?.slug || '' });
+        data.slug = r0.slug;
+        $('#slug').value = r0.slug;
+        await refreshAiUsage();
+      }
+      if (!publish) {
+        localStorage.setItem('bp_web_draft', JSON.stringify(data));
+        setDirty(false);
+        $('#saveHint').textContent = '已暂存为浏览器草稿（点「发布到网站」才会提交到 GitHub）';
+        toast('已暂存草稿，尚未发布', 'ok');
+        return;
+      }
+      const r = await api('/api/save', { ...data, publish: true });
+      localStorage.removeItem('bp_web_draft');
+      try { localStorage.removeItem('bp_web_draft'); } catch (_) {}
+      state.current = { slug: r.slug, extra: data.extra, meta: data.meta };
+      setDirty(false); await loadInfo(); updateButtons();
+      $('#saveHint').textContent = `正在编辑：source/_posts/${r.slug}.md`;
+      showLog('🎉 发布成功', `已直接提交到 GitHub，自动部署通常需要 1~3 分钟。<br>文章地址：<a href="${esc(r.url)}" target="_blank">${esc(r.url)}</a><br><span class="hint">可点击顶部「部署状态」查看进度。</span>`, r.logs); watchDeploy();
+    } catch (e) { showLog('❌ 操作失败', esc(e.message.split('\n')[0]) + failTip(e), [e.log || e.message]); loadInfo().catch(() => {}); }
+  });
+}
+function failTip(e) {
+  const s = (e.log || e.message || '');
+  if (e.needToken || /401|Bad credentials|token/i.test(s)) return '<br><br>💡 请点右上角「⚙ 设置」，填入有 <b>repo</b> 权限的 GitHub 个人令牌（只保存在当前浏览器）。';
+  if (/403|resource not accessible/i.test(s)) return '<br><br>💡 令牌权限不足：生成令牌时请勾选 <b>repo</b>，且该账号需对博客仓库有写入权限。';
+  if (/409|conflict|sha/i.test(s)) return '<br><br>💡 文件在 GitHub 上有更新，请点顶部「⟳ 刷新」后再试。';
+  if (/Failed to fetch|NetworkError|timed out/i.test(s)) return '<br><br>💡 网络连不上 GitHub：请检查网络或代理后重试。';
+  return '';
+}
+$('#btnSave').onclick = () => save(false);
+$('#btnPublish').onclick = () => save(true);
+$('#btnNew').onclick = () => newPost();
+$('#btnDelete').onclick = async () => {
+  if (!state.current || !confirm(`确定删除「${$('#title').value}」吗？\n\n会同时从网站上删除（推送到 GitHub）。`)) return;
+  await withBusy($('#btnDelete'), async () => {
+    try { const r = await api('/api/delete', { slug: state.current.slug }); setDirty(false); await loadInfo(); newPost(true); showLog('已删除', '文章已删除并推送，网站将在几分钟后更新。', r.logs); watchDeploy(); }
+    catch (e) { showLog('❌ 删除失败', esc(e.message.split('\n')[0]) + failTip(e), [e.log || e.message]); loadInfo(); }
+  });
+};
+$('#btnView').onclick = () => state.current && window.open(`${state.info.config.siteUrl.replace(/\/$/, '')}/${encodeURIComponent(state.current.slug)}/`);
+$('#btnSite').onclick = () => window.open(state.info.config.siteUrl);
+$('#btnSync').onclick = () => withBusy($('#btnSync'), async () => {
+  if (!confirmLeave()) return;
+  try {
+    const r = await api('/api/sync', {});
+    await loadInfo();
+    if (state.current) {
+      if (state.info.posts.some(p => p.slug === state.current.slug)) await openPost(state.current.slug);
+      else { newPost(true); toast('正在编辑的文章在 GitHub 上已不存在，已切换为新文章', 'err'); }
+    }
+    toast('已刷新为 GitHub 最新内容', 'ok');
+  }
+  catch (e) { showLog('❌ 刷新失败', esc(e.message.split('\n')[0]) + failTip(e), [e.log || e.message]); }
+});
+$('#btnPushAll').onclick = () => withBusy($('#btnPushAll'), async () => {
+  if (!confirm('把本地所有已保存但未发布的改动推送到网站？')) return;
+  try { const r = await api('/api/publish-all', {}); await loadInfo(); showLog('推送完成', '所有改动已推送，网站将在几分钟后更新。', r.logs); watchDeploy(); }
+  catch (e) { showLog('❌ 推送失败', esc(e.message.split('\n')[0]) + failTip(e), [e.log || e.message]); }
+});
+
+// ---------------- 编辑器工具 ----------------
+const ta = $('#body');
+function wrapSel(before, after = before, ph = '文字') {
+  const s = ta.selectionStart, e = ta.selectionEnd, sel = ta.value.slice(s, e) || ph;
+  ta.setRangeText(before + sel + after, s, e, 'end');
+  if (!ta.value.slice(s, e)) { ta.selectionStart = s + before.length; ta.selectionEnd = s + before.length + sel.length; }
+  ta.focus(); markDirty(); updatePreview();
+}
+function linePrefix(prefix) {
+  const s = ta.value.lastIndexOf('\n', ta.selectionStart - 1) + 1, e = ta.selectionEnd;
+  const block = ta.value.slice(s, e).split('\n').map((l, i) => (typeof prefix === 'function' ? prefix(i) : prefix) + l).join('\n');
+  ta.setRangeText(block, s, e, 'end'); ta.focus(); markDirty(); updatePreview();
+}
+function insert(text) { ta.setRangeText(text, ta.selectionStart, ta.selectionEnd, 'end'); ta.focus(); markDirty(); updatePreview(); }
+const mdActions = {
+  h2: () => linePrefix('## '), h3: () => linePrefix('### '), bold: () => wrapSel('**'), italic: () => wrapSel('*'),
+  quote: () => linePrefix('> '), ul: () => linePrefix('- '), ol: () => linePrefix(i => `${i + 1}. `),
+  link: () => { const u = prompt('链接地址：', 'https://'); if (u) wrapSel('[', `](${u})`, '链接文字'); },
+  img: () => { state.coverMode = false; $('#filePick').click(); },
+  code: () => wrapSel('\n```\n', '\n```\n', '代码'), hr: () => insert('\n\n---\n\n'), more: () => insert('\n\n<!-- more -->\n\n'),
+};
+document.querySelectorAll('[data-md]').forEach(b => b.onclick = () => mdActions[b.dataset.md]());
+function setView(v) { state.view = v; localStorage.setItem('bp_view', v); $('#split').className = 'split ' + (v === 'split' ? '' : v); document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('pri', b.dataset.view === v)); }
+document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => setView(b.dataset.view));
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey)) return;
+  const k = e.key.toLowerCase();
+  if (k === 's') { e.preventDefault(); save(false); }
+  else if (document.activeElement === ta && k === 'b') { e.preventDefault(); mdActions.bold(); }
+  else if (document.activeElement === ta && k === 'i') { e.preventDefault(); mdActions.italic(); }
+  else if (document.activeElement === ta && k === 'k') { e.preventDefault(); mdActions.link(); }
+});
+ta.addEventListener('keydown', e => { if (e.key === 'Tab') { e.preventDefault(); insert('  '); } });
+window.addEventListener('beforeunload', e => { if (state.dirty || state.linksDirty) { e.preventDefault(); e.returnValue = ''; } });
+
+// ---------------- 图片上传（按钮 / 粘贴 / 拖拽） ----------------
+function readAsDataURL(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
+async function uploadFiles(files, toCover) {
+  for (const f of files) {
+    if (!f.type.startsWith('image/')) continue;
+    if (f.size > 20 * 1024 * 1024) { toast(`${f.name} 超过 20MB`, 'err'); continue; }
+    const ph = `![上传中…${Date.now()}]()`;
+    if (!toCover) insert(`\n${ph}\n`);
+    try {
+      const r = await api('/api/upload', { name: f.name, data: await readAsDataURL(f) });
+      if (toCover) { $('#cover').value = r.url; updateCoverPrev(); markDirty(); }
+      else { ta.value = ta.value.replace(ph, `![${f.name.replace(/\.[^.]+$/, '')}](${r.url})`); markDirty(); updatePreview(); }
+      toast('图片已上传', 'ok');
+    } catch (e) { ta.value = ta.value.replace(ph, ''); toast('上传失败：' + e.message, 'err'); }
+  }
+}
+$('#filePick').onchange = e => { uploadFiles([...e.target.files], state.coverMode); e.target.value = ''; };
+$('#btnCover').onclick = () => { state.coverMode = true; $('#filePick').click(); };
+// 从预览面板/富文本复制时，浏览器会把表格拍平成纯文本；用剪贴板里的 HTML 还原成 Markdown 表格
+function pasteWithTables(plain, html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const tables = [...doc.querySelectorAll('table')];
+  if (!tables.length) return null;
+  const cell = c => (c.textContent || '').replace(/\s+/g, ' ').trim().replace(/\|/g, '\\|');
+  const toMd = t => {
+    const rows = [...t.querySelectorAll('tr')].map(tr => [...tr.querySelectorAll('th,td')].map(cell)).filter(r => r.length);
+    if (!rows.length) return '';
+    const w = Math.max(...rows.map(r => r.length));
+    const pad = r => { const c = r.slice(); while (c.length < w) c.push(''); return `| ${c.join(' | ')} |`; };
+    return [pad(rows[0]), '|' + Array(w).fill('---').join('|') + '|', ...rows.slice(1).map(pad)].join('\n');
+  };
+  let out = plain, replaced = 0;
+  for (const t of tables) {
+    const trs = [...t.querySelectorAll('tr')];
+    if (!trs.length) continue;
+    const head = [...trs[0].querySelectorAll('th,td')].map(cell);
+    const tail = [...trs[trs.length - 1].querySelectorAll('th,td')].map(cell);
+    const lines = out.split('\n');
+    const start = lines.findIndex(l => head[0] && l.includes(head[0]));
+    if (start < 0) continue;
+    let end = start;
+    for (let k = start; k < lines.length && k < start + 200; k++) {
+      if (tail.some(c => c && lines[k].includes(c))) end = k;
+    }
+    lines.splice(start, end - start + 1, toMd(t));
+    out = lines.join('\n');
+    replaced++;
+  }
+  return replaced ? out : null;
+}
+ta.addEventListener('paste', e => {
+  const files = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/'));
+  if (files.length) { e.preventDefault(); uploadFiles(files); return; }
+  const html = e.clipboardData?.getData('text/html') || '';
+  const plain = e.clipboardData?.getData('text/plain') || '';
+  if (/<table[\s>]/i.test(html) && !plain.includes('|')) {
+    const fixed = pasteWithTables(plain, html);
+    if (fixed) { e.preventDefault(); insert(fixed); toast('已保留表格格式', 'ok'); }
+  }
+});
+$('#btnImportMd').onclick = () => $('#mdPick').click();
+$('#mdPick').onchange = async e => {
+  const f = e.target.files?.[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const text = await f.text();
+    ta.value = text; markDirty(); updatePreview();
+    toast(`已导入 ${f.name}（原文载入，表格已保留）`, 'ok');
+  } catch (err) { toast('导入失败：' + err.message, 'err'); }
+};
+ta.addEventListener('dragover', e => { e.preventDefault(); ta.classList.add('drag'); });
+ta.addEventListener('dragleave', () => ta.classList.remove('drag'));
+ta.addEventListener('drop', e => { ta.classList.remove('drag'); const files = [...e.dataTransfer.files]; if (files.length) { e.preventDefault(); uploadFiles(files); } });
+
+// ---------------- 部署状态（浏览器直接查询 GitHub API） ----------------
+function repoPath() { const m = (state.info?.config.repoUrl || '').match(/github\.com[/:](.+?)(\.git)?$/); return m ? m[1] : ''; }
+let deployTimer;
+async function checkDeploy() {
+  const b = $('#deployBadge');
+  try {
+    const tk = window.GH_STATE.cfg.token; const r = await fetch(`https://api.github.com/repos/${repoPath()}/actions/runs?per_page=1`, tk ? { headers: { Authorization: `Bearer ${tk}` } } : {}); const j = await r.json();
+    const run = j.workflow_runs?.[0]; if (!run) { b.textContent = '部署状态未知'; return true; }
+    const t = new Date(run.updated_at).toLocaleTimeString();
+    if (run.status !== 'completed') { b.className = 'badge warn'; b.innerHTML = `<span class="spin"></span>部署中…`; return false; }
+    if (run.conclusion === 'success') { b.className = 'badge ok'; b.textContent = `✓ 已部署 ${t}`; }
+    else { b.className = 'badge err'; b.textContent = `✗ 部署失败 ${t}`; }
+    b.title = run.display_title || ''; return true;
+  } catch (_) { b.className = 'badge'; b.textContent = '部署状态（点击查看）'; return true; }
+}
+function watchDeploy() { clearInterval(deployTimer); let n = 0; setTimeout(checkDeploy, 4000); deployTimer = setInterval(async () => { if ((await checkDeploy()) && n > 3 || ++n > 60) clearInterval(deployTimer); }, 8000); }
+$('#deployBadge').onclick = () => window.open(`https://github.com/${repoPath()}/actions`);
+
+// ---------------- 设置 ----------------
+function fmtLimit(m) {
+  const left = m.usage ? `，今天还能用 ${m.usage.dayLeft}/${m.rpd} 次` : `，每天最多 ${m.rpd} 次`;
+  return `每天最多 ${m.rpd} 次 · 每分钟最多 ${m.rpm} 次 · 每分钟约 ${Math.round(m.tpm / 10000)} 万字${left}`;
+}
+function updateAiTag() {
+  const ai = state.ai || { configured: false, model: '', models: [] };
+  const m = ai.models.find(x => x.id === state.aiModel) || ai.models.find(x => x.id === ai.model);
+  const b = $('#aiModelTag');
+  if (!ai.configured) { b.textContent = '✨ AI 未配置（点此设置）'; return; }
+  const left = m?.usage ? (m.usage.dayBlocked ? ' · 🛑 已拦截防扣费' : ` · 今天还能用 ${m.usage.dayLeft}/${m.rpd} 次`) : '';
+  b.textContent = `✨ ${m ? m.name : ai.model}${left}`;
+}
+async function refreshAiUsage() {
+  try {
+    const info = await api('/api/info');
+    if (info.ai) state.ai = info.ai;
+    updateAiTag();
+    if ($('#setModal').classList.contains('show')) renderAiModels();
+  } catch (_) {}
+}
+function renderAiModels() {
+  const models = state.ai?.models || [];
+  const groups = [...new Set(models.map(m => m.group))];
+  $('#aiModelList').innerHTML = groups.map(g => `
+    <div style="grid-column:1/-1;font-size:11.5px;color:var(--muted);padding:4px 6px 0">${esc(g)}</div>
+    ${models.filter(m => m.group === g).map(m => {
+      const u = m.usage || { dayLeft: m.rpd, minuteLeft: m.rpm, todayUsed: 0, minuteUsed: 0, dayBlocked: false, minuteBlocked: false, tokenIn: 0, tokenOut: 0 };
+      const cls = u.dayBlocked ? 'out' : (u.dayLeft <= 3 || u.minuteBlocked ? 'low' : '');
+      const fmtTok = n => n >= 10000 ? (n / 10000).toFixed(1) + '万' : String(n || 0);
+      const statusLine = u.dayBlocked ? '🛑 <b>0</b> / ' + m.rpd + ' 次 · 已拦截防扣费'
+        : `今天还能用 <b>${u.dayLeft}</b> / ${m.rpd} 次${u.minuteBlocked ? ' · ⏸ 每分钟已拦截' : ''}`;
+      return `
+      <div class="ai-model ${state.aiModel === m.id ? 'on' : ''}" data-id="${esc(m.id)}">
+        <input type="radio" name="aiModel" ${state.aiModel === m.id ? 'checked' : ''} style="width:auto" readonly>
+        <div><div class="nm">${esc(m.name)}${m.recommended ? ' <span class="badge ok" style="font-size:10px;padding:1px 6px">推荐</span>' : ''}</div><div class="id">${esc(m.id)}</div></div>
+        <div class="lim ${cls}">${statusLine}<br><small>每分钟 ${u.minuteLeft}/${m.rpm} 次 · 每分钟约 ${Math.round(m.tpm / 10000)} 万字</small><br><small>今日 token：输入 ${fmtTok(u.tokenIn)} / 输出 ${fmtTok(u.tokenOut)}</small></div>
+        <div class="nt">${esc(m.note)}</div>
+      </div>`;
+    }).join('')}`).join('');
+  $('#aiModelList').querySelectorAll('.ai-model').forEach(el => el.onclick = () => { state.aiModel = el.dataset.id; renderAiModels(); updateAiTag(); $('#aiTestResult').textContent = ''; });
+  if ($('#usageModel')) {
+    const sel = $('#usageModel');
+    if (!sel.options.length) sel.innerHTML = models.map(m => `<option value="${esc(m.id)}">${esc(m.name)}（每天最多 ${m.rpd} 次）</option>`).join('');
+    sel.value = state.aiModel;
+    syncUsageUsed();
+  }
+  $('#aiFreeNote').innerHTML = '免费层说明：完全不花钱，但每天/每分钟有次数上限。<b>「今天还能用几次」是本机按你的使用记录估算</b>，每天太平洋时间午夜清零；如果别的软件也用同一个 Google 项目，实际可能更少。限额按 <b>Google Cloud 项目</b>统计（同项目多建 Key 不会叠加），最终以 <a href="https://aistudio.google.com/" target="_blank" style="color:var(--pri)">AI Studio 面板</a>为准。免费层的请求内容可能被 Google 用于改进产品。';
+  $('#aiGuardNote').innerHTML = '<b style="color:var(--err)">🛑 防扣费保护已开启</b>：本机按每个模型的免费次数（500 / 20 次每天）计数，达到上限或 Google 返回 429 后，<b>直接拦截、不再发送任何请求</b>，避免已绑定银行卡的账号自动进入付费计费。换一个模型可继续用；若官方额度其实还有，核对 <a href="https://aistudio.google.com/" target="_blank" style="color:var(--pri)">AI Studio</a> 后点下方「校准今日已用」或「重置本机计数」即可放行。';
+}
+function syncUsageUsed() {
+  const sel = $('#usageModel'), inp = $('#usageUsed');
+  if (!sel || !inp) return;
+  const m = (state.ai?.models || []).find(x => x.id === sel.value);
+  if (!m) return;
+  inp.placeholder = `0 ~ ${m.rpd}`;
+  if (document.activeElement !== inp) inp.value = m.usage?.todayUsed ?? 0;
+}
+function openSettings() {
+  const c = state.info.config;
+  $('#setSite').value = c.siteUrl; $('#setProxy').value = 'none'; $('#setBranch').value = c.branch;
+  $('#setProxyEff').textContent = '浏览器直连 GitHub';
+  $('#setGhToken').type = 'password'; $('#btnShowGhToken').textContent = '显示';
+  $('#setGhToken').value = window.GH_STATE.cfg.token || '';
+  $('#setGhTokenState').textContent = window.GH_STATE.cfg.token ? '已保存 GitHub 令牌（留空表示不修改）' : '尚未填写，粘贴后点「保存设置」';
+  $('#setRepo').textContent = `直连仓库：${c.repoUrl}（提交即触发 GitHub Actions 自动部署）`;
+  $('#setAiKey').value = ''; $('#setAiKey').type = 'password'; $('#btnShowKey').textContent = '显示';
+  $('#setAiKeyState').textContent = state.ai?.configured ? '已保存 Key（留空表示不修改）' : '尚未配置 Key，粘贴后点「保存设置」';
+  $('#aiTestResult').textContent = '';
+  state.aiModel = state.ai?.model || 'gemini-3.5-flash-lite';
+  renderAiModels(); updateAiTag();
+  openModal('setModal');
+}
+$('#btnShowGhToken').onclick = () => { const i = $('#setGhToken'); i.type = i.type === 'password' ? 'text' : 'password'; $('#btnShowGhToken').textContent = i.type === 'password' ? '显示' : '隐藏'; };
+$('#btnClearGhToken').onclick = async () => { await api('/api/config', { clearGithubToken: true }); $('#setGhToken').value = ''; $('#setGhTokenState').textContent = '已清除 GitHub 令牌'; await loadInfo(); toast('已清除 GitHub 令牌', 'ok'); };
+$('#btnSettings').onclick = openSettings;
+$('#aiModelTag').onclick = openSettings;
+$('#btnShowKey').onclick = () => { const i = $('#setAiKey'); i.type = i.type === 'password' ? 'text' : 'password'; $('#btnShowKey').textContent = i.type === 'password' ? '显示' : '隐藏'; };
+$('#btnSaveSet').onclick = async () => {
+  try {
+    const body = { siteUrl: $('#setSite').value, branch: $('#setBranch').value, aiModel: state.aiModel,
+      aiApiKey: $('#setAiKey').value.trim(), githubToken: $('#setGhToken').value.trim() };
+    await api('/api/config', body);
+    await loadInfo(); updateAiTag(); closeModal('setModal'); toast('设置已保存', 'ok');
+  } catch (e) { toast(e.message, 'err'); }
+};
+$('#btnClearKey').onclick = async () => {
+  if (!confirm('清除本机保存的 Gemini API Key？')) return;
+  try { await api('/api/config', { clearAiKey: true }); await loadInfo(); $('#setAiKey').value = ''; $('#setAiKeyState').textContent = '已清除 Key'; updateAiTag(); toast('已清除 Gemini API Key', 'ok'); }
+  catch (e) { toast(e.message, 'err'); }
+};
+$('#btnAiTest').onclick = () => withBusy($('#btnAiTest'), async () => {
+  const key = $('#setAiKey').value.trim();
+  $('#aiTestResult').textContent = '测试中…';
+  try {
+    const r = await api('/api/ai/test', { model: state.aiModel, apiKey: key || undefined });
+    $('#aiTestResult').innerHTML = `<span style="color:var(--ok)">✓ 可用</span>（${esc(r.model)} · ${esc(r.limit)}）${key ? '，请点「保存设置」保存 Key' : ''}`;
+    await refreshAiUsage();
+  } catch (e) {
+    $('#aiTestResult').innerHTML = `<span style="color:var(--err)">✗ ${esc(e.message)}</span>`;
+  }
+});
+$('#usageModel').onchange = syncUsageUsed;
+$('#btnUsageCalibrate').onclick = () => withBusy($('#btnUsageCalibrate'), async () => {
+  const model = $('#usageModel').value;
+  const used = $('#usageUsed').value.trim();
+  if (!/^\d+$/.test(used)) return toast('请填 0 或正整数（今日已用次数）', 'err');
+  try {
+    const r = await api('/api/ai/usage', { action: 'calibrate', model, used: Number(used) });
+    state.ai = r.ai; state.info.config = r.config;
+    renderAiModels(); updateAiTag();
+    $('#usageMsg').textContent = `已把「${model}」今日已用设为 ${r.usage.todayUsed} 次，今天还能用 ${r.usage.dayLeft} 次（token 累计保持不变：输入 ${r.usage.tokenIn} / 输出 ${r.usage.tokenOut}）`;
+    toast('用量已校准', 'ok');
+  } catch (e) { $('#usageMsg').textContent = e.message; toast(e.message, 'err'); }
+});
+$('#btnUsageReset').onclick = () => withBusy($('#btnUsageReset'), async () => {
+  if (!confirm('重置本机 AI 用量计数和 token 累计，解除防扣费拦截？\n只清除发布器本地记录，不会改变 Google 官方额度；若官方免费额度确已用完，继续调用可能触发已绑卡账号扣费。')) return;
+  try {
+    const r = await api('/api/ai/usage', { action: 'reset' });
+    state.ai = r.ai; state.info.config = r.config;
+    renderAiModels(); updateAiTag();
+    $('#usageMsg').textContent = '已清空本机所有模型的次数与 token 记录，今天均按未使用计算';
+    toast('本机计数已重置', 'ok');
+  } catch (e) { toast(e.message, 'err'); }
+});
+
+// ---------------- AI 写作助手 ----------------
+const AI_LABELS = { title: '拟标题', desc: '写摘要', tags: '加标签', outline: '起大纲', polish: '润色选中', continue: '续写', custom: '自定义' };
+let aiCtx = null;
+async function aiAction(action) {
+  const btn = document.querySelector(`[data-ai="${action}"]`);
+  if (!state.ai?.configured && !$('#setAiKey').value.trim()) {
+    toast('请先在「设置 → Gemini AI」里粘贴免费 API Key', 'err'); return openSettings();
+  }
+  if (!state.ai?.configured && $('#setAiKey').value.trim() && !confirm('检测到新填写的 API Key，要先保存设置再使用吗？')) return;
+  if (!state.ai?.configured) { try { await api('/api/config', { aiApiKey: $('#setAiKey').value.trim(), aiModel: state.aiModel }); await loadInfo(); updateAiTag(); } catch (e) { return toast(e.message, 'err'); } }
+  let customPrompt = '';
+  if (action === 'custom') { customPrompt = prompt('给 AI 的指令（会附上当前标题与正文）：', '把这篇文章改写成更口语化的风格'); if (!customPrompt) return; }
+  const ta2 = $('#body');
+  const selection = ta2.value.slice(ta2.selectionStart, ta2.selectionEnd).trim();
+  const payload = { action, title: $('#title').value.trim(), body: ta2.value, selection, before: ta2.value.slice(Math.max(0, ta2.selectionStart - 600), ta2.selectionStart).trim(), prompt: customPrompt, model: state.aiModel };
+  await withBusy(btn, async () => {
+    try {
+      const r = await api('/api/ai', payload);
+      await refreshAiUsage();
+      if (action === 'desc') {
+        $('#desc').value = r.text; markDirty(); toast('摘要已生成并填入', 'ok'); return;
+      }
+      if (action === 'tags') {
+        const tags = r.text.split(/[，,、\n]+/).map(s => s.trim().replace(/^#/, '')).filter(Boolean).slice(0, 8);
+        if (!tags.length) return toast('AI 没有返回标签，请重试', 'err');
+        tags.forEach(t => { if (!state.tags.includes(t)) state.tags.push(t); });
+        renderTags(); markDirty(); toast('已加入标签：' + tags.join('、'), 'ok'); return;
+      }
+      aiCtx = { action, start: ta2.selectionStart, end: ta2.selectionEnd };
+      $('#aiModalTitle').textContent = '✨ ' + AI_LABELS[action] + ' · ' + r.model;
+      $('#aiResultText').value = r.text;
+      const u = r.usage ? ` · 本次输入 ${r.usage.promptTokenCount || '?'} / 输出 ${r.usage.candidatesTokenCount || '?'} token` : '';
+      const limit = state.ai?.models.find(m => m.id === r.model);
+      $('#aiModalMeta').textContent = `模型：${r.model}（${limit ? fmtLimit(limit) : ''}）${u}　·　可在下方直接应用，或手动编辑后应用`;
+      openModal('aiModal');
+    } catch (e) { await refreshAiUsage(); showLog('❌ AI 调用失败', esc(e.message), [e.message]); }
+  });
+}
+function applyAiResult(how) {
+  const txt = $('#aiResultText').value.trim();
+  if (!txt) return toast('结果为空', 'err');
+  const ta2 = $('#body');
+  if (how === 'title') { $('#title').value = txt.split('\n')[0].replace(/^\d+[.、)]\s*/, '').replace(/^[-*]\s*/, '').trim(); markDirty(); updatePreview(); toast('已填入标题（其余候选可继续复制）', 'ok'); }
+  else if (how === 'desc') { $('#desc').value = txt.replace(/\s*\n\s*/g, ' ').trim(); markDirty(); toast('已填入摘要', 'ok'); }
+  else if (how === 'tags') { const tags = txt.split(/[，,、\n]+/).map(s => s.trim().replace(/^#/, '')).filter(Boolean).slice(0, 8); tags.forEach(t => { if (!state.tags.includes(t)) state.tags.push(t); }); renderTags(); markDirty(); toast('已加入标签', 'ok'); }
+  else if (how === 'replace' || how === 'insert') {
+    const s = aiCtx ? aiCtx.start : ta2.selectionStart, e = how === 'replace' && aiCtx ? aiCtx.end : ta2.selectionEnd;
+    ta2.setRangeText(txt, s, e, 'end'); ta2.focus(); markDirty(); updatePreview(); toast(how === 'replace' ? '已替换选中内容' : '已插入正文', 'ok');
+  }
+  closeModal('aiModal');
+}
+// ---------------- 按分类文风写整篇（灵感成文） ----------------
+async function ensureAiReady() {
+  if (!state.ai?.configured && !$('#setAiKey').value.trim()) {
+    toast('请先在「设置 → Gemini AI」里粘贴免费 API Key', 'err'); openSettings(); return false;
+  }
+  if (!state.ai?.configured && $('#setAiKey').value.trim() && !confirm('检测到新填写的 API Key，要先保存设置再使用吗？')) return false;
+  if (!state.ai?.configured) {
+    try { await api('/api/config', { aiApiKey: $('#setAiKey').value.trim(), aiModel: state.aiModel }); await loadInfo(); updateAiTag(); }
+    catch (e) { toast(e.message, 'err'); return false; }
+  }
+  return true;
+}
+let draftTone = 'default';
+const DRAFT_TONE_HINTS = {
+  default: '原味：按该分类样本的叙述方式与口吻',
+  warm: '暖心版：对齐《灯亮了，故事就从这里开始》的标题与治愈语感，读完被稳稳托住',
+};
+function setDraftTone(tone) {
+  draftTone = ['default', 'warm'].includes(tone) ? tone : 'default';
+  document.querySelectorAll('[data-tone]').forEach(b => b.classList.toggle('on', b.dataset.tone === draftTone));
+  $('#draftToneHint').textContent = DRAFT_TONE_HINTS[draftTone];
+}
+document.querySelectorAll('[data-tone]').forEach(b => b.onclick = () => setDraftTone(b.dataset.tone));
+
+async function openDraftModal(ctx = null) {
+  if (!(await ensureAiReady())) return;
+  const cats = [...new Set([...(state.info?.categories || []), ...(state.cats || []), '随笔', '商业', '实事'])];
+  const cur = state.cats?.[0] || cats[0] || '随笔';
+  $('#draftCat').innerHTML = cats.map(c => `<option value="${esc(c)}" ${c === cur ? 'selected' : ''}>${esc(c)}</option>`).join('') + '<option value="__custom__">✎ 自定义分类…</option>';
+  draftTopicContext = ctx;
+  setDraftTone(ctx?.tone || draftTone);
+  $('#draftInsp').value = '';
+  $('#draftOut').style.display = 'none';
+  if (ctx) {
+    const parts = [];
+    if (ctx.directions?.length) parts.push('方向：' + ctx.directions.join('、'));
+    if (ctx.selectedGroups?.length) parts.push('人群：' + ctx.selectedGroups.map(g => g.name).join('、'));
+    if (ctx.selectedNodes?.length) parts.push('节点：' + ctx.selectedNodes.map(n => `${n.key}.${n.keyword}`).join('、'));
+    $('#draftMeta').textContent = '已带入选题上下文（' + parts.join(' / ') + '），正文将按此展开';
+  } else $('#draftMeta').textContent = '只学习参考文章的口吻与结构，不会照搬原文内容';
+  renderDraftSamples();
+  openModal('draftModal');
+  $('#draftInsp').focus();
+}
+function renderDraftSamples() {
+  const cat = $('#draftCat').value;
+  const manual = $('#draftSampleMode').value === 'manual';
+  $('#draftSamplePick').style.display = manual ? '' : 'none';
+  if (!manual) return;
+  const all = state.info?.posts || [];
+  const inCat = all.filter(p => (p.categories || []).includes(cat));
+  const posts = [...inCat, ...all.filter(p => !(p.categories || []).includes(cat))];
+  $('#draftSampleHint').textContent = `「${cat}」有 ${inCat.length} 篇，共 ${all.length} 篇可选（可跨分类挑文风样本，建议 1~5 篇）`;
+  $('#draftSampleList').innerHTML = posts.map(p => `
+    <label style="display:flex;gap:7px;align-items:center;margin:4px 0;color:inherit;font-size:12.5px;cursor:pointer">
+      <input type="checkbox" class="draft-sample" value="${esc(p.slug)}" style="width:auto;margin:0">
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.title || p.slug)}</span>
+      <span class="hint" style="margin-left:auto;white-space:nowrap">${esc((p.categories || []).join('/'))} · ${esc(String(p.date || '').slice(0, 10))}</span>
+    </label>`).join('') || '<div class="hint">暂无文章</div>';
+}
+$('#draftCat').onchange = () => {
+  if ($('#draftCat').value === '__custom__') {
+    const v = prompt('输入新分类名称（新分类没有参考文章，可切到「手动挑选文章」跨分类选样本）：', '');
+    if (v && v.trim()) {
+      const name = v.trim();
+      if (![...$('#draftCat').options].some(o => o.value === name)) $('#draftCat').insertBefore(new Option(name, name), $('#draftCat').lastElementChild);
+      $('#draftCat').value = name;
+    } else $('#draftCat').value = curCat();
+  }
+  renderDraftSamples();
+};
+function curCat() { return state.cats?.[0] || state.info?.categories?.[0] || '随笔'; }
+$('#draftSampleMode').onchange = renderDraftSamples;
+$('#btnDraftAll').onclick = () => document.querySelectorAll('.draft-sample').forEach(x => x.checked = true);
+$('#btnDraftNone').onclick = () => document.querySelectorAll('.draft-sample').forEach(x => x.checked = false);
+async function generateDraft() {
+  const inspiration = $('#draftInsp').value.trim();
+  if (!inspiration) return toast('先写下你的灵感吧', 'err');
+  const category = $('#draftCat').value;
+  const manual = $('#draftSampleMode').value === 'manual';
+  const slugs = manual ? [...document.querySelectorAll('.draft-sample:checked')].map(x => x.value) : [];
+  if (manual && !slugs.length) return toast('请至少勾选 1 篇参考文章', 'err');
+  $('#draftMeta').textContent = manual ? `正在参考你选的 ${slugs.length} 篇文章写稿…` : `正在自动参考「${category}」已发布文章写稿…`;
+  await withBusy($('#btnDraftGen'), async () => {
+    try {
+      const r = await api('/api/ai/draft', { category, inspiration, length: $('#draftLen').value, slugs, tone: draftTone, model: state.aiModel, ...(draftTopicContext || {}) });
+      await refreshAiUsage();
+      $('#draftTitle').value = r.title || '';
+      $('#draftSlug').value = r.slug || '';
+      $('#draftDesc').value = r.description || '';
+      $('#draftBody').value = r.body || r.text || '';
+      $('#draftOut').style.display = 'grid';
+      const left = state.ai?.models?.find(m => m.id === r.model)?.usage?.dayLeft;
+      $('#draftMeta').textContent = `${r.tone === 'warm' ? '☀ 暖心版' : '原味'} · ${r.manual ? '已手动参考' : '已自动参考'} ${r.sampleCount} 篇文章 · ${r.model}${left != null ? ` · 今天还能用 ${left} 次` : ''} · 可先修改再填入`;
+    } catch (e) {
+      await refreshAiUsage();
+      $('#draftMeta').textContent = '只学习参考文章的口吻与结构，不会照搬原文内容';
+      showLog('❌ 生成失败', esc(e.message), [e.message]);
+    }
+  });
+}
+$('#btnDraftGen').onclick = generateDraft;
+$('#btnDraftAgain').onclick = generateDraft;
+$('#btnDraftApply').onclick = () => {
+  if (!confirmLeave()) return;
+  const cat = $('#draftCat').value, d = new Date();
+  state.current = null;
+  $('#slug').value = `post-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
+  $('#date').value = ''; $('#cover').value = '';
+  state.tags = []; state.cats = [cat];
+      $('#title').value = $('#draftTitle').value.trim();
+      $('#slug').value = $('#draftSlug').value.trim();
+      $('#desc').value = $('#draftDesc').value.trim();
+      $('#body').value = $('#draftBody').value.trim();
+      renderTags(); renderCats(); updateCoverPrev(); updatePreview();
+  setDirty(true); renderList(); updateButtons();
+  $('#saveHint').textContent = '新文章（尚未保存）';
+  closeModal('draftModal');
+  toast('已填入新文章，检查后点「保存到本地」或「发布到网站」', 'ok');
+};
+$('#btnDraftReplace').onclick = () => {
+  if (!confirm('用生成的内容覆盖当前正在编辑的标题、摘要和正文？')) return;
+  $('#title').value = $('#draftTitle').value.trim();
+  $('#desc').value = $('#draftDesc').value.trim();
+  $('#body').value = $('#draftBody').value.trim();
+  if (!$('#slug').value.trim() && $('#draftSlug').value.trim()) $('#slug').value = $('#draftSlug').value.trim();
+  const cat = $('#draftCat').value;
+  if (!state.cats.includes(cat)) state.cats.push(cat);
+  renderCats(); markDirty(); updatePreview();
+  closeModal('draftModal');
+  toast('已覆盖当前文章', 'ok');
+};
+document.querySelectorAll('[data-ai]').forEach(b => b.onclick = () => b.dataset.ai === 'draft' ? openDraftModal() : b.dataset.ai === 'topics' ? openTopicModal() : aiAction(b.dataset.ai));
+document.querySelectorAll('[data-ai-apply]').forEach(b => b.onclick = () => applyAiResult(b.dataset.aiApply));
+$('#btnAiCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#aiResultText').value); toast('已复制', 'ok'); } catch (_) { $('#aiResultText').select(); document.execCommand('copy'); toast('已复制', 'ok'); } };
+
+// ---------------- AI 选题（方向可选 + 人群/联想链两步交互） ----------------
+const TOPIC_DIR_FOLK = ['生活消费与避坑', '老百姓心里话', '民生与阶层'];
+const TOPIC_DIR_BIG = ['政治与治理', '经济与产业', '金融与资本', '国际与地缘', '商业与内幕', '法律与合规', '历史与周期', '人性与心理', '科技与工具'];
+const topicState = { customDirs: [], groups: [], chain: [], chainOrigin: '', extendFrom: null, options: [], method: 'perspectives', chainStyle: 'cross' };
+let topicSelected = null;
+let draftTopicContext = null;
+let topicTone = 'default';
+const TOPIC_TONE_HINTS = {
+  default: '原味：候选标题有反差感或设问感',
+  warm: '暖心版：像《灯亮了，故事就从这里开始》那样短而轻、有亮意',
+};
+document.querySelectorAll('[data-topic-tone]').forEach(b => b.onclick = () => {
+  topicTone = b.dataset.topicTone;
+  document.querySelectorAll('[data-topic-tone]').forEach(x => x.classList.toggle('on', x === b));
+  $('#topicToneHint').textContent = TOPIC_TONE_HINTS[topicTone];
+});
+
+function openTopicModal() { openModal('topicModal'); $('#topicInsp').focus(); }
+function topicMethod() { return document.querySelector('input[name="topicMethod"]:checked')?.value || 'perspectives'; }
+function topicDirs() {
+  const picked = [...document.querySelectorAll('.topic-tag.on[data-dir]')].map(b => b.dataset.dir).filter(d => d !== '不限（自动跨界）');
+  return [...new Set([...picked, ...topicState.customDirs])];
+}
+function topicSmallAndBig(dirs) {
+  return TOPIC_DIR_FOLK.some(x => dirs.includes(x)) && TOPIC_DIR_BIG.some(x => dirs.includes(x));
+}
+function updateTopicDirHint() {
+  const dirs = topicDirs();
+  $('#topicDirHint').innerHTML = topicSmallAndBig(dirs)
+    ? '<b style="color:var(--pri2)">已触发「以小见大」</b>：从普通人日常痛点切入，讲透背后大逻辑'
+    : (dirs.length ? `已选 ${dirs.length} 个方向：${esc(dirs.join('、'))}` : '默认「不限（自动跨界）」，可多选方向');
+}
+function renderCustomDirs() {
+  $('#topicCustomDirs').innerHTML = topicState.customDirs.map(d =>
+    `<button type="button" class="topic-tag on" data-cdir="${esc(d)}">${esc(d)}<span class="topic-tag-del" data-del-dir="${esc(d)}">×</span></button>`).join('');
+  $('#topicCustomDirs').querySelectorAll('[data-del-dir]').forEach(el => el.onclick = (e) => {
+    e.stopPropagation();
+    topicState.customDirs = topicState.customDirs.filter(x => x !== el.dataset.delDir);
+    renderCustomDirs(); updateTopicDirHint();
+  });
+}
+document.querySelectorAll('.topic-tag[data-dir]').forEach(el => el.onclick = () => {
+  const isAny = el.dataset.dir === '不限（自动跨界）';
+  if (isAny) {
+    document.querySelectorAll('.topic-tag[data-dir]').forEach(x => x.classList.toggle('on', x === el));
+  } else {
+    document.querySelector('.topic-tag[data-dir="不限（自动跨界）"]').classList.remove('on');
+    el.classList.toggle('on');
+    if (!document.querySelectorAll('.topic-tag.on[data-dir]').length) {
+      document.querySelector('.topic-tag[data-dir="不限（自动跨界）"]').classList.add('on');
+    }
+  }
+  updateTopicDirHint();
+});
+function addCustomDir() {
+  const v = $('#topicCustomDirInput').value.trim();
+  if (!v) return;
+  if (!topicState.customDirs.includes(v) && !document.querySelector(`.topic-tag[data-dir="${CSS.escape(v)}"]`)) topicState.customDirs.push(v);
+  $('#topicCustomDirInput').value = '';
+  document.querySelector('.topic-tag[data-dir="不限（自动跨界）"]').classList.remove('on');
+  renderCustomDirs(); updateTopicDirHint();
+}
+$('#btnAddTopicDir').onclick = addCustomDir;
+$('#topicCustomDirInput').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); addCustomDir(); } };
+updateTopicDirHint();
+
+const CHAIN_LOGIC_NOTES = {
+  '供需与价格传导': '消费信任/供给变化 → 现货与产业链 → 期货/资本与受益方',
+  '利益链与谁受益': '谁借机出清对手、谁拿定价权、谁是隐性大赢家',
+  '政策与行业洗牌': '合规成本 → 劣币退出 → 格局重塑 → 长期周期',
+  '民生与社会演变': '宏观变化 → 普通人的钱包、就业与心理选择',
+};
+function topicLogics() {
+  if (chainStyleVal() !== 'cross') return [];
+  return [...document.querySelectorAll('.topic-tag.on[data-logic]')]
+    .map(b => b.dataset.logic).filter(d => d !== '不限（自动匹配）');
+}
+function updateTopicLogicHint() {
+  const picked = topicLogics();
+  $('#topicLogicHint').innerHTML = picked.length
+    ? `已选 ${picked.length} 条：${esc(picked.join('、'))}`
+    : '未指定：按切入方向自动选传导线（仍强制跨层破圈）';
+}
+document.querySelectorAll('.topic-tag[data-logic]').forEach(el => el.onclick = () => {
+  const isAny = el.dataset.logic === '不限（自动匹配）';
+  if (isAny) {
+    document.querySelectorAll('.topic-tag[data-logic]').forEach(x => x.classList.toggle('on', x === el));
+  } else {
+    document.querySelector('.topic-tag[data-logic="不限（自动匹配）"]').classList.remove('on');
+    el.classList.toggle('on');
+    if (!document.querySelectorAll('.topic-tag.on[data-logic]').length) {
+      document.querySelector('.topic-tag[data-logic="不限（自动匹配）"]').classList.add('on');
+    }
+  }
+  updateTopicLogicHint();
+});
+updateTopicLogicHint();
+
+const CHAIN_STYLE_HINTS = {
+  cross: '跨层传导：硬因果、不降维、跨层破圈（可配推演逻辑）',
+  free: '自由联想：后续会发生的事 / 换个角度看，生活化有画面感',
+};
+function chainStyleVal() { return topicState.chainStyle || 'cross'; }
+function updateChainStyleUi() {
+  const s = chainStyleVal();
+  document.querySelectorAll('[data-chain-style]').forEach(x => x.classList.toggle('on', x.dataset.chainStyle === s));
+  $('#topicStyleHint').textContent = CHAIN_STYLE_HINTS[s];
+  $('#topicLogicBox').style.display = s === 'cross' ? '' : 'none';
+  $('#topicExtendSteps').querySelector('option[value="4"]').style.display = s === 'free' ? '' : 'none';
+}
+document.querySelectorAll('[data-chain-style]').forEach(el => el.onclick = () => {
+  topicState.chainStyle = el.dataset.chainStyle;
+  if (topicState.chainStyle === 'free') $('#topicExtendSteps').value = '4';
+  else if ($('#topicExtendSteps').value === '4') $('#topicExtendSteps').value = '3';
+  updateChainStyleUi();
+});
+updateChainStyleUi();
+
+document.querySelectorAll('[data-topic-method]').forEach(el => el.onclick = () => {
+  document.querySelectorAll('[data-topic-method]').forEach(x => x.classList.remove('on'));
+  el.classList.add('on');
+  el.querySelector('input').checked = true;
+  const m = el.dataset.topicMethod;
+  topicState.method = m;
+  $('#topicPerspectivesStep').style.display = m === 'perspectives' ? '' : 'none';
+  $('#topicChainStep').style.display = m === 'chain' ? '' : 'none';
+  $('#topicExtendBox').style.display = 'none';
+  $('#topicMeta').textContent = m === 'chain' ? '第一步先按推演逻辑展示跨层联想链，勾选节点后再出标题' : '第一步先拆分关注人群，勾选人群后再出标题';
+});
+
+function updateGroupHint() {
+  const n = topicState.groups.filter(g => g.checked).length;
+  $('#topicGroupsHint').textContent = n ? `已勾选 ${n} 类人群，点「第二步：生成选题」` : '勾选 1 类或多类人群';
+}
+function renderTopicGroups() {
+  $('#topicGroups').innerHTML = topicState.groups.map((g, i) => `
+    <label class="topic-card ${g.checked ? 'on' : ''}" data-gi="${i}">
+      <input type="checkbox" ${g.checked ? 'checked' : ''} style="width:auto;margin:0">
+      <div style="min-width:0"><div class="nm">${esc(g.name)}${g.custom ? ' <span class="hint">（手动补充）</span>' : ''}</div>
+      <div class="ds">${esc(g.pain || '（待 AI 补充说明）')}</div></div>
+    </label>`).join('');
+  $('#topicGroups').querySelectorAll('input').forEach((cb, i) => cb.onchange = () => {
+    topicState.groups[i].checked = cb.checked;
+    cb.closest('.topic-card').classList.toggle('on', cb.checked);
+    updateGroupHint();
+  });
+  updateGroupHint();
+}
+function addCustomGroup() {
+  const v = $('#topicCustomGroup').value.trim();
+  if (!v) return;
+  const exists = topicState.groups.find(g => g.name === v);
+  if (exists) { exists.checked = true; exists.custom = true; }
+  else topicState.groups.push({ name: v, pain: '（手动补充，生成时由 AI 补上痛点）', checked: true, custom: true });
+  $('#topicCustomGroup').value = '';
+  renderTopicGroups();
+}
+$('#btnAddTopicGroup').onclick = addCustomGroup;
+$('#topicCustomGroup').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); addCustomGroup(); } };
+
+function updateChainHint() {
+  const sel = topicState.chain.filter(n => n.checked).slice(0, 3);
+  $('#topicChainSelHint').textContent = sel.length ? `已勾选 ${sel.length} 个节点（${sel.map(n => n.key).join('、')}），点「基于选中节点生成选题」` : '勾选 1~3 个节点';
+}
+function openTopicExtend(i) {
+  const n = topicState.chain[i];
+  if (!n) return;
+  topicState.extendFrom = { key: n.key, keyword: n.keyword, reason: n.reason, layer: n.layer || '' };
+  $('#topicExtendTitle').textContent = `↳ 从「${n.key}. ${n.keyword}」继续往下推演`;
+  $('#topicExtendGuide').value = '';
+  $('#topicExtendBox').style.display = 'grid';
+  $('#topicExtendGuide').focus();
+}
+function renderTopicChain() {
+  const html = [];
+  topicState.chain.forEach((n, i) => {
+    if (i > 0) html.push(`<div class="topic-arrow">↓ 由 ${esc(topicState.chain[i - 1].key)} 引出</div>`);
+    html.push(`<div class="topic-chain-item ${n.checked ? 'on' : ''}" data-ci="${i}">
+      <div class="k">${esc(n.key)}</div>
+      <div class="bd"><div class="nm">${esc(n.keyword)}${n.layer ? `<span class="topic-layer">${esc(n.layer)}</span>` : ''}</div><div class="ds">${esc(n.reason || '原事件起点')}</div></div>
+      ${n.selectable ? `<button type="button" class="mini" data-extend="${i}" title="以该节点为新起点继续往下推演 2~3 步">↳ 从该节点续推</button><input type="checkbox" ${n.checked ? 'checked' : ''} style="width:auto;margin:0">` : '<span class="hint" style="font-size:11px;white-space:nowrap">起点</span>'}
+    </div>`);
+  });
+  $('#topicChainList').innerHTML = html.join('');
+  $('#topicChainList').querySelectorAll('[data-extend]').forEach(b => b.onclick = (e) => {
+    e.stopPropagation(); e.preventDefault();
+    openTopicExtend(Number(b.dataset.extend));
+  });
+  $('#topicChainList').querySelectorAll('input').forEach(cb => cb.onchange = (e) => {
+    e.stopPropagation();
+    const i = Number(cb.closest('.topic-chain-item').dataset.ci);
+    topicState.chain[i].checked = cb.checked;
+    cb.closest('.topic-chain-item').classList.toggle('on', cb.checked);
+    updateChainHint();
+  });
+  $('#topicChainList').querySelectorAll('.topic-chain-item').forEach(el => el.onclick = (e) => {
+    if (e.target.closest('button') || e.target.tagName === 'INPUT') return;
+    const i = Number(el.dataset.ci);
+    if (!topicState.chain[i].selectable) return;
+    topicState.chain[i].checked = !topicState.chain[i].checked;
+    el.querySelector('input').checked = topicState.chain[i].checked;
+    el.classList.toggle('on', topicState.chain[i].checked);
+    updateChainHint();
+  });
+  $('#topicChainHint').textContent = topicState.chainOrigin
+    ? `当前链条：从「${topicState.chainOrigin}」往下延伸`
+    : (chainStyleVal() === 'cross'
+      ? '跨层破圈推演 A→B→C→D→E，原事件不降维、不写小说化人物；勾选节点再出标题'
+      : '自由联想 A→B→C→D→E：后续会发生的事 / 换个角度看，有画面感');
+  updateChainHint();
+}
+$('#btnTopicExtendCancel').onclick = () => { $('#topicExtendBox').style.display = 'none'; topicState.extendFrom = null; };
+$('#btnTopicExtendGo').onclick = () => {
+  const fromNode = topicState.extendFrom;
+  if (!fromNode) return;
+  const guideText = $('#topicExtendGuide').value.trim();
+  const stepCount = Number($('#topicExtendSteps').value) || 3;
+  $('#topicExtendBox').style.display = 'none';
+  runTopicChain({ fromNode, guideText, stepCount }, $('#btnTopicChain'));
+};
+$('#topicExtendGuide').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#btnTopicExtendGo').click(); } };
+function renderTopicOptions(method, options) {
+  const box = method === 'chain' ? $('#topicCOptions') : $('#topicPOptions');
+  const label = method === 'chain' ? '节点' : '人群';
+  box.innerHTML = (options || []).map((o, i) => `
+    <button type="button" class="topic-opt-card" data-oi="${i}">
+      <div class="t">${i + 1}. ${esc(o.title)}</div>
+      <div class="m">${label}：${esc(o.tag || '不限')}${o.angle ? ' · ' + esc(o.angle) : ''}</div>
+    </button>`).join('');
+  box.querySelectorAll('.topic-opt-card').forEach(b => b.onclick = () => {
+    const o = options[Number(b.dataset.oi)];
+    topicSelected = { ...o, method };
+    box.querySelectorAll('.topic-opt-card').forEach(x => x.classList.remove('pri'));
+    b.classList.add('pri');
+    $('#topicOut').style.display = 'grid';
+    $('#topicMeta').textContent = `已选：「${o.title}」${o.tag ? `（${label}：${o.tag}）` : ''}，点「用选中选题写整篇」可带入全部上下文`;
+  });
+  topicState.options = options || [];
+  topicSelected = null;
+  $('#topicOut').style.display = 'grid';
+  $('#topicMeta').textContent = `已生成 ${(options || []).length} 个候选选题，点一个即可写整篇`;
+}
+
+async function runTopicGroups() {
+  const inspiration = $('#topicInsp').value.trim();
+  if (!inspiration) return toast('先写下你想到的事件或灵感', 'err');
+  if ($('#topicCustomGroup').value.trim()) addCustomGroup();
+  const customGroups = topicState.groups.filter(g => g.custom).map(g => g.name);
+  $('#topicMeta').textContent = '正在按切入方向拆分 6~8 类关注人群…';
+  await withBusy($('#btnTopicGroups'), async () => {
+    try {
+      const r = await api('/api/ai/topics/groups', { inspiration, directions: topicDirs(), customGroups, model: state.aiModel });
+      await refreshAiUsage();
+      const merged = new Map();
+      topicState.groups.filter(g => g.custom).forEach(g => merged.set(g.name, { ...g, pain: '（待 AI 补充说明）' }));
+      (r.groups || []).forEach(g => {
+        const old = merged.get(g.name);
+        merged.set(g.name, old ? { ...old, pain: g.pain || old.pain } : { name: g.name, pain: g.pain || '', checked: false, custom: false });
+      });
+      topicState.groups = [...merged.values()];
+      topicState.options = []; topicSelected = null;
+      $('#topicPOptions').innerHTML = ''; $('#topicPTitleHint').textContent = '';
+      $('#topicOut').style.display = 'none';
+      $('#topicText').value = r.text;
+      renderTopicGroups();
+      $('#topicMeta').textContent = `已拆出 ${topicState.groups.length} 类人群，勾选后点「第二步：生成选题」`;
+    } catch (e) {
+      await refreshAiUsage();
+      $('#topicMeta').textContent = '人群拆分失败，可重试或调整方向';
+      showLog('❌ 人群拆分失败', esc(e.message), [e.message]);
+    }
+  });
+}
+async function runTopicChain(payload = {}, btn = $('#btnTopicChain')) {
+  const inspiration = $('#topicInsp').value.trim();
+  if (!inspiration) return toast('先写下你想到的事件或灵感', 'err');
+  if ((payload.regen || payload.fromNode) && topicState.chain.length < 2) return toast('请先点「第一步：展示联想链」', 'err');
+  const style = chainStyleVal();
+  $('#topicMeta').textContent = payload.fromNode
+    ? `正从「${payload.fromNode.keyword}」${style === 'cross' ? '跨层' : ''}续推 ${payload.stepCount || (style === 'free' ? 4 : 3)} 步…`
+    : (payload.regen ? '正在换个路径重新联想…' : (style === 'cross' ? '正在按推演逻辑跨层破圈推演五步链…' : '正在按旧版自由联想推演五步链…'));
+  await withBusy(btn, async () => {
+    try {
+      const r = await api('/api/ai/topics/chain', {
+        inspiration, directions: topicDirs(), chainStyle: style, chainLogics: topicLogics(), model: state.aiModel,
+        fromNode: payload.fromNode || null,
+        guideText: payload.guideText || '',
+        stepCount: payload.stepCount || (style === 'free' ? 4 : (payload.fromNode ? 3 : 4)),
+        regen: !!payload.regen,
+        prevChain: payload.regen ? topicState.chain.map(n => `${n.key}. ${n.keyword}`) : [],
+      });
+      await refreshAiUsage();
+      topicState.chain = (r.chain || []).map(n => ({ ...n, checked: false }));
+      topicState.chainOrigin = r.fromNode ? `${r.fromNode.key}. ${r.fromNode.keyword}` : '';
+      topicState.options = []; topicSelected = null;
+      topicState.extendFrom = null;
+      $('#topicExtendBox').style.display = 'none';
+      $('#topicCOptions').innerHTML = ''; $('#topicCTitleHint').textContent = '';
+      $('#topicOut').style.display = 'none';
+      $('#topicText').value = r.text;
+      renderTopicChain();
+      $('#topicMeta').textContent = `已展示 ${topicState.chain.length} 步联想链，勾选 1~3 个节点后再出标题`;
+    } catch (e) {
+      await refreshAiUsage();
+      $('#topicMeta').textContent = '联想链生成失败，可重试或换个方向';
+      showLog('❌ 联想链生成失败', esc(e.message), [e.message]);
+    }
+  });
+}
+async function runTopicTitles(method) {
+  const inspiration = $('#topicInsp').value.trim();
+  if (!inspiration) return toast('先写下你想到的事件或灵感', 'err');
+  const selectedGroups = topicState.groups.filter(g => g.checked);
+  const selectedNodes = topicState.chain.filter(n => n.checked).slice(0, 3);
+  if (method === 'perspectives' && !selectedGroups.length) return toast('请先勾选至少 1 类关注人群', 'err');
+  if (method === 'chain' && !selectedNodes.length) return toast('请先勾选 1~3 个联想节点', 'err');
+  const btn = method === 'chain' ? $('#btnTopicTitlesC') : $('#btnTopicTitlesP');
+  const hint = method === 'chain' ? $('#topicCTitleHint') : $('#topicPTitleHint');
+  hint.textContent = '正在围绕勾选内容生成候选标题…';
+  await withBusy(btn, async () => {
+    try {
+      const r = await api('/api/ai/topics/titles', {
+        method, inspiration, directions: topicDirs(), chainStyle: chainStyleVal(), chainLogics: topicLogics(), selectedGroups, selectedNodes, tone: topicTone, model: state.aiModel,
+      });
+      await refreshAiUsage();
+      $('#topicText').value = r.text;
+      renderTopicOptions(method, r.options);
+      hint.textContent = `已生成 ${(r.options || []).length} 个候选标题`;
+    } catch (e) {
+      await refreshAiUsage();
+      hint.textContent = '';
+      $('#topicMeta').textContent = '候选标题生成失败';
+      showLog('❌ 标题生成失败', esc(e.message), [e.message]);
+    }
+  });
+}
+$('#btnTopicGroups').onclick = runTopicGroups;
+$('#btnTopicTitlesP').onclick = () => runTopicTitles('perspectives');
+$('#btnTopicChain').onclick = () => runTopicChain();
+$('#btnTopicChainRegen').onclick = () => runTopicChain({ regen: true }, $('#btnTopicChainRegen'));
+$('#btnTopicTitlesC').onclick = () => runTopicTitles('chain');
+$('#btnTopicCopy').onclick = () => { $('#topicText').select(); document.execCommand('copy'); toast('已复制全部选题', 'ok'); };
+
+function topicDraftContext() {
+  const isChain = (topicSelected?.method || topicState.method) === 'chain';
+  const dirs = topicDirs();
+  const ctx = { directions: dirs, chainStyle: chainStyleVal(), chainLogics: topicLogics(), tone: topicTone };
+  if (isChain) ctx.selectedNodes = topicState.chain.filter(n => n.checked).slice(0, 3);
+  else ctx.selectedGroups = topicState.groups.filter(g => g.checked);
+  if (topicSelected?.title) {
+    const label = isChain ? '节点' : '人群';
+    ctx.topicNote = `选题：${topicSelected.title}${topicSelected.tag ? `（${label}：${topicSelected.tag}）` : ''}${topicSelected.angle ? '；展开思路：' + topicSelected.angle : ''}`;
+  }
+  return ctx;
+}
+$('#btnTopicTitle').onclick = () => {
+  if (!topicSelected) return toast('先点一个候选选题', 'err');
+  $('#title').value = topicSelected.title; markDirty(); updatePreview();
+  closeModal('topicModal'); toast('已填入标题', 'ok');
+};
+$('#btnTopicDraft').onclick = () => {
+  if (!topicSelected) return toast('先生成并点选一个候选选题', 'err');
+  const ctx = topicDraftContext();
+  closeModal('topicModal');
+  openDraftModal(ctx);
+  $('#draftInsp').value = `选题：${topicSelected.title}\n\n围绕这个选题，严格按照本轮选定的切入点展开。`;
+  toast('已带入选题与上下文，点「按这个灵感写文章」即可成文', 'ok');
+};
+
+// ---------------- 免费语音朗读（浏览器本机 Web Speech，零费用） ----------------
+const readState = { chunks: [], idx: 0, playing: false, paused: false };
+const synth = window.speechSynthesis || null;
+function cleanForSpeech(md) {
+  return String(md || '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+    .replace(/^\s{0,3}>\s?/gm, '')
+    .replace(/^\s*[-*+]\s+/gm, '')
+    .replace(/^\s*\d+[.、)]\s+/gm, '')
+    .replace(/^\s*[-*_]{3,}\s*$/gm, '')
+    .replace(/[*`_~]/g, '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n{2,}/g, '\n')
+    .trim();
+}
+function splitSpeechChunks(text, max = 160) {
+  const out = [];
+  for (const para of text.split(/\n+/)) {
+    let cur = '';
+    for (const seg of para.split(/(?<=[。！？!?；;，,、])/)) {
+      if ((cur + seg).length > max && cur) { out.push(cur.trim()); cur = seg; }
+      else cur += seg;
+    }
+    if (cur.trim()) out.push(cur.trim());
+  }
+  return out.filter(Boolean);
+}
+function loadReadVoices() {
+  if (!synth) return;
+  const sel = $('#readVoice');
+  const prev = sel.value;
+  const voices = synth.getVoices().filter(v => /zh|cmn|Chinese/i.test(v.lang + ' ' + v.name));
+  const score = v => (/xiaoxiao|yunxi|yunyang|Natural|Online|神经|晓晓|云希/i.test(v.name) ? 100 : 0)
+    + (/zh-CN|zh_CN|cmn-Hans/i.test(v.lang) ? 20 : 0) + (/huihui|yaoyao|kangkang/i.test(v.name) ? 5 : 0);
+  voices.sort((a, b) => score(b) - score(a));
+  sel.innerHTML = (voices.length ? voices : synth.getVoices()).map(v => `<option value="${esc(v.name)}">${esc(v.name)}（${esc(v.lang)}）</option>`).join('');
+  if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+}
+function readStop(silent) {
+  readState.chunks = []; readState.idx = 0; readState.playing = false; readState.paused = false;
+  if (synth) synth.cancel();
+  $('#readStatus').textContent = silent ? '准备就绪' : '已停止';
+}
+function readNext() {
+  if (!readState.playing || !synth) return;
+  if (readState.idx >= readState.chunks.length) {
+    readState.playing = false; $('#readStatus').textContent = '朗读完成'; return;
+  }
+  const u = new SpeechSynthesisUtterance(readState.chunks[readState.idx]);
+  const name = $('#readVoice').value;
+  const v = synth.getVoices().find(x => x.name === name);
+  if (v) u.voice = v;
+  u.lang = v?.lang || 'zh-CN';
+  u.rate = Number($('#readRate').value) || 1;
+  u.pitch = Number($('#readPitch').value) || 1;
+  $('#readStatus').textContent = `朗读中…（第 ${readState.idx + 1}/${readState.chunks.length} 段）`;
+  u.onend = () => { if (readState.playing) { readState.idx++; readNext(); } };
+  u.onerror = e => { if (e.error !== 'interrupted' && e.error !== 'canceled') { readState.playing = false; $('#readStatus').textContent = '朗读出错：' + (e.error || '未知错误'); } };
+  synth.speak(u);
+}
+function readStart(text) {
+  if (!synth) return toast('当前浏览器不支持语音朗读，请用 Edge 或 Chrome 打开', 'err');
+  const clean = cleanForSpeech(text);
+  if (!clean) return toast('没有可朗读的文字', 'err');
+  readStop(true);
+  loadReadVoices();
+  readState.chunks = splitSpeechChunks(clean);
+  readState.idx = 0; readState.playing = true; readState.paused = false;
+  readNext();
+}
+function openRead() {
+  if (!synth) return toast('当前浏览器不支持语音朗读，请用 Edge 或 Chrome 打开', 'err');
+  loadReadVoices();
+  $('#readStatus').textContent = '准备就绪：可朗读全文或选中的段落';
+  openModal('readModal');
+}
+function closeRead() { readStop(true); closeModal('readModal'); }
+$('#btnRead').onclick = openRead;
+$('#btnReadFull').onclick = () => readStart([$('#title').value.trim(), $('#desc').value.trim(), $('#body').value].filter(Boolean).join('\n\n'));
+$('#btnReadSel').onclick = () => {
+  const ta = $('#body');
+  const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd).trim();
+  if (sel) readStart(sel); else toast('请先在正文里选中一段文字', 'err');
+};
+$('#btnReadPause').onclick = () => {
+  if (!synth || !readState.playing) return;
+  if (readState.paused) { synth.resume(); readState.paused = false; $('#readStatus').textContent = '继续朗读…'; }
+  else { synth.pause(); readState.paused = true; $('#readStatus').textContent = '已暂停'; }
+};
+$('#btnReadStop').onclick = () => readStop(false);
+$('#readRate').oninput = () => $('#readRateVal').textContent = Number($('#readRate').value).toFixed(1);
+$('#readPitch').oninput = () => $('#readPitchVal').textContent = Number($('#readPitch').value).toFixed(1);
+if (synth) { loadReadVoices(); synth.onvoiceschanged = loadReadVoices; }
+
+// ---------------- 文章列表快捷操作 ----------------
+async function deletePost(slug, title) {
+  if (!confirm(`确定删除「${title}」吗？\n\n会同时从网站上删除（推送到 GitHub）。`)) return;
+  try {
+    const r = await api('/api/delete', { slug });
+    if (state.current?.slug === slug) { setDirty(false); newPost(true); }
+    await loadInfo(); showLog('已删除', `「${esc(title)}」已删除并推送，网站将在几分钟后更新。`, r.logs); watchDeploy();
+  } catch (e) { showLog('❌ 删除失败', esc(e.message.split('\n')[0]) + failTip(e), [e.log || e.message]); loadInfo(); }
+}
+
+// ---------------- 标签页切换 ----------------
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+async function switchTab(tab) {
+  document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  document.querySelector('main').classList.toggle('links-mode', tab === 'links');
+  $('#linksSec').hidden = tab !== 'links';
+  if (tab === 'links' && !state.links) await loadLinks();
+}
+
+// ---------------- 网址导航管理 ----------------
+function favicon(link) { try { return 'https://favicon.im/' + new URL(link).hostname; } catch (_) { return ''; } }
+function normLink(v) { v = v.trim(); if (v && !/^https?:\/\//i.test(v)) v = 'https://' + v; return v; }
+function setLinksDirty(v) { state.linksDirty = v; $('#lHint').textContent = v ? '● 有未保存的修改' : '编辑的是 source/_data/link.yml'; }
+async function loadLinks() {
+  try { state.links = await api('/api/links'); $('#lIntro').value = state.links.intro || ''; renderLinks(); setLinksDirty(false); }
+  catch (e) { toast('读取网址导航失败：' + e.message, 'err'); }
+}
+function renderLinks() {
+  const cls = state.links.classes;
+  $('#qClass').innerHTML = cls.map((c, i) => `<option value="${i}">${esc(c.class_name || '（未命名）')}</option>`).join('');
+  $('#lClasses').innerHTML = cls.map((c, ci) => `
+    <div class="lcard" data-ci="${ci}">
+      <div class="lhead">
+        <input class="cn" data-cf="class_name" value="${esc(c.class_name)}" placeholder="分类名称">
+        <input class="cd" data-cf="class_desc" value="${esc(c.class_desc)}" placeholder="分类描述（可留空）">
+        <button data-act="cup" title="上移分类" ${ci === 0 ? 'disabled' : ''}>↑</button>
+        <button data-act="cdown" title="下移分类" ${ci === cls.length - 1 ? 'disabled' : ''}>↓</button>
+        <button class="danger" data-act="cdel">删除分类</button>
+      </div>
+      ${c.link_list.length ? `<table class="ltab"><tr><th style="width:36px">图标</th><th style="width:16%">名称</th><th style="width:26%">网址</th><th>简介</th><th style="width:16%">图标地址</th><th style="width:1%"></th></tr>
+      ${c.link_list.map((it, li) => `<tr data-li="${li}">
+        <td><img src="${esc(it.avatar || favicon(it.link))}" onerror="this.style.visibility='hidden'" onload="this.style.visibility='visible'"></td>
+        <td><input data-k="name" value="${esc(it.name)}" placeholder="名称"></td>
+        <td><input data-k="link" value="${esc(it.link)}" placeholder="https://"></td>
+        <td><input data-k="descr" value="${esc(it.descr)}" placeholder="一句话简介"></td>
+        <td><input data-k="avatar" value="${esc(it.avatar)}" placeholder="留空自动获取"></td>
+        <td class="opsc">
+          <button data-act="open" title="打开网址">↗</button>
+          <button data-act="up" title="上移" ${li === 0 ? 'disabled' : ''}>↑</button>
+          <button data-act="down" title="下移" ${li === c.link_list.length - 1 ? 'disabled' : ''}>↓</button>
+          ${cls.length > 1 ? `<select data-act="move" title="移到其他分类" style="width:auto;padding:3px 4px;font-size:12px"><option value="">移到…</option>${cls.map((o, oi) => oi === ci ? '' : `<option value="${oi}">${esc(o.class_name || '（未命名）')}</option>`).join('')}</select>` : ''}
+          <button class="danger" data-act="del" title="删除">✕</button>
+        </td></tr>`).join('')}</table>` : '<div class="lempty">这个分类还没有网址</div>'}
+      <button data-act="add" style="margin-top:8px">＋ 添加网址</button>
+    </div>`).join('') || '<div class="lcard lempty">还没有分类，点下面「新增分类」开始</div>';
+}
+const lc = $('#lClasses');
+lc.addEventListener('input', e => {
+  const card = e.target.closest('[data-ci]'); if (!card) return;
+  const c = state.links.classes[+card.dataset.ci];
+  if (e.target.dataset.cf) { c[e.target.dataset.cf] = e.target.value; if (e.target.dataset.cf === 'class_name') $('#qClass').options[+card.dataset.ci].text = e.target.value || '（未命名）'; }
+  const row = e.target.closest('[data-li]');
+  if (row && e.target.dataset.k) {
+    const it = c.link_list[+row.dataset.li], k = e.target.dataset.k;
+    it[k] = e.target.value;
+    if (k === 'link' && (!it.avatar || it.avatar.startsWith('https://favicon.im/'))) { it.avatar = favicon(normLink(it.link)); row.querySelector('[data-k=avatar]').value = it.avatar; }
+    if (k === 'link' || k === 'avatar') row.querySelector('img').src = it.avatar || favicon(normLink(it.link));
+  }
+  setLinksDirty(true);
+});
+lc.addEventListener('change', e => {
+  if (e.target.dataset.k === 'link') { const card = e.target.closest('[data-ci]'), row = e.target.closest('[data-li]'); const it = state.links.classes[+card.dataset.ci].link_list[+row.dataset.li]; it.link = normLink(it.link); e.target.value = it.link; }
+  if (e.target.dataset.act === 'move' && e.target.value !== '') {
+    const card = e.target.closest('[data-ci]'), row = e.target.closest('[data-li]'); const cls = state.links.classes;
+    const [it] = cls[+card.dataset.ci].link_list.splice(+row.dataset.li, 1); cls[+e.target.value].link_list.push(it);
+    renderLinks(); setLinksDirty(true); toast(`已移到「${cls[+e.target.value].class_name}」`);
+  }
+});
+lc.addEventListener('click', e => {
+  const btn = e.target.closest('button[data-act]'); if (!btn) return;
+  const ci = +btn.closest('[data-ci]').dataset.ci, cls = state.links.classes, list = cls[ci].link_list;
+  const li = btn.closest('[data-li]') ? +btn.closest('[data-li]').dataset.li : -1;
+  const swap = (arr, a, b) => { [arr[a], arr[b]] = [arr[b], arr[a]]; };
+  switch (btn.dataset.act) {
+    case 'open': if (list[li].link) window.open(list[li].link); return;
+    case 'up': swap(list, li, li - 1); break;
+    case 'down': swap(list, li, li + 1); break;
+    case 'del': if (!confirm(`删除「${list[li].name || list[li].link || '这一行'}」？`)) return; list.splice(li, 1); break;
+    case 'add': list.push({ name: '', link: '', avatar: '', descr: '' }); break;
+    case 'cup': swap(cls, ci, ci - 1); break;
+    case 'cdown': swap(cls, ci, ci + 1); break;
+    case 'cdel': if (!confirm(`删除分类「${cls[ci].class_name}」及其中 ${list.length} 个网址？`)) return; cls.splice(ci, 1); break;
+  }
+  renderLinks(); setLinksDirty(true);
+  if (btn.dataset.act === 'add') { const rows = lc.querySelectorAll(`[data-ci="${ci}"] [data-li]`); rows[rows.length - 1]?.querySelector('[data-k=name]').focus(); }
+});
+$('#lAddClass').onclick = () => { const n = prompt('新分类名称：'); if (!n || !n.trim()) return; state.links.classes.push({ class_name: n.trim(), class_desc: '', link_list: [] }); renderLinks(); setLinksDirty(true); };
+$('#lIntro').addEventListener('input', () => setLinksDirty(true));
+$('#qLink').addEventListener('change', () => { const v = normLink($('#qLink').value); $('#qLink').value = v; if (!$('#qName').value) try { $('#qName').value = new URL(v).hostname.replace(/^www\./, ''); } catch (_) {} });
+$('#qAdd').onclick = () => {
+  const link = normLink($('#qLink').value), name = $('#qName').value.trim();
+  if (!link) return toast('请填写网址', 'err');
+  if (!name) return toast('请填写网站名称', 'err');
+  const cls = state.links.classes;
+  if (!cls.length) cls.push({ class_name: '常用网址', class_desc: '', link_list: [] });
+  const dup = cls.flatMap(c => c.link_list).find(it => it.link.replace(/\/$/, '') === link.replace(/\/$/, ''));
+  if (dup && !confirm(`这个网址已经存在（${dup.name}），还要添加吗？`)) return;
+  const ci = +($('#qClass').value || 0);
+  cls[ci].link_list.push({ name, link, avatar: favicon(link), descr: $('#qDescr').value.trim() });
+  ['#qLink', '#qName', '#qDescr'].forEach(s => $(s).value = '');
+  renderLinks(); $('#qClass').value = ci; setLinksDirty(true); toast(`已添加到「${cls[ci].class_name}」，记得保存或发布`, 'ok');
+};
+async function saveLinks(publish) {
+  const cls = state.links.classes;
+  const bad = cls.flatMap(c => c.link_list.map(it => ({ c, it }))).filter(({ it }) => !!it.name.trim() !== !!it.link.trim());
+  if (bad.length && !confirm(`有 ${bad.length} 行只填了名称或只填了网址，这些行会被忽略。继续吗？`)) return;
+  if (cls.some(c => !c.class_name.trim())) return toast('有分类没有填名称', 'err');
+  if (publish && !confirm('确定把网址导航发布到网站吗？')) return;
+  await withBusy(publish ? $('#lPublish') : $('#lSave'), async () => {
+    try {
+      const r = await api('/api/links', { classes: cls, intro: $('#lIntro').value, publish });
+      await loadLinks(); loadInfo();
+      if (publish) { showLog('🎉 网址导航已发布', `约 1~3 分钟后生效：<a href="${esc(r.url)}" target="_blank">${esc(r.url)}</a>`, r.logs); watchDeploy(); }
+      else toast('已保存到本地（尚未发布）', 'ok');
+    } catch (e) { showLog('❌ 操作失败', esc(e.message.split('\n')[0]) + failTip(e), [e.log || e.message]); loadInfo(); }
+  });
+}
+$('#lSave').onclick = () => saveLinks(false);
+$('#lPublish').onclick = () => saveLinks(true);
+$('#lReload').onclick = () => { if (!state.linksDirty || confirm('放弃所有未保存的修改？')) loadLinks(); };
+$('#lView').onclick = () => window.open(state.info.config.siteUrl.replace(/\/$/, '') + '/link/');
+
+// ---------------- 启动 ----------------
+(async function init() {
+  setView(state.view);
+  try { await loadInfo(); }
+  catch (e) { toast('加载失败：' + e.message, 'err'); }
+  newPost(true);
+  checkDeploy();
+  if (!window.GH_STATE.cfg.token) {
+    showLog('👋 首次使用：只需填一次 GitHub 令牌',
+      '这个发布器已作为网页放在你的博客站点上，<b>不需要本地启动任何程序</b>。<br>点「设置」粘贴一个有 <b>repo</b> 权限的 GitHub 个人令牌，就能在任意浏览器直接写文章、发文章、传图片。<br><span class="hint">令牌只保存在当前浏览器，不会上传任何服务器；提交文章后 GitHub Actions 会自动部署网站。</span>', []);
+    openSettings();
+  }
+})();
+</script>
+</body>
+</html>

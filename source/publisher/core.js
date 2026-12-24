@@ -1,0 +1,533 @@
+// 星星点灯 · 发布器网页版核心逻辑（从最新版 server.js 抽取，保证与本地版一致）
+// 仅含纯 JS 逻辑，不含 Node fs / child_process。
+
+
+// Gemini Developer API 免费层（Free Tier）文本模型清单与参考限额
+// RPM=每分钟请求数，TPM=每分钟输入 token 数，RPD=每天请求数（太平洋时间午夜重置，按 GCP 项目统计）
+// Google 已不再公开静态限额表，实际以 AI Studio 面板及 429 响应中的 quotaValue 为准
+const FREE_MODELS = [
+  { id: 'gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash-Lite', group: '轻量 · 高额度', rpm: 15, tpm: 250000, rpd: 500, note: '推荐默认：最快、每日 500 次，适合标题/摘要/标签/润色', recommended: true },
+  { id: 'gemini-3.1-flash-lite', name: 'Gemini 3.1 Flash-Lite', group: '轻量 · 高额度', rpm: 15, tpm: 250000, rpd: 500, note: '上一代轻量模型，额度与 3.5 Flash-Lite 相同' },
+  { id: 'gemini-3.1-flash-lite-preview', name: 'Gemini 3.1 Flash-Lite Preview', group: '轻量 · 高额度', rpm: 15, tpm: 250000, rpd: 500, note: '预览版轻量模型，额度同上' },
+  { id: 'gemini-flash-lite-latest', name: 'Gemini Flash-Lite Latest', group: '轻量 · 高额度', rpm: 15, tpm: 250000, rpd: 500, note: '别名，自动指向最新 Flash-Lite' },
+  { id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash', group: '标准 · 高质量', rpm: 5, tpm: 250000, rpd: 20, note: '最新最强 Flash，适合长文起草与深度润色，每天仅 20 次' },
+  { id: 'gemini-3.7-flash', name: 'Gemini 3.7 Flash', group: '标准 · 高质量', rpm: 5, tpm: 250000, rpd: 20, note: '免费层排队可能较久，每天 20 次' },
+  { id: 'gemini-3.6-flash', name: 'Gemini 3.6 Flash', group: '标准 · 高质量', rpm: 5, tpm: 250000, rpd: 20, note: '速度与质量平衡，每天 20 次' },
+  { id: 'gemini-3.5-flash', name: 'Gemini 3.5 Flash', group: '标准 · 高质量', rpm: 5, tpm: 250000, rpd: 20, note: '上一代 Flash，每天 20 次' },
+  { id: 'gemini-3-flash-preview', name: 'Gemini 3 Flash Preview', group: '标准 · 高质量', rpm: 5, tpm: 250000, rpd: 20, note: 'Gemini 3 预览版，每天 20 次' },
+  { id: 'gemini-flash-latest', name: 'Gemini Flash Latest', group: '标准 · 高质量', rpm: 5, tpm: 250000, rpd: 20, note: '别名，自动指向最新 Flash' },
+];
+
+// ---------- AI 免费额度本地用量统计（不进博客仓库） ----------
+const USAGE_KEY = 'bp_ai_usage';
+function loadUsage() { try { return JSON.parse(localStorage.getItem(USAGE_KEY) || '{}') || {}; } catch (_) { return {}; } }
+let aiUsageData = loadUsage();
+function saveUsage() { try { localStorage.setItem(USAGE_KEY, JSON.stringify(aiUsageData)); } catch (_) {} }
+// Google 免费额度按太平洋时间午夜重置
+function ptDay(d = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+}
+// 兼容旧格式：[时间戳数组] → { ts: [...], base: 手动校准基数, tokens: { in, out } }
+function dayRec(model, day) {
+  const rec = aiUsageData[model] || {};
+  const cur = rec[day];
+  if (Array.isArray(cur)) { rec[day] = { ts: cur, base: 0, tokens: { in: 0, out: 0 } }; return rec[day]; }
+  if (cur && Array.isArray(cur.ts)) {
+    cur.base = Number(cur.base) || 0;
+    if (!cur.tokens || typeof cur.tokens !== 'object') cur.tokens = { in: 0, out: 0 };
+    else { cur.tokens.in = Number(cur.tokens.in) || 0; cur.tokens.out = Number(cur.tokens.out) || 0; }
+    return cur;
+  }
+  return (rec[day] = { ts: [], base: 0, tokens: { in: 0, out: 0 } });
+}
+function recordAiCall(model) {
+  const day = ptDay();
+  const [y, mo, d] = day.split('-').map(Number);
+  const keepFrom = new Date(Date.UTC(y, mo - 1, d - 2)).toISOString().slice(0, 10);
+  const rec = aiUsageData[model] || {};
+  Object.keys(rec).forEach(k => { if (k < keepFrom) delete rec[k]; });
+  dayRec(model, day).ts.push(Date.now());
+  aiUsageData[model] = rec;
+  saveUsage();
+}
+function recordAiTokens(model, usage) {
+  if (!usage) return;
+  const tin = Number(usage.promptTokenCount) || 0;
+  const tout = Number(usage.candidatesTokenCount) || 0;
+  if (!tin && !tout) return;
+  const t = dayRec(model, ptDay()).tokens;
+  t.in += tin; t.out += tout;
+  saveUsage();
+}
+function aiUsage(model) {
+  const m = FREE_MODELS.find(x => x.id === model);
+  if (!m) return null;
+  const now = Date.now();
+  const day = ptDay();
+  const entry = aiUsageData[model]?.[day];
+  const ts = Array.isArray(entry) ? entry : (entry?.ts || []);
+  const base = Array.isArray(entry) ? 0 : (Number(entry?.base) || 0);
+  const tk = Array.isArray(entry) ? {} : (entry?.tokens || {});
+  const tokenIn = Number(tk.in) || 0, tokenOut = Number(tk.out) || 0;
+  // 只统计当前太平洋日的请求（跨午夜自动清零，不把昨天的次数带到今天）
+  const times = ts.filter(t => now - t < 36 * 3600 * 1000 && ptDay(new Date(t)) === day);
+  const todayUsed = Math.max(0, base + times.length);
+  const minuteUsed = times.filter(t => now - t < 60000).length;
+  return {
+    todayUsed, minuteUsed,
+    dayLeft: Math.max(0, m.rpd - todayUsed),
+    minuteLeft: Math.max(0, m.rpm - minuteUsed),
+    dayBlocked: todayUsed >= m.rpd,
+    minuteBlocked: minuteUsed >= m.rpm,
+    tokenIn, tokenOut, tokenTotal: tokenIn + tokenOut,
+  };
+}
+// 防扣费硬熔断：到达本机记录的免费次数上限后，根本不发网络请求
+function assertAiQuota(m) {
+  const u = aiUsage(m.id);
+  if (!u) return;
+  if (u.dayBlocked) {
+    const e = new Error(`🛑 已拦截防扣费：「${m.name}」今日免费额度已用满（本机记录 ${u.todayUsed}/${m.rpd} 次），未发送任何请求，不会触发付费扣款。请等明天（太平洋时间午夜重置）、换一个模型，或在核对 AI Studio 官方用量后点「校准今日已用 / 重置本机计数」`);
+    e.code = 'AI_FREE_LIMIT'; throw e;
+  }
+  if (u.minuteBlocked) {
+    const e = new Error(`⏸ 已拦截防扣费：「${m.name}」这一分钟已用 ${u.minuteUsed}/${m.rpm} 次，稍等约 1 分钟再试（未发送任何请求，避免触发 429 / 付费计费）`);
+    e.code = 'AI_FREE_LIMIT'; throw e;
+  }
+}
+// Google 返回 429（含免费层已耗尽）时，直接把该模型今日本机计数顶到上限，后续请求全部拦住
+function blockAiModelToday(m) {
+  const rec = aiUsageData[m.id] || {};
+  const day = ptDay();
+  const [y, mo, d] = day.split('-').map(Number);
+  const keepFrom = new Date(Date.UTC(y, mo - 1, d - 2)).toISOString().slice(0, 10);
+  Object.keys(rec).forEach(k => { if (k < keepFrom) delete rec[k]; });
+  const tokens = dayRec(m.id, day).tokens;
+  rec[day] = { ts: [], base: m.rpd, tokens };
+  aiUsageData[m.id] = rec;
+  saveUsage();
+}
+function aiLimitText(m) {
+  return `每天最多 ${m.rpd} 次 · 每分钟最多 ${m.rpm} 次 · 每分钟约 ${Math.round(m.tpm / 10000)} 万字`;
+}
+function aiModelsPublic() {
+  return FREE_MODELS.map(m => ({ ...m, limitText: aiLimitText(m), usage: aiUsage(m.id) }));
+}
+function aiPublic() {
+  return { configured: !!config.aiApiKey, model: config.aiModel, models: aiModelsPublic(), guard: true };
+}
+
+function unquote(v) {
+  v = v.trim();
+  if (v.startsWith('"') && v.endsWith('"') && v.length >= 2) {
+    try { return JSON.parse(v); } catch (_) { return v.slice(1, -1); }
+  }
+  if (v.startsWith("'") && v.endsWith("'") && v.length >= 2) return v.slice(1, -1).replace(/''/g, "'");
+  return v;
+}
+function parseInlineList(v) {
+  v = v.trim();
+  if (v.startsWith('[') && v.endsWith(']')) return v.slice(1, -1).split(',').map(unquote).filter(Boolean);
+  return v ? [unquote(v)] : [];
+}
+const KNOWN = ['title', 'date', 'updated', 'tags', 'categories', 'description', 'cover', 'top_img', 'sticky'];
+
+function parsePost(text) {
+  text = text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
+  const m = text.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
+  const meta = { title: '', date: '', updated: '', tags: [], categories: [], description: '', cover: '', top_img: '', sticky: '' };
+  const extra = [];
+  if (!m) return { meta, body: text, extra: '' };
+  const lines = m[1].split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const km = line.match(/^([A-Za-z_][\w-]*):\s*(.*)$/);
+    if (!km || !KNOWN.includes(km[1])) {
+      // 非识别字段（含其子行）原样保留
+      extra.push(line);
+      continue;
+    }
+    const [, key, rawVal] = km;
+    if (key === 'tags' || key === 'categories') {
+      const list = parseInlineList(rawVal);
+      while (i + 1 < lines.length && /^\s+-\s*/.test(lines[i + 1])) {
+        i++;
+        const item = unquote(lines[i].replace(/^\s+-\s*/, ''));
+        if (item) list.push(item);
+      }
+      meta[key] = list;
+    } else {
+      meta[key] = unquote(rawVal);
+    }
+  }
+  return { meta, body: m[2].replace(/^\n/, ''), extra: extra.join('\n') };
+}
+
+// 仅在 YAML 需要时才加引号，保持与手写文章一致的风格
+// 只拆分 front-matter 与正文，不解析字段（用于页面文件）
+function parsePostRaw(text) {
+  text = text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
+  const m = text.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
+  return m ? { fm: m[1], body: m[2].trim() } : { fm: '', body: text.trim() };
+}
+function q(s) {
+  s = String(s);
+  const needs = s === '' || /^[\s\-?:,\[\]{}#&*!|>'"%@`]/.test(s) || /\s$/.test(s) || /:\s|:$|\s#/.test(s) ||
+    /^(true|false|yes|no|on|off|null|~)$/i.test(s) || /^[+-]?(\d[\d_]*(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(s) || /^\d{4}-\d{2}-\d{2}/.test(s) || /[\x00-\x1f"\\]/.test(s);
+  return needs ? JSON.stringify(s) : s;
+}
+function buildPost({ meta, body, extra }) {
+  const out = ['---'];
+  out.push(`title: ${q(meta.title || '无标题')}`);
+  out.push(`date: ${meta.date}`);
+  if (meta.updated) out.push(`updated: ${meta.updated}`);
+  out.push('tags:');
+  (meta.tags || []).forEach(t => out.push(`  - ${q(t)}`));
+  out.push('categories:');
+  (meta.categories || []).forEach(c => out.push(`  - ${q(c)}`));
+  if (meta.description) out.push(`description: ${q(meta.description.replace(/\s*\n\s*/g, ' '))}`);
+  if (meta.cover) out.push(`cover: ${q(meta.cover)}`);
+  if (meta.top_img) out.push(`top_img: ${q(meta.top_img)}`);
+  if (meta.sticky !== '' && meta.sticky != null && Number(meta.sticky) > 0) out.push(`sticky: ${Number(meta.sticky)}`);
+  if (extra && extra.trim()) out.push(extra.replace(/\s+$/, ''));
+  out.push('---', '', '');
+  return out.join('\n') + String(body || '').replace(/\r\n/g, '\n').replace(/^\n+/, '').replace(/\s*$/, '\n');
+}
+
+// ---------- 网址导航（source/_data/link.yml） ----------
+const linkYml = () => path.join(repoDir(), 'source', '_data', 'link.yml');
+const linkPage = () => path.join(repoDir(), 'source', 'link', 'index.md');
+
+function parseLinks(text) {
+  const lines = text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').split('\n');
+  const header = [];
+  let i = 0;
+  while (i < lines.length && !/^-\s/.test(lines[i])) header.push(lines[i++]);
+  const classes = [];
+  let cls = null, item = null;
+  for (; i < lines.length; i++) {
+    const l = lines[i];
+    if (/^\s*#/.test(l) || !l.trim()) continue;
+    let m;
+    if ((m = l.match(/^-\s+([\w-]+):\s*(.*)$/))) { cls = { class_name: '', class_desc: '', link_list: [] }; classes.push(cls); item = null; cls[m[1]] = unquote(m[2]); }
+    else if (cls && (m = l.match(/^\s{2}([\w-]+):\s*(.*)$/))) { if (m[1] !== 'link_list') cls[m[1]] = unquote(m[2]); item = null; }
+    else if (cls && (m = l.match(/^\s{4}-\s+([\w-]+):\s*(.*)$/))) { item = {}; cls.link_list.push(item); item[m[1]] = unquote(m[2]); }
+    else if (item && (m = l.match(/^\s{6}([\w-]+):\s*(.*)$/))) { item[m[1]] = unquote(m[2]); }
+  }
+  return { header: header.join('\n').replace(/\s+$/, ''), classes };
+}
+function buildLinks(header, classes) {
+  const out = [];
+  if (header) out.push(header, '');
+  classes.forEach(c => {
+    out.push(`- class_name: ${q(c.class_name || '未命名分类')}`);
+    out.push(`  class_desc: ${c.class_desc ? q(c.class_desc) : ''}`.replace(/\s+$/, ''));
+    Object.keys(c).forEach(k => { if (!['class_name', 'class_desc', 'link_list'].includes(k) && c[k] !== '') out.push(`  ${k}: ${q(c[k])}`); });
+    out.push('  link_list:');
+    (c.link_list || []).forEach(it => {
+      const keys = ['name', 'link', 'avatar', 'descr', ...Object.keys(it).filter(k => !['name', 'link', 'avatar', 'descr'].includes(k))];
+      let first = true;
+      keys.forEach(k => {
+        if (it[k] === undefined || it[k] === '') return;
+        out.push(`${first ? '    - ' : '      '}${k}: ${q(it[k])}`);
+        first = false;
+      });
+    });
+    out.push('');
+  });
+  return out.join('\n').replace(/\n+$/, '\n');
+}
+
+function safeSlug(slug) {
+  slug = String(slug || '').trim();
+  if (!slug) throw new Error('文件名不能为空');
+  if (!/^[\p{L}\p{N}][\p{L}\p{N}_-]*$/u.test(slug)) throw new Error('文件名只能包含字母、数字、中文、- 和 _，且不能以符号开头');
+  if (slug.length > 120) throw new Error('文件名太长');
+  return slug;
+}
+function postPath(slug) { return path.join(postsDir(), safeSlug(slug) + '.md'); }
+// 把 AI 生成的网址清洗成与首篇 first-light 一致的英文短横线格式，并避免重名
+function cleanEnglishSlug(s) {
+  return String(s || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/g, '');
+}
+function uniqueSlug(base, exceptSlug = '', posts = window.BP_POSTS || []) {
+  const exists = new Set((posts || []).map(p => p.slug));
+  exists.delete(exceptSlug);
+  let s = base, n = 2;
+  while (exists.has(s)) s = `${base}-${n++}`;
+  return s;
+}
+
+// ---------- 切入方向标签与结构化解析 ----------
+const TOPIC_DIRECTION_GROUPS = {
+  folk: ['生活消费与避坑', '老百姓心里话', '民生与阶层'],
+  macro: ['政治与治理', '经济与产业', '金融与资本', '国际与地缘'],
+  deep: ['商业与内幕', '法律与合规', '历史与周期', '人性与心理', '科技与工具'],
+};
+const ALL_TOPIC_DIRECTIONS = [...TOPIC_DIRECTION_GROUPS.folk, ...TOPIC_DIRECTION_GROUPS.macro, ...TOPIC_DIRECTION_GROUPS.deep];
+function normDirections(arr) {
+  return (Array.isArray(arr) ? arr : []).map(x => String(x || '').trim()).filter(x => x && x !== '不限（自动跨界）');
+}
+function isSmallAndBig(dirs) {
+  const set = new Set(dirs);
+  return TOPIC_DIRECTION_GROUPS.folk.some(x => set.has(x)) &&
+    [...TOPIC_DIRECTION_GROUPS.macro, ...TOPIC_DIRECTION_GROUPS.deep].some(x => set.has(x));
+}
+function directionGuide(dirs) {
+  const list = normDirections(dirs);
+  if (!list.length) return '切入方向：不限（自动跨界）。可以自由跨界，但每一步都必须说清与原事件的关联。';
+  const groups = [];
+  if (list.some(x => TOPIC_DIRECTION_GROUPS.folk.includes(x))) groups.push('人间烟火/老百姓视角');
+  if (list.some(x => TOPIC_DIRECTION_GROUPS.macro.includes(x))) groups.push('宏观格局视角');
+  if (list.some(x => TOPIC_DIRECTION_GROUPS.deep.includes(x))) groups.push('行业与底层视角');
+  let s = `切入方向（必须严格顺着这些方向推演，不要漫无目的乱发散）：${list.join('、')}（视角归属：${groups.join(' + ')}）。`;
+  if (isSmallAndBig(list)) s += '\n**以小见大**：同时勾选了老百姓视角与宏观/行业视角，正文与选题请从一个普通人的日常痛点、具体场景或一句心里话切入，再顺着它把背后的大逻辑讲透，不要一上来堆宏观概念。';
+  return s;
+}
+// 五步链式联想的推演逻辑（传导方向）
+const CHAIN_LOGIC_DEFS = {
+  '供需与价格传导': '事件 → 消费信任/供给变化 → 现货价格与产业链 → 期货/资本市场与受益方；要写清供给曲线、库存、现货升贴水与期货预期的实际联动，不要只盯涨价',
+  '利益链与谁受益': '打破惯性负面推演，逐层拆解谁借机出清对手、谁拿走定价权、谁拿到渠道/合规红利、谁是隐性大赢家；每一步点名受益主体与它获得的具体优势',
+  '政策与行业洗牌': '合规成本变化 → 劣币退出与集中度提升 → 行业格局重塑 → 长期周期影响；兼顾合规企业受益与短期阵痛，不要只写管控收紧',
+  '民生与社会演变': '宏观变化如何一步步传导到普通人的钱包、就业与心理选择；从收入预期、消费取舍、职业选择逐层推演，但不得把原事件降维成某个菜市场小场景',
+};
+const CHAIN_LOGIC_ALIASES = {
+  supply: '供需与价格传导', beneficiaries: '利益链与谁受益', policy: '政策与行业洗牌', livelihood: '民生与社会演变',
+};
+function normChainLogics(arr) {
+  return [...new Set((Array.isArray(arr) ? arr : []).map(x => {
+    const s = String(x || '').trim();
+    return CHAIN_LOGIC_DEFS[s] ? s : (CHAIN_LOGIC_ALIASES[s] || '');
+  }).filter(Boolean))];
+}
+function chainLogicGuide(logics) {
+  const list = normChainLogics(logics);
+  if (!list.length) return '推演逻辑：未指定（按切入方向自动选最贴切的传导线，仍须严格遵守下列跨层约束）。';
+  return `推演逻辑（必须严格顺着这条传导链往下推，禁止漫无目的乱发散）：\n${list.map(k => `- ${k}：${CHAIN_LOGIC_DEFS[k]}`).join('\n')}`;
+}
+function parseGroups(text) {
+  const out = [];
+  for (const line of String(text || '').split('\n')) {
+    const m = line.match(/^\s*(?:\d+[.、)]|[-*•])\s*(.+?)\s*[｜|]\s*(.+)$/);
+    if (m) { out.push({ name: m[1].trim(), pain: m[2].trim() }); continue; }
+    const m2 = line.match(/^\s*(?:\d+[.、)]|[-*•])\s*(.+)$/);
+    if (m2) {
+      const idx = m2[1].search(/[：:]/);
+      out.push(idx > 0
+        ? { name: m2[1].slice(0, idx).trim(), pain: m2[1].slice(idx + 1).trim() }
+        : { name: m2[1].trim(), pain: '' });
+    }
+  }
+  return out;
+}
+function parseChain(text) {
+  const out = [];
+  for (const line of String(text || '').split('\n')) {
+    const m = line.match(/^\s*([A-Ga-g])\s*[.、)：:]\s*(.+?)\s*[｜|]\s*(?:推导|理由)[：:]?\s*(.+)$/);
+    let key, keyword, reason;
+    if (m) { key = m[1].toUpperCase(); keyword = m[2].trim(); reason = m[3].trim(); }
+    else {
+      const m2 = line.match(/^\s*([A-Ga-g])\s*[.、)：:]\s*(.+)$/);
+      if (!m2) continue;
+      key = m2[1].toUpperCase();
+      const parts = m2[2].split(/[｜|]/).map(s => s.trim());
+      keyword = parts[0].replace(/^起点[：:]\s*/, '').trim();
+      reason = parts[1] || '';
+    }
+    let layer = '';
+    const segs = String(reason).split(/[｜|]/).map(s => s.trim());
+    const li = segs.findIndex(s => /^层面[：:]/.test(s));
+    if (li >= 0) { layer = segs[li].replace(/^层面[：:]\s*/, ''); segs.splice(li, 1); }
+    out.push({ key, keyword, reason: segs.join('｜'), layer, selectable: key !== 'A' });
+  }
+  return out;
+}
+function parseTopicOptions(text) {
+  return [...String(text || '').matchAll(/【选题\d+】\s*(.+)/g)].map(x => {
+    const parts = x[1].split('｜').map(s => s.trim());
+    return {
+      title: parts[0] || '',
+      tag: (parts[1] || '').replace(/^(人群|节点|视角|来自第\s*[A-Ea-e]步)[：:]\s*/, '').trim(),
+      angle: (parts[2] || '').replace(/^(切入|理由)[：:]\s*/, '').trim(),
+    };
+  }).filter(o => o.title);
+}
+function buildTopicContext(body) {
+  const dirs = normDirections(body.directions);
+  const lines = [];
+  if (dirs.length) lines.push(`- 切入方向：${dirs.join('、')}`);
+  const groups = (Array.isArray(body.selectedGroups) ? body.selectedGroups : []).map(g =>
+    typeof g === 'string' ? g : `${g.name || ''}${g.pain ? '（最在意：' + g.pain + '）' : ''}`).filter(Boolean);
+  if (groups.length) lines.push(`- 选中关注人群：${groups.join('；')}`);
+  const nodes = (Array.isArray(body.selectedNodes) ? body.selectedNodes : []).map(n =>
+    typeof n === 'string' ? n : `${n.key || ''}. ${n.keyword || ''}${n.reason ? '（推导：' + n.reason + '）' : ''}`).filter(Boolean);
+  if (nodes.length) lines.push(`- 选中联想节点：${nodes.join('；')}`);
+  const logics = normChainLogics(body.chainLogics);
+  if (logics.length) lines.push(`- 推演逻辑（传导方向）：${logics.join('、')}；正文须顺着这条传导链展开，保持原事件格局，不要降维成狭隘小场景`);
+  if (body.chainStyle === 'free') lines.push('- 联想风格：自由联想（生活化、视角发散、有画面感），正文可落到具体的人与日常感受');
+  if (isSmallAndBig(dirs)) lines.push('- 写法要求：以小见大，从普通人日常痛点切入，讲透背后大逻辑');
+  if (body.topicNote) lines.push(`- 选题补充说明：${String(body.topicNote).slice(0, 800)}`);
+  if (!lines.length) return '';
+  return `\n\n【本轮选题上下文（必须严格遵守，正文风格与深度不要跑偏）】\n${lines.join('\n')}`;
+}
+
+const AI_SYSTEM = '你是中文博客写作助手。输出内容必须直接可用，不要加解释、不要包裹 Markdown 代码块，除非用户明确要求。语言自然、简洁、有个人博客质感。';
+const AI_PROMPTS = {
+  title: (c) => `请根据下面这篇文章正文，拟定 5 个有吸引力、适合个人博客的中文标题，每行一个，只输出标题本身，不要编号和解释。\n\n文章现有标题：${c.title || '（未填写）'}\n\n正文：\n${c.body.slice(0, 6000)}`,
+  desc: (c) => `请为下面这篇文章写一段 60~120 字的中文摘要描述（用于首页卡片和搜索引擎），直接输出摘要文本，不要加引号或前缀。\n\n标题：${c.title || '（未填写）'}\n\n正文：\n${c.body.slice(0, 6000)}`,
+  tags: (c) => `请根据下面这篇文章，给出 3~6 个最贴切的中文标签，用中文逗号「，」分隔，只输出标签，不要编号和解释。\n\n标题：${c.title || '（未填写）'}\n\n正文：\n${c.body.slice(0, 6000)}`,
+  outline: (c) => `请围绕下面这篇博客的标题和已有内容，生成一份 Markdown 格式的文章大纲（用 ## 二级标题和 - 要点），直接输出大纲，不要解释。\n\n标题：${c.title || '（未填写）'}\n\n已有内容：\n${c.body.slice(0, 4000)}`,
+  polish: (c) => `请润色下面这段中文博客文字，保持原意、语气与 Markdown 格式，让表达更顺畅自然，直接输出润色后的文字。\n\n文章标题：${c.title || '（未填写）'}\n前一段：${c.before || '（无）'}\n要润色的段落：\n${c.selection}`,
+  continue: (c) => `请接着下面这段中文博客文字继续写 200~400 字，风格与上下文一致，紧扣文章主题，直接输出续写内容，不要重复原文、不要另起无关话题。\n\n文章标题：${c.title || '（未填写）'}\n当前段落：\n${c.selection}`,
+  custom: (c) => `${c.prompt}\n\n--- 文章上下文 ---\n标题：${c.title || '（未填写）'}\n${c.selection ? '选中内容：\n' + c.selection.slice(0, 4000) + '\n' : '正文：\n' + c.body.slice(0, 4000)}`,
+  slug: (c) => `请为下面这篇中文博客文章起一个适合做网址的英文短横线文件名（slug）。要求：2~4 个英文小写单词，用 - 连接，贴合文章主题、简洁好记，参考风格：first-light、where-the-tide-comes-from。只输出这个 slug 本身，不要解释、不要引号、不要 .md、不要空格和标点。\n\n标题：${c.title || '（未填写）'}\n摘要：${c.desc || '（无）'}\n正文开头：\n${c.body.slice(0, 600)}`,
+  topicPerspectives: (c) => `你是一位资深中文博客选题策划，为个人博客「星星点灯」做选题拆解。围绕下面这个事件，严格按两步产出：\n\n第一步：先拆分出可能对这个事件感兴趣、以及高度关注的人群（列出 4~6 类，每类写清他们为什么会关心、最在意什么）。\n第二步：代入这些不同视角，分别提出一个适合第一人称、从具体小事切入、有反差感或设问感的博客选题，共 5 个。\n\n严格按下面格式输出，不要额外解释：\n## 一、关注人群\n1. <人群>：<他们为什么关心、最在意什么>\n……\n## 二、不同视角下的 5 个选题\n【选题1】<有反差感或设问感的标题>｜视角：<对应人群>｜切入：<一句话说明怎么展开>\n……\n\n事件 / 灵感：\n${c.inspiration}`,
+  topicChain: (c) => `你是一位资深中文博客选题策划，为个人博客「星星点灯」做选题联想。以「${c.inspiration}」为起点，做一条 5 步链式联想：由 a 引出 b、由 b 引出 c、由 c 引出 d、由 d 引出 e。每一步既可以是这个选题后续会发生的事，也可以是换个角度看同一件事；都要说清「为什么上一步会引到这一步」，并给出这一步可写的一个具体博客选题（第一人称、从小事切入、有反差或设问感）。最后从 a~e 里挑出最值得写的 3 个并说明理由，让我决定用哪个。\n\n严格按下面格式输出，不要额外解释：\n## 五步链式联想\na. 起点：<起点事件> → 选题：<标题>\nb. 由 a 引出：<后面的事 / 另一个角度>（理由：<一句话>）→ 选题：<标题>\nc. 由 b 引出：……\nd. 由 c 引出：……\ne. 由 d 引出：……\n## 推荐：最值得写的 3 个\n【选题1】<标题>｜来自第 <a~e> 步｜理由：<一句话>\n【选题2】……\n【选题3】……`,
+  // ---------- 分步交互式选题 ----------
+  topicGroups: (c) => `你是一位资深中文博客选题策划，为个人博客「星星点灯」拆解选题人群。\n\n${directionGuide(c.directions)}\n\n任务：列出 6~8 类可能关注这个事件、或有切身体会的人群。每个人群要具体（不要泛泛写「年轻人」「所有人」），并一句话说清他们最在意什么、痛点是什么。${c.customGroups?.length ? `\n\n用户手动补充的人群（必须原样纳入清单，并为之写出痛点）：${c.customGroups.join('、')}` : ''}\n\n严格按下面格式输出，每行一条，不要标题、不要解释、不要代码块：\n1. <人群名称>｜<一句话：最在意什么 / 痛点是什么>\n2. <人群名称>｜<一句话：最在意什么 / 痛点是什么>\n……\n\n事件 / 灵感：\n${c.inspiration}`,
+  topicChainStep: (c) => {
+    const letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+    const count = Math.max(2, Math.min(5, Number(c.stepCount) || 4));
+    const formatLines = letters.slice(0, count + 1).map((L, i) => {
+      if (i === 0) return `${L}. <原样保留的起点关键词>｜推导：${c.fromNode ? '沿用用户选定的延伸起点' : '原事件起点'}｜层面：<所属层面>`;
+      return `${L}. <核心传导事件，8~16 字>｜推导：<一句话硬因果机制，讲清为什么由 ${letters[i - 1]} 引到 ${L}>｜层面：<层面名>`;
+    }).join('\n');
+    const isExtend = !!c.fromNode;
+    const marketLogic = /(经济与产业|金融与资本|商业与内幕|供需与价格|利益链与谁受益|政策与行业洗牌)/.test([...(c.directions || []), ...(c.chainLogics || [])].join(' '));
+    return `你是一位熟悉产业链、供需定价、政策传导与资本市场的中文博客选题策划，为个人博客「星星点灯」做**严谨的跨层传导推演**。这一步只做冷静的机制分析，不写故事、不起标题。\n\n${directionGuide(c.directions)}\n${chainLogicGuide(c.chainLogics)}\n\n【硬性约束 · 必须逐条严格执行】\n1. 严禁篡改或降维原事件 A：A 必须完整保留用户输入的原始格局与主体（例如国家级监管、全行业事件、宏观变化），禁止擅自缩写成「农贸市场肉摊」「某小区门口」「楼下包子铺」之类的狭隘微观场景；${isExtend ? '延伸起点同样原样保留，不许降维。' : ''}\n2. 强制跨层破圈，禁止原地打转：每一步必须跨越到一个**新的层面或下游环节**，层面按「监管/触发层 → 消费与供给结构层 → 现货市场与企业经营层 → 期货/金融预期与资本层 → 行业终局与制度博弈层」逐级或跨级推进；严禁连续两步停留在同一生活场景或同一抽象层面，严禁后面的节点绕回起点形成死循环。每一步的「层面」栏必须与前一步不同。\n3. 推演阶段禁用小说化人物描写：B 及以后的节点只输出【核心传导事件】+【一句话硬因果机制】，禁止出现「挑花眼的买菜阿姨」「社区包子铺老板」「隔壁老王」这类故事化人物包装、口语段子或场景白描；接地气、网感和第一人称包装留到第二步「生成候选标题」再做。\n4. 打破单一负面惯性：${marketLogic ? '必须按真实市场机制推演，至少包含一个建设性/结构性受益环节（如市场出清、消费信心回暖、正规企业受益、定价权转移、合规红利、现货与期货价格联动），禁止一路无脑推成「涨价→黑作坊泛滥→老百姓倒霉」的单一负面死胡同。' : '也不要默认往负面故事上靠，如实呈现正反两面传导。'}\n5. 因果要硬：每一句「推导」必须讲清可验证的作用机制（谁的成本/需求/供给/预期/合规门槛因此改变，进而导致下一层什么变化），不要写「影响了」「引发关注」这类空话。\n\n${isExtend ? `这次**从用户看中的节点「${c.fromNode.key}. ${c.fromNode.keyword}」继续往下深挖**：把它作为新的起点 A（原样保留，推导栏写「沿用用户选定的延伸起点」），再严格跨层往下推 ${count} 步（${letters.slice(1, count + 1).join('、')}）。` : `以原事件为起点 A（原样保留主体与格局，推导栏写「原事件起点」），严格顺着上面选定的切入方向与推演逻辑，跨层推演 ${count} 步。`}${c.guideText ? `\n\n用户额外引导词（必须融入推演方向，但同样不得降维原事件、不得违反跨层规则）：${c.guideText}` : ''}${c.prevChain ? `\n\n上一轮已出现的节点：${c.prevChain}。这次必须换一条明显不同的传导路径，避免重复上面的节点与机制。` : ''}\n\n严格按下面格式输出共 ${count + 1} 行，不要标题、不要解释、不要代码块：\n${formatLines}\n\n事件 / 灵感：\n${c.inspiration}`;
+  },
+  // 旧版自由联想：生活化、视角发散、有画面感，保留给用户与「跨层传导」自由切换
+  topicChainStepFree: (c) => {
+    const letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+    const count = Math.max(2, Math.min(5, Number(c.stepCount) || 4));
+    const formatLines = letters.slice(0, count + 1).map((L, i) =>
+      i === 0
+        ? `${L}. <节点关键词>｜推导：${c.fromNode ? '沿用用户选定的延伸起点' : '原事件起点'}`
+        : `${L}. <节点关键词>｜推导：<一句话说明为什么由 ${letters[i - 1]} 引到 ${L}>`
+    ).join('\n');
+    return `你是一位资深中文博客选题策划，为个人博客「星星点灯」做可控的链式推演。\n\n${directionGuide(c.directions)}\n\n${c.fromNode ? `这次不是从原事件重新发散，而是**从用户看中的节点「${c.fromNode.key}. ${c.fromNode.keyword}」继续往下深挖**：把它作为新的起点 A，顺着它往下推演，给出新的节点。A 行原样写该节点，推导栏写「沿用用户选定的延伸起点」。` : `以原事件为起点 A，严格顺着上面选定的切入方向做推演，不要漫无目的乱发散。A 行写原事件关键词，推导栏写「原事件起点」。`}${c.prevChain ? `\n\n上一轮已出现的节点：${c.prevChain}。这次必须换一条明显不同的因果路径，避免重复上面的节点与角度。` : ''}${c.guideText ? `\n\n用户额外引导词：${c.guideText}` : ''}\n\n要求：每一步都是上一步自然引出的「后续会发生的事」或「换一个角度看同一件事」，因果推导必须一句话讲清「为什么上一步会引到这一步」。节点关键词控制在 8~16 字，具体、有画面感，不要空泛概念；可以落到生活场景、具体的人与日常感受，不必强行上升到宏观层面。\n\n严格按下面格式输出共 ${count + 1} 行，不要标题、不要解释、不要代码块：\n${formatLines}\n\n事件 / 灵感：\n${c.inspiration}`;
+  },
+  topicTitles: (c) => {
+    const dir = directionGuide(c.directions);
+    const toneStyle = c.tone === 'warm'
+      ? '标题语气【暖心版 · 对齐本博客第一篇《灯亮了，故事就从这里开始》】：短而轻、有画面、带一点亮意与盼头，像一句温柔的招呼；不要设问、不要反差、不制造焦虑，避免「为什么……」「反而……」这类句式；五个标题要用不同意象，不要每条都套「灯」字。'
+      : '标题风格：适合第一人称、从具体小事切入、有反差感或设问感。';
+    if (c.method === 'chain') {
+      const isCross = c.chainStyle === 'cross';
+      const nodes = (c.selectedNodes || []).map(n => `${n.key}. ${n.keyword}${isCross && n.layer ? `【层面：${n.layer}】` : ''}${n.reason ? `（${isCross ? '硬因果' : '推导'}：${n.reason}）` : ''}`).join('\n');
+      const intro = isCross
+        ? `${chainLogicGuide(c.chainLogics)}\n\n${toneStyle}\n\n用户从跨层传导链中勾选了以下节点（标题与切入思路必须紧扣这些节点的传导机制，不得跳到无关话题，也不得把宏观/行业事件降维成凭空虚构的小摊小铺故事）：\n${nodes}\n\n任务：把冷静的传导机制包装成有网感、接地气、适合第一人称博客的 ${c.count || '3~5'} 个中文标题；可以顺着传导链落到普通人的真实感受与日常切口，但底层因果必须忠于选中节点，标题里要让人读出「这件事和我有什么关系」。`
+        : `${toneStyle}\n\n用户从联想链中勾选了以下节点（标题必须紧扣这些节点，不得跳到无关话题）：\n${nodes}\n\n任务：针对这些节点，输出 ${c.count || '3~5'} 个适合第一人称、从具体小事切入、有画面感的中文博客标题；允许生活化场景、具体的人和日常感受，保持旧版自由联想的轻松网感。每条标题前标明它对应的节点关键词，并用一句话说明怎么展开。`;
+      return `你是一位资深中文博客选题策划，为个人博客「星星点灯」定最终标题。\n\n${dir}\n\n${intro}\n\n严格按下面格式输出，不要标题、不要解释、不要代码块：\n【选题1】<标题>｜节点：<对应节点关键词>｜切入：<一句话展开思路>\n【选题2】<标题>｜节点：<对应节点关键词>｜切入：<一句话展开思路>\n……\n\n原事件 / 灵感：\n${c.inspiration}`;
+    }
+    const groups = (c.selectedGroups || []).map(g => typeof g === 'string' ? g : `${g.name}${g.pain ? '（最在意：' + g.pain + '）' : ''}`).join('\n');
+    return `你是一位资深中文博客选题策划，为个人博客「星星点灯」定最终标题。\n\n${dir}\n\n${toneStyle}\n\n用户从人群清单中勾选了以下人群（标题必须严格围绕这些人群的痛点，不得泛泛而谈）：\n${groups}\n\n任务：输出 5 个中文博客标题；每条标题前标明对应的勾选人群标签，并用一句话说明怎么展开。\n\n严格按下面格式输出，不要标题、不要解释、不要代码块：\n【选题1】<标题>｜人群：<对应人群标签>｜切入：<一句话展开思路>\n【选题2】<标题>｜人群：<对应人群标签>｜切入：<一句话展开思路>\n……\n\n事件 / 灵感：\n${c.inspiration}`;
+  },
+};
+const DRAFT_SYSTEM = '你是一位中文个人博客「星星点灯」的随笔作者，擅长从一件具体小事里写出层层递进的思索。语气像和老朋友聊天，第一人称、克制、真诚、有画面感，不堆术语、不写公文腔和励志鸡汤。严格遵守用户要求的输出格式。';
+// 暖心版以本博客第一篇《灯亮了，故事就从这里开始》为语感基准，动态读取以便日后改稿自动跟随
+function warmReferenceText() {
+  try {
+    const p = path.join(postsDir(), 'first-light.md');
+    if (!fs.existsSync(p)) return '';
+    return fs.readFileSync(p, 'utf8').replace(/^---[\s\S]*?---\s*/, '').trim();
+  } catch (_) { return ''; }
+}
+const DRAFT_TONE_STYLES = {
+  default: {
+    system: DRAFT_SYSTEM,
+    sampleNote: '请认真体会它们的叙述方式、口吻、段落节奏、标题和收尾方式，然后围绕上面的灵感写一篇全新的文章。**严禁照搬样本里的事件、人物、案例、具体句子和比喻。**',
+    titleHint: '<一个像样本那样有反差感或设问感的标题>',
+    extra: '',
+  },
+  warm: {
+    system: '你继承了中文个人博客「星星点灯」开篇《灯亮了，故事就从这里开始》的语感：轻声、笃定、干净、有微光。像在安静的夜里对读的人慢慢说话，不设问、不反差、不审视、不制造焦虑，也不堆道理和鸡汤。严格遵守用户要求的输出格式。',
+    sampleNote: '请体会所附文章的段落节奏与真诚感，但**只学结构与节奏，不模仿其中偏冷峻、反差或设问的语气**；同时重点参照下面这篇《灯亮了，故事就从这里开始》的治愈语感（标题、句式、小标题和收尾），然后围绕上面的灵感写一篇全新的暖心版文章。**严禁照搬任何样本里的事件、人物、案例、具体句子和比喻。**',
+    titleHint: '<像《灯亮了，故事就从这里开始》那样短而轻、有画面、带一点亮意和盼头的标题，不要设问、不要反差、不要制造焦虑>',
+    extra: '\n- 文风版本【暖心版 · 对齐第一篇《灯亮了，故事就从这里开始》】：\n  - 标题：短、轻、像一句温柔的招呼或一句轻轻落下的话，有画面、有余温，不设问、不制造反差、不吓唬人（如「……就从这里开始」「写给……的你」那种呼吸感，但不要用原句）\n  - 起笔：可用一句简短的题记（`> ✦ …… ✦` 样式）或一句独立成段的极短句轻轻起头，再落到一个具体、有温度的生活场景；不铺垫宏大背景，不先抛问题\n  - 行文：短段落，一段一两句，多用「不……但……」「无论……都要……」「不追求……只求……」这类温和笃定的句式；像和读的人安静地说话，克制、真诚、有画面感，不写「我以前以为……后来才明白……」的层层反问，不评判、不审视、不堆观点\n  - 结构：用 2~4 个温柔具体的小标题分层（如「关于……」「写给……的你」），可穿插一两组简短的 `-` 清单\n  - 收尾：把话轻轻递给正在读的人，用「谢谢你」「愿你……」「我们一起……」这类祝愿与陪伴收束，留一点光和盼头，读完让人觉得被稳稳托住、很治愈，不要喊口号或硬灌鸡汤\n  - 严禁照搬《灯亮了，故事就从这里开始》里的「灯」「星光」「长夜」「茶」「人间值得」等具体意象与句子，必须换成贴合本次灵感的新意象，只复刻它读起来的感觉',
+  },
+};
+
+async function callGemini(prompt, { model, apiKey, maxOutputTokens = 3072, system = AI_SYSTEM } = {}) {
+  const key = apiKey || BP_CFG.aiKey;
+  const m = model || BP_CFG.aiModel;
+  if (!key) throw new Error('请先在「设置 → Gemini AI」里填写免费 API Key');
+  assertAiQuota(FREE_MODELS.find(x => x.id === m) || FREE_MODELS[0]);
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`;
+  const payload = {
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    systemInstruction: { parts: [{ text: system }] },
+    generationConfig: { temperature: 0.85, maxOutputTokens },
+  };
+  let last;
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(payload) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        const msg = j?.error?.message || `HTTP ${r.status}`;
+        if (r.status === 429) {
+          const fm = FREE_MODELS.find(x => x.id === m);
+          if (fm) blockAiModelToday(fm);
+          const e = new Error(`🛑 免费额度已用完（429）：${msg}。为防扣费已拦截该模型，请换模型或核对 AI Studio 后重置本机计数。`);
+          e.code = 'AI_FREE_LIMIT'; throw e;
+        }
+        const e = new Error(msg); e.status = r.status;
+        if (/API key|not found|permission/i.test(msg)) throw e;
+        last = e; continue;
+      }
+      const text = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+      if (!text) throw new Error(j.candidates?.[0]?.finishReason === 'MAX_TOKENS' ? '输出被 token 上限截断，请缩短输入或换模型重试' : '模型返回了空内容，请重试');
+      recordAiCall(m);
+      recordAiTokens(m, j.usageMetadata);
+      return { text, model: m, usage: j.usageMetadata || null };
+    } catch (e) {
+      last = e;
+      if (e.code === 'AI_FREE_LIMIT' || e.status || /API key|模型|截断|空内容/.test(e.message)) throw e;
+    }
+  }
+  throw last;
+}
+function aiPublic() {
+  return { configured: !!BP_CFG.aiKey, model: BP_CFG.aiModel, models: aiModelsPublic(), guard: true };
+}
+
+
+
+function getCachedPosts() { return window.BP_POSTS_FULL || []; }
+function warmReferenceText() {
+  const p = getCachedPosts().find(x => x.slug === 'first-light');
+  return p ? String(p.body || '').replace(/^---[\s\S]*?---\s*/, '').trim() : '';
+}
+function collectStyleSamples(category, maxSamples = 3, slugs = []) {
+  const all = getCachedPosts();
+  const toSample = x => {
+    const b = String(x.body || '').trim();
+    return { title: x.meta?.title || x.slug, description: x.meta?.description || '',
+      excerpt: b.length > 2600 ? b.slice(0, 2000) + '\n\n……（中间略）……\n\n' + b.slice(-500) : b };
+  };
+  if (Array.isArray(slugs) && slugs.length) {
+    const picked = [];
+    for (const s of slugs.slice(0, 8)) {
+      const p = all.find(x => x.slug === s);
+      if (p && String(p.body || '').trim()) picked.push(toSample(p));
+    }
+    return picked;
+  }
+  return all.filter(x => (x.meta?.categories || []).includes(category) && String(x.body || '').trim().length >= 300)
+    .sort((a, b) => (String(b.meta?.date) > String(a.meta?.date) ? 1 : -1))
+    .slice(0, maxSamples).map(toSample);
+}
+
+
+
+window.BP_CORE = {
+  FREE_MODELS, aiLimitText, aiModelsPublic, aiPublic, aiUsage, assertAiQuota, blockAiModelToday,
+  unquote, parseInlineList, KNOWN, parsePost, parsePostRaw, q, buildPost,
+  parseLinks, buildLinks, safeSlug, cleanEnglishSlug, uniqueSlug,
+  TOPIC_DIRECTION_GROUPS, ALL_TOPIC_DIRECTIONS, normDirections, isSmallAndBig, directionGuide,
+  CHAIN_LOGIC_DEFS, CHAIN_LOGIC_ALIASES, normChainLogics, chainLogicGuide,
+  parseGroups, parseChain, parseTopicOptions, buildTopicContext,
+  AI_SYSTEM, AI_PROMPTS, DRAFT_SYSTEM, DRAFT_TONE_STYLES, callGemini,
+  warmReferenceText, collectStyleSamples, getCachedPosts,
+};
