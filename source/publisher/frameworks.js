@@ -556,13 +556,17 @@ ${ctx.topic}${topicCtxBlock}${ctx.extra ? '\n\n【补充要求（语气、篇幅
   };
 
   const INTENSITY_GUIDES = {
-    keepbone: {
-      label: '🎯 去毒留骨（推荐 · 100% 保留锋芒与节奏）',
-      rule: '去毒留骨原则：100% 保留本框架的修辞锋芒、结构机关、情绪张力、语域反差与原生收尾杀招；仅守住“不编造虚假数据/不替真劣质造假洗白/不制造群体仇恨/不搞割韭菜骗局”四条底线，绝不把锋利骨架磨成温吞鸡汤！'
+    full: {
+      label: '🔥 不去毒 · 强焦虑流量版（短视频推荐 · 情绪与紧迫感拉满）',
+      rule: '不去毒强流量原则：完整保留爆款原味张力——大胆放大痛点刺痛感、竞争落伍焦虑、危机紧迫感、失重感、极端反差与留空钩，让读者前 3 秒就产生“被戳中/不看就吃亏”的刷屏冲动；严禁自己主动降温、替读者找台阶安慰或写成温和科普（仅守住不编造虚假官方数据、不碰违禁政治红线与违法底线）。'
     },
-    pure: {
-      label: '🧪 标本纯原味（高浓度还原原书张力）',
-      rule: '标本纯原味原则：最大限度高浓度还原《派系生存》第七、八册原文标本的修辞压迫感、情绪切换速度、语言佐料浓度与结局后劲，完全以原生爆款标本为标杆（仅遵守基本法律与安全底线）。'
+    balanced: {
+      label: '⚡ 半去毒 · 前狠后实（默认 · 焦虑钩子拉满 + 硬核落点）',
+      rule: '前狠后实原则：前半段的痛点刺痛、紧迫焦虑、认知落差与反差压迫感 100% 保留不降格，死死按住注意力；后半段承接情绪，用真实账本、现实硬尺或可执行破局思路完成价值兑现，做到流量钩子狠、逻辑站得住。'
+    },
+    keepbone: {
+      label: '🛡 彻底去毒留骨（温和理性版 · 不制造焦虑）',
+      rule: '彻底去毒原则：保留本框架的结构反转与节奏骨架，主动剔除焦虑渲染、恐慌倒计时与情绪逼迫，守住“不制造恐慌焦虑/不编造数据/不替劣质洗白/不割韭菜”四条边界，适合沉淀型理性长文。'
     }
   };
 
@@ -570,7 +574,7 @@ ${ctx.topic}${topicCtxBlock}${ctx.extra ? '\n\n【补充要求（语气、篇幅
     const variantId = ctx.variant || 'auto';
     const variantObj = (spec.variants || []).find(v => v.id === variantId) || (spec.variants || [])[0] || null;
     const formatKey = FORMAT_GUIDES[ctx.format] ? ctx.format : 'article';
-    const intensityKey = INTENSITY_GUIDES[ctx.intensity] ? ctx.intensity : 'keepbone';
+    const intensityKey = INTENSITY_GUIDES[ctx.intensity] ? ctx.intensity : 'balanced';
     const isLongBlog = formatKey === 'article' || formatKey === 'long';
     const formatGuide = formatKey === 'native'
       ? `${FORMAT_GUIDES.native.label}：${spec.nativeFormat}`
@@ -581,7 +585,11 @@ ${ctx.topic}${topicCtxBlock}${ctx.extra ? '\n\n【补充要求（语气、篇幅
     const lengthOverrideNote = isLongBlog
       ? `【重要篇幅铁律】本次写作目标是完整的中文博客文章（${formatKey === 'long' ? '1800~2600 字，绝不少于 1700 字' : '1200~1800 字，绝不少于 1100 字'}），严禁按短视频口播缩写成三五百字或几句话！请把框架每一环的真实画面、账本细节、人物心理与层层推进写足写透，同时 100% 保留本框架的原味刀法、语感张力与完整收尾（绝不中途断尾）。`
       : '';
-    const specialRule = intensityKey === 'pure' ? spec.rawFlavorNote : spec.detoxKeepBone;
+    const specialRule = intensityKey === 'full'
+      ? `${spec.rawFlavorNote}（已开启「不去毒强流量」模式：请充分释放焦虑钩子、危机紧迫感与情绪压迫，不要自己主动去毒降温！）`
+      : intensityKey === 'balanced'
+        ? `${spec.rawFlavorNote} 同时在后半段落到真实账本与硬核判断，既有强焦虑抓力又有扎实干货。`
+        : spec.detoxKeepBone;
     const safeSpecialRule = isLongBlog
       ? specialRule.replace(/千万不要把它写长！超过\s*300\s*字就会稀释压迫感；?/g, '博客版请把前面的顶配细节与破防拆解写足，再保留陡峭碎甲与反问收刀的压迫感；')
       : specialRule;
