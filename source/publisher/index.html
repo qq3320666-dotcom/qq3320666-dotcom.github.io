@@ -540,7 +540,7 @@ const state = { info: null, current: null /* {slug, extra} 或 null=新文章 */
 
 // ---------------- 通用 ----------------
 async function api(path, data) {
-  if (!window.GH_STATE.cfg.token && !/^POST \/api\/config/.test(path)) {
+  if (!window.GH_STATE.cfg.token && path !== '/api/config') {
     const e = new Error('请先点右上角「⚙ 设置」，填一次 GitHub 个人令牌（只保存在本浏览器）');
     e.needToken = true; throw e;
   }
