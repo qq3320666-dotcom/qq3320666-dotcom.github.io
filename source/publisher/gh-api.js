@@ -176,7 +176,7 @@
       await loadPosts(true);
       return { ok: true, log: '已刷新为 GitHub 最新内容', logs: ['已重新读取 GitHub 仓库最新文章与导航'] };
     },
-    'GET /api/post': async (urlObj) => {
+    'GET /api/post': async (_req, urlObj) => {
       const slug = urlObj.searchParams.get('slug');
       const p = (postsFullCache || []).find(x => x.slug === slug) ||
         (await loadPosts(true), (postsFullCache || []).find(x => x.slug === slug));
@@ -420,8 +420,9 @@
 
   window.GH_API = async function (path, data) {
     const [method, ...rest] = path.split(' ');
-    const urlPath = rest.join(' ').split('?')[0];
-    const urlObj = new URL(path.startsWith('/') ? 'http://localhost' + path : path);
+    const full = rest.join(' ');
+    const urlPath = full.split('?')[0];
+    const urlObj = new URL(full.startsWith('/') ? 'http://localhost' + full : full);
     const key = `${method} ${urlPath}`;
     const fn = routes[key];
     if (!fn) throw new Error('网页版暂不支持：' + key);

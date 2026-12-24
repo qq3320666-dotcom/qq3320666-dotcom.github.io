@@ -544,7 +544,8 @@ async function api(path, data) {
     const e = new Error('请先点右上角「⚙ 设置」，填一次 GitHub 个人令牌（只保存在本浏览器）');
     e.needToken = true; throw e;
   }
-  try { return await window.GH_API(path, data); }
+  const method = data === undefined ? 'GET' : 'POST';
+  try { return await window.GH_API(`${method} ${path}`, data); }
   catch (e) {
     if (e.needToken) throw e;
     const err = new Error(e.message || '请求失败');
