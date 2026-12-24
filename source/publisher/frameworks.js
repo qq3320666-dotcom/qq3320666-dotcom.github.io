@@ -230,6 +230,12 @@
   function buildLegacyPrompt(spec, ctx) {
     const steps = spec.steps.map((s, i) => `${i + 1}. ${s}`).join('\n');
     const topicCtxBlock = formatTopicContext(ctx.topicCtx);
+    const formatKey = FORMAT_GUIDES[ctx.format] ? ctx.format : 'article';
+    const lenGuide = formatKey === 'long'
+      ? '篇幅要求：1800~2600 字（不少于 1700 字），把每一环的细节、案例与思考充分展开写透，绝不虎头蛇尾或几句草草结束。'
+      : formatKey === 'short'
+        ? '篇幅要求：600~900 字，精炼有力、结构完整。'
+        : '篇幅要求：1200~1800 字（不少于 1100 字），有具体场景、真实细节与完整收尾，绝不三言两语草草收场。';
     return `你是中文个人博客「星星点灯」的写作编辑。请严格按下面的「${spec.no}：${spec.name}」结构骨架，写一篇完整可用的中文文章。
 
 【框架定位】${spec.short}
@@ -240,6 +246,7 @@ ${steps}
 
 【语言与事实要求】
 - 第一人称、有真实生活与具体画面，不空喊口号、不堆砌大词，语言自然、简洁、有个人博客质感；
+- ${lenGuide}
 - ${NO_POLITICAL_WORDS}
 - 事实、数据与案例必须准确，不编造，不做虚假归因，不贬低读者；
 - 不制造恐慌、不搞稀缺逼单、不替劣质对象洗白、不挑动群体对立；
@@ -526,10 +533,26 @@ ${ctx.topic}${topicCtxBlock}${ctx.extra ? '\n\n【补充要求（语气、篇幅
   ];
 
   const FORMAT_GUIDES = {
-    native: { label: '框架原生形制（推荐 · 最出原味）', desc: '严格遵循该框架最狠的原生体裁与篇幅，绝不强加小标题稀释节奏' },
-    short: { label: '精悍爆款（300~600 字）', desc: '适合短视频口播、图文卡片或短锐评，节奏极快、句句钩子' },
-    article: { label: '深度完整篇（900~1500 字）', desc: '展开细节与案例，适合公众号/博客长文；仍保持该框架原生腔调与收尾，不写八股小标题' },
-    script: { label: '短视频口播脚本（带画面/切镜提示）', desc: '按秒级节奏标注关键画面、停顿与语气切换，拿到就能直接拍/配音' }
+    article: {
+      label: '📝 博客完整文章（1200~1800 字 · 推荐）',
+      desc: '适合公众号/博客完整成篇：必须写足 1200~1800 字（不少于 1100 字），把场景细节、真实账本、转折层次与收尾后劲彻底展开写透，绝不写成几句话草草收场；仍保持本框架原生锋芒与收尾杀招，不写八股小标题。'
+    },
+    long: {
+      label: '📚 深度长文（1800~2600 字）',
+      desc: '适合重磅深度稿：必须写足 1800~2600 字（不少于 1700 字），补充多维度细节、行业链条与对照案例，把框架每一环都砸实砸透，保持紧凑节奏与高浓度锋芒。'
+    },
+    short: {
+      label: '⚡ 精悍短评（600~900 字）',
+      desc: '适合短锐评或快节奏图文，篇幅 600~900 字，句句钩子、短段高频、节奏紧凑。'
+    },
+    native: {
+      label: '🎯 原书短视频/短卡原生篇幅（200~800 字）',
+      desc: '严格按原书爆款短视频/备忘录原生字数写（部分框架仅 200~600 字，适合发短视频或短图文，不适合博客长文）'
+    },
+    script: {
+      label: '🎬 短视频口播脚本（带画面/切镜提示）',
+      desc: '按秒级节奏标注关键画面、停顿与语气切换，拿到就能直接拍/配音（约 450~800 字）'
+    }
   };
 
   const INTENSITY_GUIDES = {
@@ -546,22 +569,31 @@ ${ctx.topic}${topicCtxBlock}${ctx.extra ? '\n\n【补充要求（语气、篇幅
   function buildRawRequest(spec, ctx = {}) {
     const variantId = ctx.variant || 'auto';
     const variantObj = (spec.variants || []).find(v => v.id === variantId) || (spec.variants || [])[0] || null;
-    const formatKey = FORMAT_GUIDES[ctx.format] ? ctx.format : 'native';
+    const formatKey = FORMAT_GUIDES[ctx.format] ? ctx.format : 'article';
     const intensityKey = INTENSITY_GUIDES[ctx.intensity] ? ctx.intensity : 'keepbone';
+    const isLongBlog = formatKey === 'article' || formatKey === 'long';
     const formatGuide = formatKey === 'native'
       ? `${FORMAT_GUIDES.native.label}：${spec.nativeFormat}`
       : `${FORMAT_GUIDES[formatKey].label}：${FORMAT_GUIDES[formatKey].desc}`;
     const intensityGuide = INTENSITY_GUIDES[intensityKey];
     const steps = spec.steps.map((s, i) => `${i + 1}. ${s}`).join('\n');
     const anchors = (spec.anchors || []).map(a => `- ${a}`).join('\n');
+    const lengthOverrideNote = isLongBlog
+      ? `【重要篇幅铁律】本次写作目标是完整的中文博客文章（${formatKey === 'long' ? '1800~2600 字，绝不少于 1700 字' : '1200~1800 字，绝不少于 1100 字'}），严禁按短视频口播缩写成三五百字或几句话！请把框架每一环的真实画面、账本细节、人物心理与层层推进写足写透，同时 100% 保留本框架的原味刀法、语感张力与完整收尾（绝不中途断尾）。`
+      : '';
+    const specialRule = intensityKey === 'pure' ? spec.rawFlavorNote : spec.detoxKeepBone;
+    const safeSpecialRule = isLongBlog
+      ? specialRule.replace(/千万不要把它写长！超过\s*300\s*字就会稀释压迫感；?/g, '博客版请把前面的顶配细节与破防拆解写足，再保留陡峭碎甲与反问收刀的压迫感；')
+      : specialRule;
 
     const system = `${spec.systemPersona}
 你的唯一任务是严格按照「${spec.no}：${spec.name}」原味骨架进行创作。
 严禁切回温吞的“普通个人博客/公众号科普腔”，严禁为了显得客观温和而破坏该框架的反转、压迫感、反差或收尾杀招。
-绝对禁止在正文中使用“路线、斗争、阶级、派系、站队、阵营、清洗、纲领、体制、意识形态、平庸之恶”等政治化词汇；商业经营、行业做法或个人选择请使用“路子、做法、打法、门道、思路、策略、选择”等自然中文词。直接输出成品正文，不加任何解释或代码围栏。`;
+绝对禁止在正文中使用“路线、斗争、阶级、派系、站队、阵营、清洗、纲领、体制、意识形态、平庸之恶”等政治化词汇；商业经营、行业做法或个人选择请使用“路子、做法、打法、门道、思路、策略、选择”等自然中文词。
+必须把整篇文章从开头到结尾完整写完，严格达到要求字数，不得半途而废或草草收尾。直接输出成品正文，不加任何解释或代码围栏。`;
 
     const topicCtxBlock = formatTopicContext(ctx.topicCtx);
-    const prompt = `请严格按照「${spec.no}：${spec.name}」原味骨架，围绕下面主题写一篇高浓度、有原味的成品。
+    const prompt = `请严格按照「${spec.no}：${spec.name}」原味骨架，围绕下面主题写一篇高浓度、有原味、首尾完整的成品。
 
 【一、框架灵魂与底层开关（写的时候必须精准按响）】
 - 框架定位：${spec.short}
@@ -579,17 +611,18 @@ ${spec.formula}
 【四、原书标本语感锚点（只学它的刀法、腔调、断句密度与转折力度，严禁抄袭标本原事件）】
 ${anchors}
 
-【五、体裁形制、锋芒尺度与反 AI 腔铁律】
+【五、体裁形制、篇幅要求、锋芒尺度与反 AI 腔铁律】
 - 体裁与篇幅：${formatGuide}
+${lengthOverrideNote ? '- ' + lengthOverrideNote : ''}
 - 锋芒尺度（${intensityGuide.label}）：${intensityGuide.rule}
-- 本框架专项守则：${intensityKey === 'pure' ? spec.rawFlavorNote : spec.detoxKeepBone}
+- 本框架专项守则：${safeSpecialRule}
 - 反 AI 腔硬禁令：
 - ${ANTI_AI_SLOP}
 
 【六、本次要写的主题 / 素材】
 ${ctx.topic}${topicCtxBlock}${ctx.extra ? '\n\n【补充要求（受众、具体事实/硬账素材、避开的点）】\n' + ctx.extra : ''}${ctx.draft ? '\n\n【已有草稿，请彻底按本框架的原味骨架重写升级】\n' + ctx.draft.slice(0, 3500) : ''}`;
 
-    const maxOutputTokens = formatKey === 'article' ? 8192 : (spec.id === 'f7' && formatKey === 'native' ? 3072 : 6144);
+    const maxOutputTokens = isLongBlog ? 16384 : 8192;
     const temperature = spec.id === 'f8' ? 0.78 : 0.92;
     return { prompt, system, maxOutputTokens, temperature, variant: variantObj };
   }
@@ -598,7 +631,7 @@ ${ctx.topic}${topicCtxBlock}${ctx.extra ? '\n\n【补充要求（受众、具体
     return {
       prompt: buildLegacyPrompt(spec, ctx),
       system: null, // 沿用原 AI 留存版默认 AI_SYSTEM
-      maxOutputTokens: 6144,
+      maxOutputTokens: 16384,
       temperature: null,
       variant: null
     };
@@ -700,7 +733,7 @@ ${formatLines.join('\n')}
 【文章正文】
 ${String(body || '').slice(0, 6000)}`;
 
-    return { prompt, system, maxOutputTokens: 2048, temperature: isRaw ? 0.82 : 0.72 };
+    return { prompt, system, maxOutputTokens: 4096, temperature: isRaw ? 0.82 : 0.72 };
   }
 
   function parseMetaResult(text) {

@@ -242,6 +242,10 @@ main.links-mode aside,main.links-mode .editor{display:none}
 .hot-srcs a{color:var(--pri);text-decoration:none;margin-right:10px;display:inline-block}
 .hot-srcs a:hover{text-decoration:underline}
 .hot-out-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-radius:10px;background:linear-gradient(90deg,#fff7ed,#f0f5ff);border:1px solid #fed7aa}
+
+/* 截断告警与独立短视频口播框 */
+.fr-trunc-warn{display:none;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 11px;border-radius:8px;background:#fff3e0;border:1px solid #f59e0b;color:#9a3412;font-size:12.5px}
+.fr-video-box{display:none;gap:8px;padding:10px 12px;border-radius:10px;border:1px solid #c7d7fe;background:#f5f8ff}
 </style>
 </head>
 <body>
@@ -598,8 +602,8 @@ main.links-mode aside,main.links-mode .editor{display:none}
     <div id="frameList" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"></div>
     <div id="frameDetail" style="border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fafbfe"></div>
     <div id="frameRawOpts" class="row" style="flex-wrap:wrap;gap:10px">
-      <div style="flex:1;min-width:220px"><label>输出形制 / 篇幅（原味实战版专属）</label><select id="frameFormat"></select></div>
-      <div style="flex:1;min-width:220px"><label>锋芒尺度（原味实战版专属）</label><select id="frameIntensity"></select></div>
+      <div style="flex:1;min-width:240px"><label>输出形制 / 篇幅（博客完整版 / 短视频口播自由切换）</label><select id="frameFormat"></select></div>
+      <div id="frameIntensityWrap" style="flex:1;min-width:220px"><label>锋芒尺度（原味实战版专属）</label><select id="frameIntensity"></select></div>
     </div>
     <div>
       <div class="row" style="margin-bottom:4px">
@@ -633,6 +637,11 @@ main.links-mode aside,main.links-mode .editor{display:none}
         <span class="hint" id="frWordCount"></span>
       </div>
       <textarea id="frBody" class="ai-result" style="min-height:240px"></textarea>
+      <div id="frTruncWarn" class="fr-trunc-warn"><span>⚠️ 检测到文章可能被截断或尚未收尾</span><button type="button" class="pri" onclick="$('#btnFrContinue').click()" style="padding:3px 10px;font-size:12px">⚡ 立刻接着写完</button></div>
+    </div>
+    <div id="frVideoBox" class="fr-video-box">
+      <div class="row" style="gap:8px;flex-wrap:wrap"><b style="font-size:13px;color:var(--pri2)">🎬 配套短视频口播脚本（不影响上方博客正文）</b><span class="hint" id="frVideoCount"></span><div class="sp"></div><button type="button" id="btnFrCopyVideo" style="padding:2px 9px;font-size:12px">📋 复制口播稿</button></div>
+      <textarea id="frVideoBody" class="ai-result" style="min-height:150px"></textarea>
     </div>
     <div class="fr-meta-box">
       <div class="row" style="flex-wrap:wrap;gap:6px">
@@ -671,6 +680,8 @@ main.links-mode aside,main.links-mode .editor{display:none}
       <button id="btnFrAppendBody" title="只把正文追加到编辑器末尾，不动标题/标签">➕ 仅追加正文</button>
       <button id="btnFrCopy">📋 复制正文</button>
       <div class="sp"></div>
+      <button id="btnFrContinue" title="紧接当前末尾无缝把剩下内容与结尾写完">⚡ 接着写完</button>
+      <button id="btnFrToVideo" title="保留博客正文不动，顺手再出一版可直接拍/配音的短视频口播脚本">🎬 转短视频口播</button>
       <button id="btnFrAgain">↺ 同条件再写一版</button>
     </div>
     <div class="hint" id="frStatusMeta"></div>
@@ -774,9 +785,9 @@ main.links-mode aside,main.links-mode .editor{display:none}
 <input type="file" id="filePick" accept="image/*" multiple hidden>
 <input type="file" id="mdPick" accept=".md,.markdown,.txt" hidden>
 
-<script src="core.js?v=20261224j"></script>
-<script src="gh-api.js?v=20261224j"></script>
-<script src="frameworks.js?v=20261224j"></script>
+<script src="core.js?v=20261224k"></script>
+<script src="gh-api.js?v=20261224k"></script>
+<script src="frameworks.js?v=20261224k"></script>
 <script>
 const $ = s => document.querySelector(s);
 const state = { info: null, current: null /* {slug, extra} 或 null=新文章 */, tags: [], cats: [], dirty: false, coverMode: false, view: localStorage.getItem('bp_view') || 'split' };
@@ -1580,7 +1591,7 @@ const frameState = {
   packId: localStorage.getItem('bp_frame_pack') || 'raw',
   fid: localStorage.getItem('bp_frame_id') || 'f1',
   variant: 'auto',
-  format: localStorage.getItem('bp_frame_fmt') || 'native',
+  format: localStorage.getItem('bp_frame_fmt_v2') || 'article',
   intensity: localStorage.getItem('bp_frame_int') || 'keepbone',
   topicCtx: null,
   rec: null,
@@ -1661,7 +1672,8 @@ function renderFrameDetail() {
   const pack = curFramePack(), f = curFrameSpec();
   if (!f) return;
   const isRaw = pack?.id === 'raw';
-  $('#frameRawOpts').style.display = isRaw ? 'flex' : 'none';
+  $('#frameRawOpts').style.display = 'flex';
+  if ($('#frameIntensityWrap')) $('#frameIntensityWrap').style.display = isRaw ? '' : 'none';
   if (!isRaw) {
     $('#frameDetail').innerHTML = `
       <div style="font-weight:600;font-size:13.5px;margin-bottom:6px">${esc(f.no)} · ${esc(f.name)} <span class="hint" style="font-weight:400">｜标本：${esc(f.sample)}（原 AI 留存版）</span></div>
@@ -1696,7 +1708,7 @@ function renderFrameSelectors() {
   const ints = window.BP_FRAMEWORK_INTENSITIES || {};
   $('#frameFormat').innerHTML = Object.entries(fmts).map(([k, v]) => `<option value="${esc(k)}">${esc(v.label)}</option>`).join('');
   $('#frameIntensity').innerHTML = Object.entries(ints).map(([k, v]) => `<option value="${esc(k)}">${esc(v.label)}</option>`).join('');
-  $('#frameFormat').value = fmts[frameState.format] ? frameState.format : 'native';
+  $('#frameFormat').value = fmts[frameState.format] ? frameState.format : 'article';
   $('#frameIntensity').value = ints[frameState.intensity] ? frameState.intensity : 'keepbone';
 }
 function renderFrameAll() {
@@ -1707,7 +1719,7 @@ function renderFrameAll() {
   const p = curFramePack();
   $('#frameMeta').textContent = `当前：${p?.shortName || ''}${frameState.topicCtx ? ' · 已绑定 AI 选题上下文' : ''} · 选好框架、填好主题即可生成`;
 }
-$('#frameFormat').onchange = () => { frameState.format = $('#frameFormat').value; localStorage.setItem('bp_frame_fmt', frameState.format); };
+$('#frameFormat').onchange = () => { frameState.format = $('#frameFormat').value; localStorage.setItem('bp_frame_fmt_v2', frameState.format); };
 $('#frameIntensity').onchange = () => { frameState.intensity = $('#frameIntensity').value; localStorage.setItem('bp_frame_int', frameState.intensity); };
 $('#btnFrameToTopic').onclick = () => {
   const seed = $('#frameTopic').value.trim();
@@ -1791,7 +1803,7 @@ function updateFrWordCount() {
   const len = $('#frBody').value.replace(/\s+/g, '').length;
   $('#frWordCount').textContent = `约 ${len} 字`;
 }
-$('#frBody').addEventListener('input', updateFrWordCount);
+$('#frBody').addEventListener('input', () => { updateFrWordCount(); updateFrTruncUI(false); });
 function resetFrMetaFields() {
   $('#frMetaOut').style.display = 'none';
   $('#frTitlePicksWrap').style.display = 'none';
@@ -1827,7 +1839,9 @@ async function runFrameWrite(btn) {
       frameLastRun = { packId: pack.id, packName: pack.shortName, spec: f, variant: req.variant, model: r.model, topicTitle: frameState.topicCtx?.title || '' };
       $('#frTitle').textContent = `📐 [${pack.shortName}] ${f.no} · ${f.name}`;
       $('#frBody').value = r.text;
+      if ($('#frVideoBox')) { $('#frVideoBox').style.display = 'none'; $('#frVideoBody').value = ''; }
       updateFrWordCount();
+      updateFrTruncUI(r.truncated);
       loadFrameMetaPrefs();
       resetFrMetaFields();
       $('#btnFrUseTopicTitle').style.display = frameLastRun.topicTitle ? '' : 'none';
@@ -1848,6 +1862,82 @@ $('#btnFrUseTopicTitle').onclick = () => {
 };
 $('#btnFrameWrite').onclick = () => runFrameWrite($('#btnFrameWrite'));
 $('#btnFrAgain').onclick = () => runFrameWrite($('#btnFrAgain'));
+function looksIncomplete(txt) {
+  const s = String(txt || '').trim();
+  if (!s) return false;
+  return !/[。！？!?…》”"』」)）\]]$/.test(s);
+}
+function updateFrTruncUI(truncated) {
+  const txt = $('#frBody').value.trim();
+  const bad = !!truncated || looksIncomplete(txt);
+  const warn = $('#frTruncWarn');
+  if (warn) warn.style.display = bad ? 'flex' : 'none';
+}
+$('#btnFrContinue').onclick = async () => {
+  const cur = $('#frBody').value.trim();
+  if (!cur) return toast('正文为空，无法续写', 'err');
+  if (!(await ensureAiReady())) return;
+  const f = frameLastRun?.spec || curFrameSpec();
+  const isRaw = (frameLastRun?.packId || frameState.packId) === 'raw';
+  const prompt = `下面是尚未写完的文章末尾片段，请你**无缝紧接最后一个字继续写完剩下的内容与完整收尾**。
+
+【硬性要求】
+- 不要重复已写过的内容，不要加“接上文”之类的说明，直接从断点往下续写；
+- 保持前文完全一致的口吻、锋芒与框架结构（${f ? f.no + ' · ' + f.name : '原框架'}），把论据补足并给一个干脆有力、完整的结尾；
+- 绝对禁止出现“路线、斗争、阶级、派系、站队、阵营、清洗、纲领、体制、意识形态、平庸之恶”等绝对政治化词汇。
+
+【已写末尾内容】
+${cur.slice(-1800)}`;
+  const sys = isRaw && f?.systemPersona ? f.systemPersona : undefined;
+  await withBusy($('#btnFrContinue'), async () => {
+    try {
+      const r = await api('/api/ai', { action: 'framework', prompt, system: sys, maxOutputTokens: 16384, temperature: 0.85, model: state.aiModel });
+      await refreshAiUsage();
+      const tail = r.text.trim();
+      const joiner = /[\n]$/.test(cur) || /^[，。！？、；：]/.test(tail) ? '' : '\n\n';
+      $('#frBody').value = cur + joiner + tail;
+      updateFrWordCount();
+      updateFrTruncUI(r.truncated);
+      toast(r.truncated ? '已续写一段，若仍未收尾可再点一次「接着写完」' : '已补齐文章结尾', 'ok');
+    } catch (e) { await refreshAiUsage(); showLog('❌ 续写失败', esc(e.message), [e.message]); }
+  });
+};
+$('#btnFrToVideo').onclick = async () => {
+  const body = $('#frBody').value.trim();
+  if (!body) return toast('正文为空，无法改写短视频口播', 'err');
+  if (!(await ensureAiReady())) return;
+  const f = frameLastRun?.spec || curFrameSpec();
+  const prompt = `请把下面这篇博客文章改编成一条可直接拍摄/配音的**短视频口播脚本（约 350~650 字，60~90 秒）**。
+
+【要求】
+1. 保留原文最狠的钩子、核心反差、关键硬事实与收尾金句，前 3 秒零废话直接砸痛点；
+2. 短句口语化，一口气念起来顺嘴不拗口，用【画面/停顿】简短标注关键切镜与语气转折（3~6 处即可，不要太琐碎）；
+3. 绝对禁止出现“路线、斗争、阶级、派系、站队、阵营、清洗、纲领、体制、意识形态、平庸之恶”等绝对政治化词汇；
+4. 直接输出口播脚本正文，不要解释、不要代码块。
+
+【参考框架】${f ? f.no + ' · ' + f.name : '原味口播'}
+
+【博客正文】
+${body.slice(0, 6000)}`;
+  await withBusy($('#btnFrToVideo'), async () => {
+    try {
+      const r = await api('/api/ai', { action: 'framework', prompt, maxOutputTokens: 8192, temperature: 0.88, model: state.aiModel });
+      await refreshAiUsage();
+      $('#frVideoBox').style.display = 'grid';
+      $('#frVideoBody').value = r.text;
+      const vlen = r.text.replace(/\s+/g, '').length;
+      $('#frVideoCount').textContent = `约 ${vlen} 字（约 ${Math.max(25, Math.round(vlen / 4.2))} 秒口播）`;
+      toast('已生成配套短视频口播脚本（博客正文未改动）', 'ok');
+    } catch (e) { await refreshAiUsage(); showLog('❌ 转短视频脚本失败', esc(e.message), [e.message]); }
+  });
+};
+$('#btnFrCopyVideo').onclick = async () => {
+  const txt = $('#frVideoBody').value.trim();
+  if (!txt) return toast('口播脚本为空', 'err');
+  try { await navigator.clipboard.writeText(txt); toast('已复制短视频口播脚本', 'ok'); }
+  catch (_) { $('#frVideoBody').select(); document.execCommand('copy'); toast('已复制短视频口播脚本', 'ok'); }
+};
+
 $('#btnFrBack').onclick = () => { openFrameModal(); };
 $('#btnFrCopy').onclick = async () => {
   const txt = $('#frBody').value.trim();

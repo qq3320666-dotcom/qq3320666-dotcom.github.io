@@ -584,7 +584,7 @@ const DRAFT_TONE_STYLES = {
   },
 };
 
-async function callGemini(prompt, { model, apiKey, maxOutputTokens = 3072, system = AI_SYSTEM, temperature = 0.85, useSearch = false } = {}) {
+async function callGemini(prompt, { model, apiKey, maxOutputTokens = 8192, system = AI_SYSTEM, temperature = 0.85, useSearch = false } = {}) {
   const key = apiKey || BP_CFG.aiKey;
   const m = model || BP_CFG.aiModel;
   if (!key) throw new Error('请先在「设置 → Gemini AI」里填写免费 API Key');
@@ -622,12 +622,17 @@ async function callGemini(prompt, { model, apiKey, maxOutputTokens = 3072, syste
         last = e; continue;
       }
       const cand = j.candidates?.[0] || {};
-      const text = (cand.content?.parts || []).map(p => p.text || '').join('').trim();
-      if (!text) throw new Error(cand.finishReason === 'MAX_TOKENS' ? '输出被 token 上限截断，请缩短输入或换模型重试' : '模型返回了空内容，请重试');
+      const parts = cand.content?.parts || [];
+      const nonThought = parts.filter(p => !p.thought).map(p => p.text || '').join('').trim();
+      const text = nonThought || parts.map(p => p.text || '').join('').trim();
+      const finishReason = String(cand.finishReason || '');
+      if (!text) throw new Error(finishReason === 'MAX_TOKENS' ? '输出被 token 上限截断，请缩短输入或换模型重试' : '模型返回了空内容，请重试');
       recordAiCall(m);
       recordAiTokens(m, j.usageMetadata);
       return {
         text, model: m, usage: j.usageMetadata || null,
+        finishReason,
+        truncated: finishReason === 'MAX_TOKENS',
         sources: extractGroundingSources(cand),
         searchQueries: cand.groundingMetadata?.webSearchQueries || [],
       };

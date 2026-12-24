@@ -310,15 +310,15 @@
       if (['title', 'desc', 'tags', 'outline'].includes(action) && !ctx.title && !ctx.body) throw new Error('请先填写标题或正文内容');
       const customSys = typeof body.system === 'string' && body.system.trim() ? body.system.trim() : undefined;
       const customMax = Number(body.maxOutputTokens);
-      const maxTok = Number.isFinite(customMax) && customMax >= 512 && customMax <= 8192 ? Math.round(customMax) : undefined;
+      const maxTok = Number.isFinite(customMax) && customMax >= 512 && customMax <= 32768 ? Math.round(customMax) : 8192;
       const customTemp = typeof body.temperature === 'number' && Number.isFinite(body.temperature) ? body.temperature : undefined;
       const r = await callAI(C.AI_PROMPTS[action](ctx), body.model, maxTok, customSys, undefined, customTemp);
-      return { ok: true, action, model: r.model, text: stripFence(r.text), usage: r.usage };
+      return { ok: true, action, model: r.model, text: stripFence(r.text), usage: r.usage, truncated: !!r.truncated, finishReason: r.finishReason || '' };
     },
     'POST /api/ai/slug': async (_req, _u, body) => {
       const title = String(body.title || '').trim();
       if (!title) throw new Error('请先填写文章标题再生成网址');
-      const r = await callAI(C.AI_PROMPTS.slug({ title, desc: String(body.desc || '').trim(), body: String(body.body || '').trim() }), body.model, 128);
+      const r = await callAI(C.AI_PROMPTS.slug({ title, desc: String(body.desc || '').trim(), body: String(body.body || '').trim() }), body.model, 1024);
       const slug = C.cleanEnglishSlug(r.text.split(/[\s\n]/)[0] || r.text);
       if (!slug || slug.split('-').length < 2) throw new Error('未能生成合适的英文网址，请手动填写或重试');
       return { ok: true, slug: C.uniqueSlug(slug, body.excludeSlug || '', await loadPosts()), model: r.model, usage: r.usage };
@@ -338,7 +338,7 @@
       if (!inspiration) throw new Error('请先写下你想到的事件或灵感');
       const directions = C.normDirections(body.directions);
       const customGroups = (Array.isArray(body.customGroups) ? body.customGroups : []).map(x => String(x || '').trim()).filter(Boolean).slice(0, 6);
-      const r = await callAI(C.AI_PROMPTS.topicGroups({ inspiration, directions, customGroups }), body.model, 1536);
+      const r = await callAI(C.AI_PROMPTS.topicGroups({ inspiration, directions, customGroups }), body.model, 6144);
       const text = stripFence(r.text);
       const groups = C.parseGroups(text);
       if (!groups.length) throw new Error('未能解析出人群清单，请点一次重试');
@@ -359,7 +359,7 @@
       const guideText = String(body.guideText || '').trim().slice(0, 200);
       const stepCount = Math.max(2, Math.min(5, Number(body.stepCount) || (chainStyle === 'free' ? 4 : (fromNode ? 3 : 4))));
       const promptFn = chainStyle === 'free' ? C.AI_PROMPTS.topicChainStepFree : C.AI_PROMPTS.topicChainStep;
-      const r = await callAI(promptFn({ inspiration, directions, chainLogics, fromNode, prevChain, guideText, stepCount }), body.model, 2048);
+      const r = await callAI(promptFn({ inspiration, directions, chainLogics, fromNode, prevChain, guideText, stepCount }), body.model, 6144);
       const text = stripFence(r.text);
       const chain = C.parseChain(text);
       if (chain.length < 2) throw new Error('未能解析出联想链，请点一次重试');
@@ -379,7 +379,7 @@
       const tone = body.tone === 'warm' ? 'warm' : 'default';
       const chainStyle = body.chainStyle === 'free' ? 'free' : 'cross';
       const chainLogics = C.normChainLogics(body.chainLogics);
-      const r = await callAI(C.AI_PROMPTS.topicTitles({ inspiration, directions, chainStyle, chainLogics, selectedGroups, selectedNodes, method, tone, count: method === 'chain' ? '3~5' : '5' }), body.model, 2048);
+      const r = await callAI(C.AI_PROMPTS.topicTitles({ inspiration, directions, chainStyle, chainLogics, selectedGroups, selectedNodes, method, tone, count: method === 'chain' ? '3~5' : '5' }), body.model, 6144);
       const text = stripFence(r.text);
       const options = C.parseTopicOptions(text);
       if (!options.length) throw new Error('未能解析出候选标题，请点一次重试');
@@ -389,7 +389,7 @@
       const category = String(body.category || '综合').trim().slice(0, 30);
       const keyword = String(body.keyword || '').trim().slice(0, 80);
       const today = C.shanghaiToday();
-      const r = await callAI(C.AI_PROMPTS.hotSearch({ category, keyword, today }), body.model, 3072, undefined, undefined, 0.35, true);
+      const r = await callAI(C.AI_PROMPTS.hotSearch({ category, keyword, today }), body.model, 8192, undefined, undefined, 0.35, true);
       const text = stripFence(r.text);
       const events = C.parseHotEvents(text, today);
       if (!events.length) throw new Error('未能解析出热点列表，请点一次重试或改用手动粘贴');
@@ -400,7 +400,7 @@
       if (!eventText) throw new Error('请先选中一条热点，或在框里粘贴事件素材');
       const useSearch = !!body.useSearch;
       const today = C.shanghaiToday();
-      const r = await callAI(C.AI_PROMPTS.hotTimeline({ eventText, today, useSearch }), body.model, 3072, undefined, undefined, 0.3, useSearch);
+      const r = await callAI(C.AI_PROMPTS.hotTimeline({ eventText, today, useSearch }), body.model, 8192, undefined, undefined, 0.3, useSearch);
       const text = stripFence(r.text);
       const timeline = C.parseHotTimeline(text, today);
       if (!timeline.length) throw new Error('未能解析出时间线节点，请点一次重试');
@@ -425,7 +425,7 @@
         ? `\n\n---\n\n【暖心语感范本：本博客第一篇《灯亮了，故事就从这里开始》】\n${warmRef}\n（重点体会它的标题气质、短句节奏、温和的小标题与祝愿式收尾；严禁照搬其中「灯」「星光」「长夜」「茶」等具体意象与句子，必须换成贴合本次灵感的新意象）`
         : '';
       const prompt = `你要为个人博客「星星点灯」写一篇「${category}」分类的新文章。\n\n我的灵感是：\n${inspiration}${topicContext}\n\n下面是已发布的文章原文（由你指定或按该分类自动挑选），${style.sampleNote}\n\n${sampleText}${warmBlock}\n\n写作要求：\n- 第一人称「我」，像和老朋友聊天，克制、真诚、有画面感；不堆术语、不写空洞口号和 AI 腔\n- 从一件具体小事或真实感受起笔，短段落（一段一两句），用「我以前以为……后来才明白……」这样的方式层层推进${style.extra}\n- 用 2~4 个 ## 小标题分层，关键句可适当加粗，通常以「## 写在最后」收束并回扣主题\n- 篇幅 ${words}，有具体细节，不要写成清单或分点罗列\n- 严格按下面格式输出，不要任何解释或代码块：\n标题：${style.titleHint}\n网址：<2~4 个英文小写单词，用 - 连接，贴合标题做网址，如 first-light>\n摘要：<一句话概括，30~60 字>\n---\n<正文 Markdown，从第一段开始，不要重复标题，不要写 frontmatter>`;
-      const r = await callAI(prompt, body.model, 4096, style.system);
+      const r = await callAI(prompt, body.model, 16384, style.system);
       const text = stripFence(r.text);
       const m = text.match(/^标题[：:]\s*(.+)\n网址[：:]\s*(.+)\n摘要[：:]\s*([\s\S]*?)\n-{3,}\n([\s\S]+)$/);
       let title, description, article, slug = '';
