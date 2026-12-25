@@ -441,6 +441,25 @@
       if (!topics.length) throw new Error('未能解析出选题列表，请点一次重试');
       return { ok: true, mode, useSearch, today, humanThemes, text, topics, sources: r.sources || [], model: r.model, usage: r.usage };
     },
+    'POST /api/ai/enhance': async (_req, _u, body) => {
+      const content = String(body.body || '').trim();
+      if (!content) throw new Error('正文为空，无法增强可读性');
+      const title = String(body.title || '').trim();
+      const realMaterial = String(body.realMaterial || '').trim().slice(0, 1200);
+      const r = await callAI(C.AI_PROMPTS.enhanceReadability({ title, body: content, realMaterial }), body.model, 16384, undefined, undefined, 0.78);
+      return { ok: true, text: stripFence(r.text), model: r.model, usage: r.usage, truncated: !!r.truncated };
+    },
+    'POST /api/ai/plan-images': async (_req, _u, body) => {
+      const content = String(body.body || '').trim();
+      if (!content) throw new Error('请先写好或生成正文，再策划配图');
+      const title = String(body.title || '').trim();
+      const count = Math.max(1, Math.min(4, Number(body.count) || 3));
+      const r = await callAI(C.AI_PROMPTS.planImages({ title, body: content, count }), body.model, 6144, undefined, undefined, 0.65);
+      const text = stripFence(r.text);
+      const items = C.parseImagePlan(text);
+      if (!items.length) throw new Error('未能解析出配图方案，请点一次重试');
+      return { ok: true, items, text, model: r.model, usage: r.usage };
+    },
     'POST /api/ai/draft': async (_req, _u, body) => {
       const category = String(body.category || '随笔').trim();
       const inspiration = String(body.inspiration || '').trim();
@@ -459,7 +478,9 @@
       const warmBlock = warmRef
         ? `\n\n---\n\n【暖心语感范本：本博客第一篇《灯亮了，故事就从这里开始》】\n${warmRef}\n（重点体会它的标题气质、短句节奏、温和的小标题与祝愿式收尾；严禁照搬其中「灯」「星光」「长夜」「茶」等具体意象与句子，必须换成贴合本次灵感的新意象）`
         : '';
-      const prompt = `你要为个人博客「星星点灯」写一篇「${category}」分类的新文章。\n\n我的灵感是：\n${inspiration}${topicContext}\n\n下面是已发布的文章原文（由你指定或按该分类自动挑选），${style.sampleNote}\n\n${sampleText}${warmBlock}\n\n写作要求：\n- 第一人称「我」，像和老朋友聊天，克制、真诚、有画面感；不堆术语、不写空洞口号和 AI 腔\n- 从一件具体小事或真实感受起笔，短段落（一段一两句），用「我以前以为……后来才明白……」这样的方式层层推进${style.extra}\n- 用 2~4 个 ## 小标题分层，关键句可适当加粗，通常以「## 写在最后」收束并回扣主题\n- 篇幅 ${words}，有具体细节，不要写成清单或分点罗列\n- 严格按下面格式输出，不要任何解释或代码块：\n标题：${style.titleHint}\n网址：<2~4 个英文小写单词，用 - 连接，贴合标题做网址，如 first-light>\n摘要：<一句话概括，30~60 字>\n---\n<正文 Markdown，从第一段开始，不要重复标题，不要写 frontmatter>`;
+      const realMaterial = String(body.realMaterial || '').trim().slice(0, 1200);
+      const realBlock = realMaterial ? `\n\n【🌶 作者亲历真料 / 真实细节（最高优先级！必须当作核心血肉自然融进开头或关键段落，绝不要编造假茶馆朋友）】\n${realMaterial}` : '';
+      const prompt = `你要为个人博客「星星点灯」写一篇「${category}」分类的新文章。\n\n我的灵感是：\n${inspiration}${realBlock}${topicContext}\n\n下面是已发布的文章原文（由你指定或按该分类自动挑选），${style.sampleNote}\n\n${sampleText}${warmBlock}\n\n写作与可读性要求：\n- 开头前 3 句直接进入具体画面、反差或真实感受，绝不先绕弯铺垫大道理，也严禁编造“我和同行在老茶馆喝酽茶”这类一眼假的 AI 虚构寒暄\n- 手机端短段呼吸排版：每段严格 1～3 句话（约 25～85 字），关键句单独成行，绝对不要写 140 字以上的大砖头段落\n- 第一人称「我」，说人话、算细账，像和老朋友聊天，克制、真诚、有画面感；不堆纸面大词、不写空洞口号和 AI 腔${style.extra}\n- 用 2~4 个 ## 小标题分层，每 250~350 字设一处 **核心金句加粗** 或 > 短引用锚点，结尾留一句让人有共鸣、想接话的余味\n- 篇幅 ${words}，有具体细节，不要车轱辘重复同一个道理\n- 严格按下面格式输出，不要任何解释或代码块：\n标题：${style.titleHint}\n网址：<2~4 个英文小写单词，用 - 连接，贴合标题做网址，如 first-light>\n摘要：<一句话概括，30~60 字>\n---\n<正文 Markdown，从第一段开始，不要重复标题，不要写 frontmatter>`;
       const r = await callAI(prompt, body.model, 16384, style.system);
       const text = stripFence(r.text);
       const m = text.match(/^标题[：:]\s*(.+)\n网址[：:]\s*(.+)\n摘要[：:]\s*([\s\S]*?)\n-{3,}\n([\s\S]+)$/);

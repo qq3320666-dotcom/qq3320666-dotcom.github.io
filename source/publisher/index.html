@@ -263,6 +263,22 @@ main.links-mode aside,main.links-mode .editor{display:none}
 .st-card .st-m{font-size:12px;color:#4a5168;line-height:1.5}
 .st-card .st-a{font-size:11.5px;color:var(--pri2);line-height:1.5}
 .st-card .st-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;color:var(--muted)}
+
+/* 🌶 喂真料与 🎨 Flow 免费配图弹窗 */
+.real-mat-box{border:1px dashed #f59e0b;border-radius:9px;padding:8px 10px;background:#fffbf5;display:grid;gap:5px}
+.real-mat-box label{color:#b45309;font-weight:600;margin:0}
+#imgPlanModal{z-index:65}
+.fp-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:#fafbfe;font-size:12.5px}
+.fp-bar.ok{background:#edfbf3;border-color:#86efac;color:#166534}
+.fp-bar.warn{background:#fff8eb;border-color:#fcd34d;color:#92400e}
+.fp-cards{display:grid;gap:12px}
+.fp-card{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff;display:grid;gap:8px}
+.fp-card-hd{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fp-card-grid{display:grid;grid-template-columns:1fr 240px;gap:12px;align-items:start}
+@media(max-width:760px){.fp-card-grid{grid-template-columns:1fr}}
+.fp-preview{border:1px dashed var(--line);border-radius:8px;min-height:135px;background:#fafbfe;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+.fp-preview img{width:100%;height:auto;display:block;border-radius:7px;cursor:zoom-in}
+.fp-preview .ph{font-size:12px;color:var(--muted);padding:12px;text-align:center;line-height:1.6}
 </style>
 </head>
 <body>
@@ -332,6 +348,8 @@ main.links-mode aside,main.links-mode .editor{display:none}
         <button data-ai="outline" title="根据标题生成 Markdown 大纲并插入正文">起大纲</button>
         <button data-ai="polish" title="润色选中的文字">润色选中</button>
         <button data-ai="continue" title="续写选中的文字">续写</button>
+        <button id="btnEnhanceMain" title="专治文章干巴巴：拆短段呼吸排版 + 纸面词翻人话 + 把最炸画面提上开头 + 加金句与互动钩子">✨ 增强可读性</button>
+        <button id="btnFlowImgMain" title="AI 策划封面+正文场景插图，连接本机 Flow 0 积分免费直出并自动插入正文">🎨 Flow 免费配图…</button>
         <button data-ai="custom" title="自定义 AI 指令">自定义…</button>
         <div class="sp"></div>
         <button id="btnRead" title="免费语音朗读，可试听文章效果">🔊 朗读…</button>
@@ -493,6 +511,10 @@ main.links-mode aside,main.links-mode .editor{display:none}
       </div>
     </div>
     <div><label>我的灵感</label><textarea id="draftInsp" class="ai-result" style="min-height:72px" placeholder="比如：AI 让信息差消失后，人和人反而回到了最简单的相处"></textarea></div>
+    <div class="real-mat-box">
+      <label>🌶 喂点真料（可选 · 最去 AI 味：随手塞 1~2 句你亲眼见过的细节、报价或吐槽，文章立刻有活人味）</label>
+      <textarea id="draftRealMaterial" rows="2" placeholder="比如：上周我去批发市场看了一圈，同样的货涨了 15 块，隔壁档口还在咬牙贴钱卖 9 块 9"></textarea>
+    </div>
     <div class="row" style="flex-wrap:wrap">
       <button class="pri" id="btnDraftGen">✍ 按这个灵感写文章</button>
       <span class="hint" id="draftMeta">只学习该分类文章的口吻与结构，不会照搬原文内容</span>
@@ -680,6 +702,10 @@ main.links-mode aside,main.links-mode .editor{display:none}
       </div>
       <textarea id="frameTopic" rows="2" placeholder="如：为什么越努力学方法论的人越做不出结果；或贴一段新闻/产品卖点/日常槽点"></textarea>
     </div>
+    <div class="real-mat-box">
+      <label>🌶 喂点真料（可选 · 最去 AI 味：随手丢 1~2 句真实见闻、具体价格/数字或亲身吐槽，AI 会优先围绕真料写，彻底告别空洞）</label>
+      <textarea id="frameRealMaterial" rows="2" placeholder="比如：我昨天刷到一条真实报价 / 身边朋友踩过的具体坑 / 一句你听过最扎心的原话"></textarea>
+    </div>
     <div class="row" style="flex-wrap:wrap;gap:10px">
       <input id="frameExtra" placeholder="可选：指定受众、硬账/价格细节、语气微调或避开的点" style="flex:1;min-width:260px">
       <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;white-space:nowrap;color:var(--text)"><input type="checkbox" id="frameUseDraft" style="width:auto">参考当前正文草稿重写</label>
@@ -748,6 +774,9 @@ main.links-mode aside,main.links-mode .editor{display:none}
       <button id="btnFrCopy">📋 复制正文</button>
       <div class="sp"></div>
       <button id="btnFrContinue" title="紧接当前末尾无缝把剩下内容与结尾写完">⚡ 接着写完</button>
+      <button id="btnFrEnhance" title="嫌文章干巴巴？一键拆短段 + 翻成大白话 + 提画面 + 加加粗金句与结尾互动钩子">✨ 增强可读性</button>
+      <button id="btnFrEnhanceUndo" style="display:none" title="恢复到刚才增强可读性之前的版本">↺ 撤销精修</button>
+      <button id="btnFrFlowImg" title="为这篇文章 AI 策划 1 封面 + 2 插图，并用本机 Flow 0 积分直出插入">🎨 Flow 免费配图…</button>
       <button id="btnFrToVideo" title="保留博客正文不动，顺手再出一版可直接拍/配音的短视频口播脚本">🎬 转短视频口播</button>
       <button id="btnFrAgain">↺ 同条件再写一版</button>
     </div>
@@ -829,6 +858,31 @@ main.links-mode aside,main.links-mode .editor{display:none}
   </div>
 </div></div>
 
+<div class="modal" id="imgPlanModal"><div class="box" style="max-width:940px">
+  <div class="hd"><span>🎨 Flow 0 积分免费配图（封面 + 正文场景插图）</span><div class="sp"></div><button onclick="closeModal('imgPlanModal')">关闭</button></div>
+  <div class="bd" style="display:grid;gap:12px;max-height:84vh;overflow:auto">
+    <div id="fpBridgeBar" class="fp-bar">
+      <span id="fpBridgeStatus">正在检测本机 Flow 免费生图桥…</span>
+      <div class="sp"></div>
+      <button type="button" id="btnFpCheck" style="padding:3px 10px;font-size:12px">⟳ 重测本机桥</button>
+    </div>
+    <div class="row" style="flex-wrap:wrap;gap:8px">
+      <label style="margin:0;white-space:nowrap">配图方案：</label>
+      <select id="fpCount" style="width:auto">
+        <option value="1">仅 1 张封面图（16:9）</option>
+        <option value="3" selected>3 张：1 封面 + 2 正文插图（推荐）</option>
+        <option value="4">4 张：1 封面 + 3 正文插图</option>
+      </select>
+      <button type="button" class="pri" id="btnFpPlan">✨ AI 智能策划配图方案</button>
+      <button type="button" id="btnFpAddOne">＋ 手动加一张</button>
+      <div class="sp"></div>
+      <button type="button" id="btnFpGenAll" style="display:none">⚡ 全部 Flow 0 积分生成</button>
+    </div>
+    <div class="hint" id="fpMeta">AI 会通读当前文章，为封面和关键情绪转折段定制无文字电影感提示词；本机已锁死 Nano Banana 3 · 0 积分免费出图，一分不扣。</div>
+    <div id="fpList" class="fp-cards"></div>
+  </div>
+</div></div>
+
 <div class="modal" id="readModal"><div class="box" style="max-width:620px">
   <div class="hd"><span>🔊 免费语音朗读</span><div class="sp"></div><button onclick="closeRead()">关闭</button></div>
   <div class="bd" style="display:grid;gap:12px">
@@ -852,9 +906,9 @@ main.links-mode aside,main.links-mode .editor{display:none}
 <input type="file" id="filePick" accept="image/*" multiple hidden>
 <input type="file" id="mdPick" accept=".md,.markdown,.txt" hidden>
 
-<script src="core.js?v=20261225b"></script>
-<script src="gh-api.js?v=20261225b"></script>
-<script src="frameworks.js?v=20261225b"></script>
+<script src="core.js?v=20261225c"></script>
+<script src="gh-api.js?v=20261225c"></script>
+<script src="frameworks.js?v=20261225c"></script>
 <script>
 const $ = s => document.querySelector(s);
 const state = { info: null, current: null /* {slug, extra} 或 null=新文章 */, tags: [], cats: [], dirty: false, coverMode: false, view: localStorage.getItem('bp_view') || 'split' };
@@ -1605,7 +1659,7 @@ async function generateDraft() {
   $('#draftMeta').textContent = manual ? `正在参考你选的 ${slugs.length} 篇文章写稿…` : `正在自动参考「${category}」已发布文章写稿…`;
   await withBusy($('#btnDraftGen'), async () => {
     try {
-      const r = await api('/api/ai/draft', { category, inspiration, length: $('#draftLen').value, slugs, tone: draftTone, model: state.aiModel, ...(draftTopicContext || {}) });
+      const r = await api('/api/ai/draft', { category, inspiration, realMaterial: $('#draftRealMaterial').value.trim(), length: $('#draftLen').value, slugs, tone: draftTone, model: state.aiModel, ...(draftTopicContext || {}) });
       await refreshAiUsage();
       $('#draftTitle').value = r.title || '';
       $('#draftSlug').value = r.slug || '';
@@ -1750,6 +1804,26 @@ function renderFrameDetail() {
       <div style="font-size:12.5px;line-height:1.7;color:var(--text)">${f.steps.map((s, i) => `<div style="margin:3px 0"><b style="color:var(--pri2)">${i + 1}.</b> ${esc(s)}</div>`).join('')}</div>
       <div class="hint" style="margin-top:8px">✨ 正向边界：${esc(f.positive)}</div>`;
     if (typeof updateFrameStyleBadge === 'function') updateFrameStyleBadge();
+$('#btnFpAddOne').onclick = () => {
+  fpState.items.push({
+    id: 'img' + (fpState.items.length + 1),
+    role: fpState.items.length === 0 ? 'cover' : 'inline',
+    ratio: '16:9',
+    anchor: '',
+    scene: fpState.items.length === 0 ? '文章封面主视觉' : '正文情绪插图',
+    prompt: 'Cinematic editorial photography, realistic modern Chinese daily life atmosphere, dramatic natural lighting, 35mm film grain, shallow depth of field, no text, no words, no letters, no watermark',
+    dataUrl: '', uploadedUrl: '', inserted: false, generating: false, err: '',
+  });
+  renderFpList();
+};
+$('#btnFpGenAll').onclick = async () => {
+  if (!fpState.items.length) return;
+  await withBusy($('#btnFpGenAll'), async () => {
+    for (let i = 0; i < fpState.items.length; i++) {
+      if (!fpState.items[i].dataUrl) await generateFlowImageAt(i);
+    }
+  });
+};
     return;
   }
   const vs = f.variants || [];
@@ -1774,6 +1848,26 @@ function renderFrameDetail() {
     renderFrameDetail();
   });
   if (typeof updateFrameStyleBadge === 'function') updateFrameStyleBadge();
+$('#btnFpAddOne').onclick = () => {
+  fpState.items.push({
+    id: 'img' + (fpState.items.length + 1),
+    role: fpState.items.length === 0 ? 'cover' : 'inline',
+    ratio: '16:9',
+    anchor: '',
+    scene: fpState.items.length === 0 ? '文章封面主视觉' : '正文情绪插图',
+    prompt: 'Cinematic editorial photography, realistic modern Chinese daily life atmosphere, dramatic natural lighting, 35mm film grain, shallow depth of field, no text, no words, no letters, no watermark',
+    dataUrl: '', uploadedUrl: '', inserted: false, generating: false, err: '',
+  });
+  renderFpList();
+};
+$('#btnFpGenAll').onclick = async () => {
+  if (!fpState.items.length) return;
+  await withBusy($('#btnFpGenAll'), async () => {
+    for (let i = 0; i < fpState.items.length; i++) {
+      if (!fpState.items[i].dataUrl) await generateFlowImageAt(i);
+    }
+  });
+};
 }
 function renderFrameSelectors() {
   const fmts = window.BP_FRAMEWORK_FORMATS || {};
@@ -1825,6 +1919,7 @@ function buildCurFrameReq(topic) {
   const f = curFrameSpec();
   const ctx = {
     topic,
+    realMaterial: $('#frameRealMaterial')?.value.trim() || '',
     extra: $('#frameExtra').value.trim(),
     draft: $('#frameUseDraft').checked ? $('#body').value.trim() : '',
     topicCtx: frameState.topicCtx,
@@ -1911,6 +2006,9 @@ async function runFrameWrite(btn) {
       frameLastRun = { packId: pack.id, packName: pack.shortName, spec: f, variant: req.variant, model: r.model, topicTitle: frameState.topicCtx?.title || '' };
       $('#frTitle').textContent = `📐 [${pack.shortName}] ${f.no} · ${f.name}`;
       $('#frBody').value = r.text;
+      frBodyBackup = '';
+      if ($('#btnFrEnhanceUndo')) $('#btnFrEnhanceUndo').style.display = 'none';
+      frPendingCover = '';
       if ($('#frVideoBox')) { $('#frVideoBox').style.display = 'none'; $('#frVideoBody').value = ''; }
       updateFrWordCount();
       updateFrTruncUI(r.truncated);
@@ -2077,7 +2175,7 @@ $('#btnFrNewPost').onclick = () => {
   state.current = null;
   $('#title').value = d.title;
   $('#slug').value = d.slug;
-  $('#date').value = ''; $('#cover').value = '';
+  $('#date').value = ''; $('#cover').value = frPendingCover || '';
   $('#desc').value = d.desc;
   $('#body').value = d.body;
   state.tags = d.tags;
@@ -2086,7 +2184,7 @@ $('#btnFrNewPost').onclick = () => {
   setDirty(true); renderList(); updateButtons();
   $('#saveHint').textContent = '新文章（尚未保存）';
   closeModal('frameResultModal');
-  const filled = ['正文', d.title && '标题', d.tags.length && '标签', d.desc && '摘要', d.slug && '网址', d.cat && '分类'].filter(Boolean);
+  const filled = ['正文', d.title && '标题', d.tags.length && '标签', d.desc && '摘要', d.slug && '网址', d.cat && '分类', frPendingCover && '封面图'].filter(Boolean);
   toast(`已新建文章并填入：${filled.join('、')}`, 'ok');
 };
 $('#btnFrFillCur').onclick = () => {
@@ -2097,11 +2195,12 @@ $('#btnFrFillCur').onclick = () => {
   if (d.title) $('#title').value = d.title;
   if (d.desc) $('#desc').value = d.desc;
   if (d.slug && !$('#slug').value.trim()) $('#slug').value = d.slug;
+  if (frPendingCover) { $('#cover').value = frPendingCover; updateCoverPrev(); }
   if (d.tags.length) { d.tags.forEach(t => { if (!state.tags.includes(t)) state.tags.push(t); }); renderTags(); }
   if (d.cat && !state.cats.includes(d.cat)) { state.cats.push(d.cat); renderCats(); }
   markDirty(); updatePreview();
   closeModal('frameResultModal');
-  const filled = ['正文', d.title && '标题', d.tags.length && '标签', d.desc && '摘要', d.slug && '网址', d.cat && '分类'].filter(Boolean);
+  const filled = ['正文', d.title && '标题', d.tags.length && '标签', d.desc && '摘要', d.slug && '网址', d.cat && '分类', frPendingCover && '封面图'].filter(Boolean);
   toast(`已填入当前文章：${filled.join('、')}`, 'ok');
 };
 $('#btnFrAppendBody').onclick = () => {
@@ -3048,6 +3147,303 @@ $('#btnDraftStToggle').onclick = () => {
   $('#btnDraftStToggle').textContent = hide ? '展开' : '收起';
 };
 updateFrameStyleBadge();
+
+// ---------------- 一键增强可读性（去 AI 味 + 手机端短段呼吸排版 + 提画面 + 加金句） ----------------
+let frBodyBackup = '';
+let frPendingCover = '';
+async function runEnhanceReadability(target) {
+  const isFr = target === 'fr';
+  const bodyEl = isFr ? $('#frBody') : $('#body');
+  const titleEl = isFr ? $('#frMetaTitle') : $('#title');
+  const btn = isFr ? $('#btnFrEnhance') : $('#btnEnhanceMain');
+  const rawBody = bodyEl.value.trim();
+  if (!rawBody) return toast('正文为空，请先写好或生成正文', 'err');
+  if (!(await ensureAiReady())) return;
+  const realMaterial = isFr ? ($('#frameRealMaterial')?.value.trim() || '') : '';
+  await withBusy(btn, async () => {
+    try {
+      const r = await api('/api/ai/enhance', { title: titleEl?.value?.trim() || $('#title')?.value?.trim() || '', body: rawBody, realMaterial, model: state.aiModel });
+      await refreshAiUsage();
+      if (isFr) {
+        frBodyBackup = rawBody;
+        bodyEl.value = r.text;
+        updateFrWordCount();
+        updateFrTruncUI(r.truncated);
+        if ($('#btnFrEnhanceUndo')) $('#btnFrEnhanceUndo').style.display = '';
+        toast('已救活文风：短段呼吸排版 + 去大词 + 提画面与金句（可点「撤销精修」还原）', 'ok');
+      } else {
+        if (confirm('已生成增强可读性精修版，是否直接替换当前正文？（点「取消」将在弹窗中预览对比）')) {
+          bodyEl.value = r.text;
+          markDirty(); updatePreview();
+          toast('已应用增强可读性精修版', 'ok');
+        } else {
+          $('#aiModalTitle').textContent = '✨ 增强可读性精修结果';
+          $('#aiResultText').value = r.text;
+          $('#aiModalMeta').textContent = `模型：${r.model} · 可直接修改后复制，或替换正文`;
+          openModal('aiModal');
+        }
+      }
+    } catch (e) {
+      await refreshAiUsage();
+      showLog('❌ 增强可读性失败', esc(e.message), [e.message]);
+    }
+  });
+}
+$('#btnEnhanceMain').onclick = () => runEnhanceReadability('main');
+$('#btnFrEnhance').onclick = () => runEnhanceReadability('fr');
+$('#btnFrEnhanceUndo').onclick = () => {
+  if (!frBodyBackup) return;
+  $('#frBody').value = frBodyBackup;
+  frBodyBackup = '';
+  $('#btnFrEnhanceUndo').style.display = 'none';
+  updateFrWordCount(); updateFrTruncUI(false);
+  toast('已恢复到精修前的原文', 'ok');
+};
+
+// ---------------- Flow 0 积分免费配图（AI 策划封面+正文插图 + 本机桥 0 积分直出 + 自动传 GitHub 插入） ----------------
+const FLOW_BRIDGE = 'http://127.0.0.1:4568';
+const fpState = { target: 'main', bridgeOk: false, flowOnline: false, items: [] };
+
+async function checkFlowBridge(silent = false) {
+  const bar = $('#fpBridgeBar'), st = $('#fpBridgeStatus');
+  if (!silent) { bar.className = 'fp-bar'; st.textContent = '正在检测本机 Flow 免费生图桥（127.0.0.1:4568）…'; }
+  try {
+    const r = await fetch(`${FLOW_BRIDGE}/health`, { signal: AbortSignal.timeout(2200) });
+    const j = await r.json();
+    if (r.ok && j && j.ok) {
+      fpState.bridgeOk = true;
+      fpState.flowOnline = !!j.flowOnline;
+      bar.className = 'fp-bar ok';
+      st.textContent = `⚡ 本机 Flow 0 积分免费生图桥已就绪（Nano Banana 3 · 强锁 0 积分，一分不扣${j.flowOnline ? ' · Flow 已在线' : ' · 生图时自动拉起 Flow'}）`;
+      renderFpList();
+      return true;
+    }
+  } catch (_) {}
+  fpState.bridgeOk = false;
+  fpState.flowOnline = false;
+  bar.className = 'fp-bar warn';
+  st.textContent = '⚠ 未检测到本机 Flow 免费生图桥：仍可点「AI 智能策划配图」一键复制提示词去 flow.google.com 生图；在电脑双击「启动Flow免费生图.bat」后即可在此一键 0 积分直出';
+  renderFpList();
+  return false;
+}
+function openFlowImgModal(target = 'main') {
+  fpState.target = target;
+  const body = target === 'fr' ? $('#frBody').value.trim() : $('#body').value.trim();
+  if (!body) return toast('请先写好或生成正文，再策划配图', 'err');
+  openModal('imgPlanModal');
+  checkFlowBridge();
+  renderFpList();
+}
+$('#btnFlowImgMain').onclick = () => openFlowImgModal('main');
+$('#btnFrFlowImg').onclick = () => openFlowImgModal('fr');
+$('#btnFpCheck').onclick = () => withBusy($('#btnFpCheck'), () => checkFlowBridge(false));
+
+function insertImageAtAnchor(mdText, anchor, mdImgLine, inlineIdx, inlineTotal) {
+  const src = String(mdText || '').replace(/\r\n/g, '\n');
+  const cleanAnchor = String(anchor || '').trim();
+  if (cleanAnchor) {
+    const pos = src.indexOf(cleanAnchor);
+    if (pos >= 0) {
+      const nl = src.indexOf('\n', pos + cleanAnchor.length);
+      const cut = nl >= 0 ? nl : src.length;
+      return { text: src.slice(0, cut) + '\n\n' + mdImgLine + src.slice(cut), matched: true };
+    }
+  }
+  // 锚点未精确命中时，按段落比例智能插入（避免插在最开头或最末尾）
+  const paras = src.split(/\n{2,}/);
+  if (paras.length >= 3) {
+    const ratio = (inlineIdx + 1) / (inlineTotal + 1);
+    const idx = Math.max(1, Math.min(paras.length - 1, Math.round(paras.length * ratio)));
+    paras.splice(idx, 0, mdImgLine);
+    return { text: paras.join('\n\n'), matched: false };
+  }
+  return { text: src + '\n\n' + mdImgLine, matched: false };
+}
+
+function renderFpList() {
+  const box = $('#fpList');
+  const genAllBtn = $('#btnFpGenAll');
+  if (genAllBtn) genAllBtn.style.display = fpState.items.length && fpState.bridgeOk ? '' : 'none';
+  if (!fpState.items.length) {
+    box.innerHTML = '<div class="ai-note" style="text-align:center">点击上方「✨ AI 智能策划配图方案」，自动为这篇文章定制封面 + 正文情绪插图提示词</div>';
+    return;
+  }
+  box.innerHTML = fpState.items.map((it, i) => `
+    <div class="fp-card" data-fpi="${i}">
+      <div class="fp-card-hd">
+        <b>#${i + 1}</b>
+        <select data-fpk="role" style="width:auto;padding:4px 8px;font-size:12.5px">
+          <option value="cover" ${it.role === 'cover' ? 'selected' : ''}>🖼 封面图</option>
+          <option value="inline" ${it.role !== 'cover' ? 'selected' : ''}>📷 正文插图</option>
+        </select>
+        <select data-fpk="ratio" style="width:auto;padding:4px 8px;font-size:12.5px">
+          ${['16:9', '4:3', '3:2', '1:1', '9:16'].map(r => `<option value="${r}" ${it.ratio === r ? 'selected' : ''}>${r}</option>`).join('')}
+        </select>
+        ${it.role !== 'cover' ? `<input data-fpk="anchor" value="${esc(it.anchor || '')}" placeholder="插入锚点（摘自正文段落结尾的几个字，留空按位置自动插）" style="flex:1;min-width:180px;padding:4px 8px;font-size:12px">` : '<span class="hint">将作为文章首页卡片与顶部封面图</span>'}
+        <div class="sp"></div>
+        ${it.uploadedUrl ? `<span class="hot-badge ok">✓ 已上传</span>` : ''}
+        <button type="button" class="danger" data-fpact="del" style="padding:2px 8px;font-size:12px">删除</button>
+      </div>
+      <div class="fp-card-grid">
+        <div style="display:grid;gap:6px">
+          <div><label>中文画面说明（用作图片 Alt 描述）</label><input data-fpk="scene" value="${esc(it.scene || '')}" placeholder="简洁描写画面内容"></div>
+          <div><label>Flow 英文生图提示词（已含无文字防乱码约束，可直接修改）</label><textarea data-fpk="prompt" rows="3" style="font:12.5px/1.55 Consolas,sans-serif">${esc(it.prompt || '')}</textarea></div>
+          <div class="row" style="flex-wrap:wrap;gap:6px">
+            <button type="button" class="pri" data-fpact="gen" ${it.generating ? 'disabled' : ''}>${it.generating ? '<span class="spin"></span>0 积分生成中…' : (it.dataUrl ? '↺ 重新 0 积分生成' : '⚡ Flow 0 积分生成')}</button>
+            <button type="button" data-fpact="copy">📋 复制提示词</button>
+            ${it.dataUrl ? (it.role === 'cover'
+              ? `<button type="button" class="pri" data-fpact="apply">${it.uploadedUrl ? '✓ 再设为封面' : '🖼 上传并设为封面'}</button>`
+              : `<button type="button" class="pri" data-fpact="apply">${it.inserted ? '✓ 再次插入正文' : '📥 上传并插入正文'}</button>`) : ''}
+          </div>
+          ${it.err ? `<div class="hint" style="color:var(--err)">⚠ ${esc(it.err)}</div>` : ''}
+        </div>
+        <div class="fp-preview">
+          ${it.dataUrl ? `<img src="${it.dataUrl}" alt="${esc(it.scene || '')}" title="点击新窗口查看大图" onclick="window.open(this.src)">` : `<div class="ph">${it.generating ? '正在呼叫本机 Flow<br>Nano Banana 3（0 积分）<br>约 15~45 秒…' : '尚未生成预览<br>点左侧「Flow 0 积分生成」'}</div>`}
+        </div>
+      </div>
+    </div>`).join('');
+
+  box.querySelectorAll('.fp-card').forEach(card => {
+    const idx = Number(card.dataset.fpi);
+    card.querySelectorAll('[data-fpk]').forEach(el => {
+      const k = el.dataset.fpk;
+      el.oninput = el.onchange = () => {
+        fpState.items[idx][k] = el.value;
+        if (k === 'role') renderFpList();
+      };
+    });
+    card.querySelectorAll('[data-fpact]').forEach(btn => {
+      btn.onclick = async () => {
+        const act = btn.dataset.fpact;
+        if (act === 'del') { fpState.items.splice(idx, 1); renderFpList(); return; }
+        if (act === 'copy') {
+          const p = fpState.items[idx].prompt || '';
+          try { await navigator.clipboard.writeText(p); toast('已复制英文提示词，可直接粘贴到 flow.google.com', 'ok'); }
+          catch (_) { toast('复制失败，请手动选中复制', 'err'); }
+          return;
+        }
+        if (act === 'gen') await generateFlowImageAt(idx);
+        if (act === 'apply') await applyFlowImageAt(idx, btn);
+      };
+    });
+  });
+}
+
+async function generateFlowImageAt(idx) {
+  const it = fpState.items[idx];
+  if (!it) return;
+  if (!it.prompt.trim()) return toast('提示词为空', 'err');
+  if (!fpState.bridgeOk) {
+    const ok = await checkFlowBridge(true);
+    if (!ok) return showLog('未连上本机 Flow 免费生图桥',
+      '请先双击打开电脑里的 <b>启动Flow免费生图.bat</b>（位置：<code>C:\\Users\\admin、\\.gemini\\antigravity\\scratch\\blog-publisher\\启动Flow免费生图.bat</code>），保持最小化后再点生成。<br><br>如果现在不在本机电脑上，也可以点「📋 复制提示词」到 <a href="https://labs.google/fx/tools/flow" target="_blank" style="color:var(--pri)">Google Flow</a> 手动出图，再直接 Ctrl+V 粘贴进编辑器。', []);
+  }
+  it.generating = true; it.err = '';
+  renderFpList();
+  try {
+    const r = await fetch(`${FLOW_BRIDGE}/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: it.prompt.trim(), aspect_ratio: it.ratio || '16:9', project: 'StarlightBlog' }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok || !j.dataUrl) throw new Error(j.error || `HTTP ${r.status}`);
+    it.dataUrl = j.dataUrl;
+    it.fileName = j.fileName || `flow-${idx + 1}.jpg`;
+    it.uploadedUrl = '';
+    it.inserted = false;
+    toast(`第 #${idx + 1} 张已 0 积分生成完成！`, 'ok');
+  } catch (e) {
+    it.err = e.message || '生图失败';
+    toast(`第 #${idx + 1} 张生图失败：${it.err}`, 'err');
+  } finally {
+    it.generating = false;
+    renderFpList();
+  }
+}
+
+async function applyFlowImageAt(idx, btn) {
+  const it = fpState.items[idx];
+  if (!it || !it.dataUrl) return;
+  await withBusy(btn, async () => {
+    try {
+      if (!it.uploadedUrl) {
+        const safeName = (it.role === 'cover' ? 'cover-' : 'img-') + (it.fileName || 'flow.jpg');
+        const up = await api('/api/upload', { name: safeName, data: it.dataUrl });
+        it.uploadedUrl = up.url;
+      }
+      if (it.role === 'cover') {
+        if (fpState.target === 'fr') {
+          frPendingCover = it.uploadedUrl;
+          toast('封面图已上传 GitHub！点「新建文章并填入」或「填入当前文章」时会自动填好封面', 'ok');
+        } else {
+          $('#cover').value = it.uploadedUrl;
+          updateCoverPrev(); markDirty();
+          toast('封面图已上传 GitHub 并自动填入封面框！', 'ok');
+        }
+      } else {
+        const alt = (it.scene || '文章配图').replace(/[\[\]]/g, '');
+        const mdLine = `![${alt}](${it.uploadedUrl})`;
+        const inlineList = fpState.items.filter(x => x.role !== 'cover');
+        const inlineIdx = Math.max(0, inlineList.indexOf(it));
+        const bodyEl = fpState.target === 'fr' ? $('#frBody') : $('#body');
+        const res = insertImageAtAnchor(bodyEl.value, it.anchor, mdLine, inlineIdx, inlineList.length);
+        bodyEl.value = res.text;
+        if (fpState.target === 'fr') updateFrWordCount();
+        else { markDirty(); updatePreview(); }
+        it.inserted = true;
+        toast(res.matched ? '插图已上传 GitHub 并精确插入到对应段落下方！' : '插图已上传 GitHub 并按阅读节奏自动插入正文！', 'ok');
+      }
+      renderFpList();
+    } catch (e) {
+      showLog('❌ 上传或插入图片失败', esc(e.message), [e.log || e.message]);
+    }
+  });
+}
+
+$('#btnFpPlan').onclick = async () => {
+  const isFr = fpState.target === 'fr';
+  const body = isFr ? $('#frBody').value.trim() : $('#body').value.trim();
+  const title = isFr ? ($('#frMetaTitle').value.trim() || $('#title').value.trim()) : $('#title').value.trim();
+  if (!body) return toast('正文为空，无法策划配图', 'err');
+  if (!(await ensureAiReady())) return;
+  const count = Number($('#fpCount').value) || 3;
+  $('#fpMeta').textContent = `正在通读文章并策划 ${count} 张电影感配图方案…`;
+  await withBusy($('#btnFpPlan'), async () => {
+    try {
+      const r = await api('/api/ai/plan-images', { title, body, count, model: state.aiModel });
+      await refreshAiUsage();
+      fpState.items = (r.items || []).map(x => ({ ...x, dataUrl: '', uploadedUrl: '', inserted: false, generating: false, err: '' }));
+      renderFpList();
+      $('#fpMeta').textContent = `已策划 ${fpState.items.length} 张配图方案（${r.model}），可微调提示词后点「Flow 0 积分生成」或「复制提示词」`;
+      toast(`已策划 ${fpState.items.length} 张配图方案`, 'ok');
+    } catch (e) {
+      await refreshAiUsage();
+      $('#fpMeta').textContent = '配图方案策划失败，可重试';
+      showLog('❌ 策划配图方案失败', esc(e.message), [e.message]);
+    }
+  });
+};
+$('#btnFpAddOne').onclick = () => {
+  fpState.items.push({
+    id: 'img' + (fpState.items.length + 1),
+    role: fpState.items.length === 0 ? 'cover' : 'inline',
+    ratio: '16:9',
+    anchor: '',
+    scene: fpState.items.length === 0 ? '文章封面主视觉' : '正文情绪插图',
+    prompt: 'Cinematic editorial photography, realistic modern Chinese daily life atmosphere, dramatic natural lighting, 35mm film grain, shallow depth of field, no text, no words, no letters, no watermark',
+    dataUrl: '', uploadedUrl: '', inserted: false, generating: false, err: '',
+  });
+  renderFpList();
+};
+$('#btnFpGenAll').onclick = async () => {
+  if (!fpState.items.length) return;
+  await withBusy($('#btnFpGenAll'), async () => {
+    for (let i = 0; i < fpState.items.length; i++) {
+      if (!fpState.items[i].dataUrl) await generateFlowImageAt(i);
+    }
+  });
+};
 
 // ---------------- 免费语音朗读（浏览器本机 Web Speech，零费用） ----------------
 const readState = { chunks: [], idx: 0, playing: false, paused: false };

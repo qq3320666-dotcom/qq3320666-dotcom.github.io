@@ -431,6 +431,52 @@ function parseStyleTopics(text, todayStr = shanghaiToday()) {
   }
   return out;
 }
+function parseImagePlan(text) {
+  const raw = String(text || '').replace(/^```(?:json|text|markdown)?\s*\n?/, '').replace(/\n?```\s*$/, '').trim();
+  const out = [];
+  // 优先解析 JSON 数组
+  try {
+    const jm = raw.match(/\[[\s\S]*\]/);
+    if (jm) {
+      const arr = JSON.parse(jm[0]);
+      if (Array.isArray(arr) && arr.length) {
+        arr.forEach((it, idx) => {
+          const prompt = String(it.prompt || it.enPrompt || '').trim();
+          const scene = String(it.scene || it.desc || it.caption || '').trim();
+          if (!prompt && !scene) return;
+          out.push({
+            id: 'img' + (idx + 1),
+            role: /cover|封面/i.test(String(it.role || '')) || idx === 0 ? 'cover' : 'inline',
+            ratio: ['16:9', '4:3', '3:2', '1:1', '9:16'].includes(String(it.ratio || '').trim()) ? String(it.ratio).trim() : '16:9',
+            anchor: String(it.anchor || '').trim(),
+            scene: scene || (idx === 0 ? '文章封面主视觉' : `正文插图 ${idx}`),
+            prompt: prompt || scene,
+          });
+        });
+        if (out.length) return out;
+      }
+    }
+  } catch (_) {}
+  // 兜底：按行【配图1】解析
+  for (const rawLine of raw.split(/\r?\n/)) {
+    const l = rawLine.trim();
+    const m = l.match(/^(?:【配图\s*\d+】|\d+[.、)])\s*(.+)$/);
+    if (!m || (!m[1].includes('｜') && !m[1].includes('|'))) continue;
+    const parts = m[1].split(/[｜|]/).map(s => s.trim()).filter(Boolean);
+    let role = out.length === 0 ? 'cover' : 'inline', ratio = '16:9', anchor = '', scene = '', prompt = '';
+    for (const p of parts) {
+      if (/^(?:位置|类型|角色)[：:]/.test(p)) role = /封面|cover/i.test(p) ? 'cover' : 'inline';
+      else if (/^比例[：:]/.test(p)) ratio = p.replace(/^比例[：:]\s*/, '').trim() || '16:9';
+      else if (/^(?:锚点|插入)[：:]/.test(p)) anchor = p.replace(/^(?:锚点|插入)[：:]\s*/, '').trim();
+      else if (/^(?:画面|描述|说明)[：:]/.test(p)) scene = p.replace(/^(?:画面|描述|说明)[：:]\s*/, '').trim();
+      else if (/^(?:英文|提示词|prompt)[：:]/i.test(p)) prompt = p.replace(/^(?:英文|提示词|prompt)[：:]\s*/i, '').trim();
+      else if (!scene) scene = p;
+      else if (!prompt) prompt = p;
+    }
+    if (prompt || scene) out.push({ id: 'img' + (out.length + 1), role, ratio, anchor, scene: scene || '文章配图', prompt: prompt || scene });
+  }
+  return out;
+}
 function buildTopicContext(body) {
   const dirs = normDirections(body.directions);
   const lines = [];
@@ -654,6 +700,58 @@ const AI_PROMPTS = {
 
     return `你是中文个人博客「星星点灯」的资深主编，擅长“以风格定选题”——也就是先锁定一种写作风格，再精准找出最适合这种风格发挥最大威力的好选题。\n\n${styleBlock}${humanBlock}${seedBlock}\n\n${sourceRule}${avoidBlock}\n\n【严禁用词红线】\n全篇绝对禁止出现“路线、斗争、阶级、派系、站队、阵营、清洗、纲领、体制、意识形态、平庸之恶”等政治化词汇，商业/生活表达请用“路子、做法、打法、门道、思路、选择、规矩、行当”等自然中文词。\n\n严格按下面格式输出 5~6 行，每行一条，不要小标题、不要开场白、不要解释、不要代码块：\n【选题1】<贴合该风格气质的候选标题，12~28字>｜素材：<${useSearch ? 'YYYY-MM-DD + 一句话真实核心事实 + 来源媒体' : '具体生活/行业切口或核心事实背景，25~60字'}>｜切入：<一句话讲清为什么最配当前风格、怎么按该风格骨架打响>｜标签：<${useSearch ? 'YYYY-MM-DD · 领域' : '领域/切口短标签'}>\n【选题2】……`;
   },
+  enhanceReadability: (c) => `你是顶级爆款专栏主编，专门把“干巴巴、像 AI 论文、段落密密麻麻”的稿子，彻底改活成让读者一口气滑到底、忍不住点头转发的精修好文。
+
+【本次精修铁律（必须逐条做到）】
+1. **开头 3 句直接把最炸的画面/冲突拍到脸上**：如果原稿开头在讲抽象大道理、把最抓人的真实场景藏在了后面，立刻把最扎心的场景/具体账本/冲突句提到开头前 3 句！
+2. **手机端短段呼吸排版**：砍碎所有超过 100 字的砖头长段！每段控制在 **1～3 句话（25～85 字）**，关键转折、反问与金句单独成行，读起来有呼吸感、有鼓点节奏。
+3. **翻译掉所有纸面大词与 AI 味**：把“外部性风险、可控容器、存量周转率、底层防御失效、值得深思、综上所述”这类端着说话的词，全翻译成**算得出来的明白账、看得见的动作和接地气大白话**；彻底删掉“这间简陋会议室”“我和同行在老茶馆喝酽茶”这类出戏的虚构 AI 套路。
+4. **每 250~350 字设 1 处视觉抓手**：合理穿插 \`**加粗核心金句**\`、\`>\` 短金句引用块，或极简对比要点，让扫读的读者也能一路被勾住。
+5. **保住核心观点、真实数据与原稿锋芒**：绝不篡改已核实事实，绝不把锋利稿子洗成温吞鸡汤；去掉车轱辘重复话，留硬干货和画面感；结尾如果太像老师说教，改成一句戳心反问或让读者想接话的敞口收尾。
+6. **严禁用词红线**：绝对禁止出现“路线、斗争、阶级、派系、站队、阵营、清洗、纲领、体制、意识形态、平庸之恶”等政治化词汇。
+7. **直接输出精修后的完整 Markdown 正文**，不要加任何前言、修改说明或代码块。${c.realMaterial ? '\n\n【🌶 作者补充的真料 / 真实细节（必须自然融进正文里）】\n' + c.realMaterial : ''}
+
+【文章标题】${c.title || '（未填）'}
+
+【待精修的原稿】
+${String(c.body || '').slice(0, 9000)}`,
+  planImages: (c) => {
+    const count = Math.max(1, Math.min(4, Number(c.count) || 3));
+    return `你是中文博客「星星点灯」的视觉艺术总监，专门为文章策划 **Google Flow (Nano Banana 3)** 电影感摄影/纪实插图方案，用来打破长文视觉疲劳、瞬间吸住读者视线。
+
+【任务】
+通读下面的文章，策划 **${count} 张高质感配图**：
+- 第 1 张固定为 **封面图（role: "cover"，ratio: "16:9"）**：高度凝练文章核心情绪与反差张力，让人一眼就想点进文章；
+- 其余 ${count - 1} 张为 **正文场景插图（role: "inline"，ratio: "16:9"）**：均匀分布在文章前中后段最需要视觉呼吸、情绪转折或具体画面的位置。
+
+【出图提示词铁律（严格针对 Google Flow Nano Banana 3）】
+1. **绝对无文字（NO TEXT）**：每条英文 prompt 结尾都必须明确写明 \`no text, no words, no letters, no watermark, no signage text\`，防止画面出现乱码文字。
+2. **电影级纪实摄影/杂志大片质感**：具体描写主体、光影（如冷白超市冷柜光、黄昏暖侧光、雨夜街灯、胶片颗粒、35mm/50mm 浅景深）、环境细节与情绪张力，贴合当代真实中国生活或商业语境，绝不画廉价塑料 3D 渲染或老套 AI 赛博蓝光。
+3. **精准插入锚点（anchor）**：正文插图的 \`anchor\` 字段必须**原样摘抄文章中某一段结尾的 8~18 个连续汉字**（不改字、不加标点省略），用于程序把图片精确插到那一段落正下方；封面图 \`anchor\` 留空字符串 \`""\`。
+
+【严格输出 JSON 数组（不要任何 Markdown 代码围栏、不要多余解释）】
+[
+  {
+    "role": "cover",
+    "ratio": "16:9",
+    "anchor": "",
+    "scene": "<15~30字中文画面说明，将作为图片 alt 说明>",
+    "prompt": "<60~110词高质量英文生图提示词，电影感摄影细节 + 真实光影 + no text, no words, no letters, no watermark>"
+  },
+  {
+    "role": "inline",
+    "ratio": "16:9",
+    "anchor": "<从正文原样摘抄的8~18个连续汉字>",
+    "scene": "<15~30字中文画面说明>",
+    "prompt": "<60~110词高质量英文生图提示词...>"
+  }
+]
+
+【文章标题】${c.title || '（未填）'}
+
+【文章正文】
+${String(c.body || '').slice(0, 7500)}`;
+  },
 };
 const DRAFT_SYSTEM = '你是一位中文个人博客「星星点灯」的随笔作者，擅长从一件具体小事里写出层层递进的思索。语气像和老朋友聊天，第一人称、克制、真诚、有画面感，不堆术语、不写公文腔和励志鸡汤。绝对禁止使用“路线、斗争、阶级、派系、站队、阵营、清洗、纲领、体制、意识形态、平庸之恶”等绝对政治化词汇（用“路子、做法、打法、思路、选择”等自然表达替代）。严格遵守用户要求的输出格式。';
 // 暖心版以本博客第一篇《灯亮了，故事就从这里开始》为语感基准，动态读取以便日后改稿自动跟随
@@ -777,7 +875,7 @@ window.BP_CORE = {
   parseLinks, buildLinks, safeSlug, cleanEnglishSlug, uniqueSlug,
   TOPIC_DIRECTION_GROUPS, ALL_TOPIC_DIRECTIONS, normDirections, isSmallAndBig, directionGuide,
   CHAIN_LOGIC_DEFS, CHAIN_LOGIC_ALIASES, normChainLogics, chainLogicGuide,
-  parseGroups, parseChain, parseTopicOptions, parseStyleTopics, HUMAN_THEMES, normHumanThemes, buildTopicContext,
+  parseGroups, parseChain, parseTopicOptions, parseStyleTopics, parseImagePlan, HUMAN_THEMES, normHumanThemes, buildTopicContext,
   shanghaiToday, isStaleDate, parseHotEvents, parseHotTimeline,
   AI_SYSTEM, AI_PROMPTS, DRAFT_SYSTEM, DRAFT_TONE_STYLES, callGemini,
   warmReferenceText, collectStyleSamples, getCachedPosts,
