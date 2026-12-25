@@ -60,7 +60,7 @@ section.editor{display:flex;flex-direction:column;min-height:0;overflow:auto}
 #body:focus{box-shadow:none}
 #body.drag{background:#f0f4ff}
 #preview{padding:18px 28px;overflow:auto;background:#fff;font-size:15px;line-height:1.9}
-#preview img{max-width:100%;border-radius:6px}
+#preview img{display:block;max-width:min(100%,560px);max-height:340px;width:auto;height:auto;margin:16px auto;border-radius:8px;object-fit:cover}
 #preview blockquote{margin:1em 0;padding:6px 16px;border-left:4px solid #49b1f5;background:#f4f8fb;color:#555}
 #preview pre{background:#282c34;color:#e6e6e6;padding:12px 16px;border-radius:8px;overflow:auto}
 #preview code{background:#f1f2f6;padding:1px 5px;border-radius:4px;font-family:Consolas,monospace}
@@ -931,9 +931,9 @@ main.links-mode aside,main.links-mode .editor{display:none}
 <input type="file" id="filePick" accept="image/*" multiple hidden>
 <input type="file" id="mdPick" accept=".md,.markdown,.txt" hidden>
 
-<script src="core.js?v=20261225g"></script>
-<script src="gh-api.js?v=20261225g"></script>
-<script src="frameworks.js?v=20261225g"></script>
+<script src="core.js?v=20261225h"></script>
+<script src="gh-api.js?v=20261225h"></script>
+<script src="frameworks.js?v=20261225h"></script>
 <script>
 const $ = s => document.querySelector(s);
 const state = { info: null, current: null /* {slug, extra} 或 null=新文章 */, tags: [], cats: [], dirty: false, coverMode: false, view: localStorage.getItem('bp_view') || 'split' };
@@ -3448,6 +3448,36 @@ function pickSfImageSize(model, ratio, allowedList) {
   const [w, h] = ratioToDims(ratio, true);
   return `${w}x${h}`;
 }
+async function fitImageToRatio(dataUrl, ratio) {
+  const map = { '16:9': 16 / 9, '4:3': 4 / 3, '3:2': 1.5, '1:1': 1, '9:16': 9 / 16 };
+  const target = map[ratio];
+  if (!target || !String(dataUrl || '').startsWith('data:image/')) return dataUrl;
+  try {
+    const img = await new Promise((res, rej) => {
+      const el = new Image();
+      el.onload = () => res(el);
+      el.onerror = rej;
+      el.src = dataUrl;
+    });
+    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    if (!w || !h) return dataUrl;
+    const cur = w / h;
+    // 若当前比例已基本匹配目标比例且分辨率不超宽，则直接返回
+    if (Math.abs(cur - target) < 0.08 && w <= 1280) return dataUrl;
+    let sx = 0, sy = 0, sw = w, sh = h;
+    if (cur > target) { sw = Math.round(h * target); sx = Math.round((w - sw) / 2); }
+    else { sh = Math.round(w / target); sy = Math.round((h - sh) / 2); }
+    const outW = Math.min(sw, 1024);
+    const outH = Math.max(1, Math.round(outW / target));
+    const c = document.createElement('canvas');
+    c.width = outW; c.height = outH;
+    c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
+    return c.toDataURL('image/jpeg', 0.9);
+  } catch (_) {
+    return dataUrl;
+  }
+}
+
 async function generateViaSiliconFlow(prompt, ratio) {
   const key = window.GH_STATE?.cfg?.sfKey || $('#fpSfKeyQuick')?.value.trim() || '';
   if (!key) throw new Error('请先在上方粘贴免费硅基流动 API Key 并点「保存 Key」');
@@ -3481,7 +3511,9 @@ async function generateViaSiliconFlow(prompt, ratio) {
     const ir = await fetch(imgUrl);
     if (ir.ok) {
       const blob = await ir.blob();
-      return { dataUrl: await blobToDataUrl(blob), fileName: `sf-${Date.now().toString(36)}.png`, remoteUrl: imgUrl };
+      const rawUrl = await blobToDataUrl(blob);
+      const fitted = await fitImageToRatio(rawUrl, ratio);
+      return { dataUrl: fitted, fileName: `sf-${Date.now().toString(36)}.jpg`, remoteUrl: imgUrl };
     }
   } catch (_) {}
   return { dataUrl: imgUrl, fileName: `sf-${Date.now().toString(36)}.png`, remoteUrl: imgUrl, isExternalOnly: true };
