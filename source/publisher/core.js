@@ -154,12 +154,12 @@ function parseInlineList(v) {
   if (v.startsWith('[') && v.endsWith(']')) return v.slice(1, -1).split(',').map(unquote).filter(Boolean);
   return v ? [unquote(v)] : [];
 }
-const KNOWN = ['title', 'date', 'updated', 'tags', 'categories', 'description', 'cover', 'top_img', 'sticky'];
+const KNOWN = ['title', 'date', 'updated', 'tags', 'categories', 'description', 'cover', 'top_img', 'sticky', 'audio', 'audio_voice'];
 
 function parsePost(text) {
   text = text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
   const m = text.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
-  const meta = { title: '', date: '', updated: '', tags: [], categories: [], description: '', cover: '', top_img: '', sticky: '' };
+  const meta = { title: '', date: '', updated: '', tags: [], categories: [], description: '', cover: '', top_img: '', sticky: '', audio: '', audio_voice: '' };
   const extra = [];
   if (!m) return { meta, body: text, extra: '' };
   const lines = m[1].split('\n');
@@ -212,6 +212,8 @@ function buildPost({ meta, body, extra }) {
   if (meta.description) out.push(`description: ${q(meta.description.replace(/\s*\n\s*/g, ' '))}`);
   if (meta.cover) out.push(`cover: ${q(meta.cover)}`);
   if (meta.top_img) out.push(`top_img: ${q(meta.top_img)}`);
+  if (meta.audio) out.push(`audio: ${q(meta.audio)}`);
+  if (meta.audio && meta.audio_voice) out.push(`audio_voice: ${q(meta.audio_voice)}`);
   if (meta.sticky !== '' && meta.sticky != null && Number(meta.sticky) > 0) out.push(`sticky: ${Number(meta.sticky)}`);
   if (extra && extra.trim()) out.push(extra.replace(/\s+$/, ''));
   out.push('---', '', '');
@@ -896,8 +898,199 @@ function collectStyleSamples(category, maxSamples = 3, slugs = []) {
 
 
 
+// ---------- 免费语音合成（Google Gemini TTS 免费层 + 微软 Edge 神经语音） ----------
+const TTS_FREE_MODELS = [
+  { id: 'gemini-3.8-flash-tts', name: 'Gemini 3.8 Flash TTS（推荐 · 真人电台级）', rpm: 3, rpd: 15, note: '自然情感与呼吸感最强，免费层可用（单篇长文自动分 2~3 段合成）' },
+  { id: 'gemini-3.8-flash-lite-tts', name: 'Gemini 3.8 Flash Lite TTS（轻量 · 更快）', rpm: 5, rpd: 30, note: '速度更快、免费额度更高，适合长文分段合成' },
+  { id: 'gemini-2.5-flash-preview-tts', name: 'Gemini 2.5 Flash Preview TTS（经典备用）', rpm: 3, rpd: 15, note: '经典预览版（官方 2027-01-30 下线前可用）' },
+];
+const GEMINI_TTS_VOICES = [
+  { id: 'Vindemiatrix', label: '温柔知性女声 · Vindemiatrix（推荐 · 随笔/治愈）' },
+  { id: 'Algenib', label: '磁性沉稳男声 · Algenib（推荐 · 深夜电台/商业）' },
+  { id: 'Aoede', label: '温暖清澈女声 · Aoede（自然叙事）' },
+  { id: 'Leda', label: '轻盈亲切女声 · Leda（轻松日常）' },
+  { id: 'Kore', label: '清晰干练女声 · Kore（观点/商业）' },
+  { id: 'Charon', label: '低沉厚重男声 · Charon（深度思考）' },
+  { id: 'Puck', label: '轻松自然男声 · Puck（朋友聊天）' },
+  { id: 'Orus', label: '笃定成熟男声 · Orus（理性剖析）' },
+];
+const EDGE_TTS_VOICES = [
+  { id: 'zh-CN-XiaoxiaoNeural', label: '晓晓 · 温柔自然女声（推荐 · 最经典）' },
+  { id: 'zh-CN-YunxiNeural', label: '云希 · 阳光故事男声（推荐 · 随笔/叙述）' },
+  { id: 'zh-CN-YunjianNeural', label: '云健 · 沉稳磁性男声（商业/深度）' },
+  { id: 'zh-CN-YunyangNeural', label: '云扬 · 专业沉稳男声（播报感）' },
+  { id: 'zh-CN-XiaoyiNeural', label: '晓伊 · 亲切柔和女声（轻松生活）' },
+  { id: 'zh-CN-liaoning-XiaobeiNeural', label: '晓北 · 亲切东北腔（接地气闲聊）' },
+];
+
+function ttsUsage(model) {
+  const m = TTS_FREE_MODELS.find(x => x.id === model);
+  if (!m) return null;
+  const now = Date.now();
+  const day = ptDay();
+  const entry = aiUsageData[model]?.[day];
+  const ts = Array.isArray(entry) ? entry : (entry?.ts || []);
+  const base = Array.isArray(entry) ? 0 : (Number(entry?.base) || 0);
+  const times = ts.filter(t => now - t < 36 * 3600 * 1000 && ptDay(new Date(t)) === day);
+  const todayUsed = Math.max(0, base + times.length);
+  const minuteUsed = times.filter(t => now - t < 60000).length;
+  return {
+    todayUsed, minuteUsed,
+    rpd: m.rpd, rpm: m.rpm,
+    dayLeft: Math.max(0, m.rpd - todayUsed),
+    minuteLeft: Math.max(0, m.rpm - minuteUsed),
+    dayBlocked: todayUsed >= m.rpd,
+    minuteBlocked: minuteUsed >= m.rpm,
+  };
+}
+function assertTtsQuota(m) {
+  const u = ttsUsage(m.id);
+  if (!u) return;
+  if (u.dayBlocked) {
+    const e = new Error(`🛑 已拦截防扣费：「${m.name}」今日免费调用已达本机保护上限（${u.todayUsed}/${m.rpd} 次），未发送任何请求，不会触发付费扣款。可切到「微软 Edge 永久免费语音」、换另一个 TTS 模型，或确认官方余量后点「重置今日计数」。`);
+    e.code = 'AI_FREE_LIMIT'; throw e;
+  }
+  if (u.minuteBlocked) {
+    const e = new Error(`⏸ 稍等片刻：「${m.name}」本分钟已用 ${u.minuteUsed}/${m.rpm} 次，为避免触发 429 限流，请等约 30~60 秒后继续。`);
+    e.code = 'AI_FREE_LIMIT'; throw e;
+  }
+}
+function blockTtsModelToday(m) {
+  const rec = aiUsageData[m.id] || {};
+  const day = ptDay();
+  const [y, mo, d] = day.split('-').map(Number);
+  const keepFrom = new Date(Date.UTC(y, mo - 1, d - 2)).toISOString().slice(0, 10);
+  Object.keys(rec).forEach(k => { if (k < keepFrom) delete rec[k]; });
+  const tokens = dayRec(m.id, day).tokens;
+  rec[day] = { ts: [], base: m.rpd, tokens };
+  aiUsageData[m.id] = rec;
+  saveUsage();
+}
+function resetTtsUsage(model) {
+  if (model) delete aiUsageData[model];
+  else TTS_FREE_MODELS.forEach(m => { delete aiUsageData[m.id]; });
+  saveUsage();
+}
+function cleanTextForSpeech(title, mdBody, includeTitle = true) {
+  let s = String(mdBody || '').replace(/\r\n/g, '\n');
+  s = s
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/```[\s\S]*?```/g, '\n')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/<[^>]+>/g, '')
+    .replace(/^\s*\|?[-: ]+\|[-|: ]+$/gm, '')
+    .replace(/^\s*#{1,6}\s*/gm, '')
+    .replace(/^\s*>\s*/gm, '')
+    .replace(/^\s*[-*+]\s+/gm, '')
+    .replace(/^\s*\d+[.、)]\s+/gm, '')
+    .replace(/^\s*([-*_])\1{2,}\s*$/gm, '')
+    .replace(/(\*\*|__|~~|`)/g, '')
+    .replace(/\*([^*\n]+)\*/g, '$1')
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/[\u2726\u272A\u2605\u2606\uFE0F]/g, '')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  const lines = s.split('\n').map(x => x.trim()).filter(Boolean);
+  const t = String(title || '').replace(/[\u2726\u272A\u2605\u2606\uFE0F]/g, '').trim();
+  if (includeTitle && t) {
+    const tEnd = /[。！？!?.…]$/.test(t) ? t : t + '。';
+    return [tEnd, ...lines].join('\n\n');
+  }
+  return lines.join('\n\n');
+}
+function splitSpeechChunks(text, maxChars = 650) {
+  const paras = String(text || '').replace(/\r\n/g, '\n').split(/\n+/).map(x => x.trim()).filter(Boolean);
+  const chunks = [];
+  let buf = '';
+  const pushBuf = () => { if (buf.trim()) { chunks.push(buf.trim()); buf = ''; } };
+  for (const p of paras) {
+    if (p.length <= maxChars) {
+      if (buf && (buf.length + p.length + 2) > maxChars) pushBuf();
+      buf = buf ? `${buf}\n\n${p}` : p;
+      continue;
+    }
+    pushBuf();
+    const sents = p.match(/[^。！？!?；;…]+(?:[。！？!?；;…]+["'”’）)]*|$)/g) || [p];
+    for (const st of sents) {
+      const s = st.trim();
+      if (!s) continue;
+      if (buf && (buf.length + s.length) > maxChars) pushBuf();
+      if (s.length > maxChars) {
+        for (let i = 0; i < s.length; i += maxChars) chunks.push(s.slice(i, i + maxChars));
+      } else {
+        buf += s;
+      }
+    }
+    pushBuf();
+  }
+  pushBuf();
+  return chunks;
+}
+async function callGeminiTTS(text, { model = 'gemini-3.8-flash-tts', voice = 'Vindemiatrix', apiKey, signal } = {}) {
+  const key = apiKey || BP_CFG.aiKey;
+  const fm = TTS_FREE_MODELS.find(x => x.id === model) || TTS_FREE_MODELS[0];
+  if (!key) throw new Error('请先在「⚙ 设置 → Gemini AI」里填写免费 API Key');
+  assertTtsQuota(fm);
+  const clean = String(text || '').trim();
+  if (!clean) throw new Error('朗读内容为空');
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(fm.id)}:generateContent`;
+  const payload = {
+    contents: [{ role: 'user', parts: [{ text: clean }] }],
+    generationConfig: {
+      responseModalities: ['AUDIO'],
+      speechConfig: {
+        voiceConfig: {
+          prebuiltVoiceConfig: { voiceName: voice || 'Vindemiatrix' },
+        },
+      },
+    },
+  };
+  let last;
+  for (let i = 0; i < 2; i++) {
+    try {
+      const r = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify(payload),
+        signal,
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        let msg = j?.error?.message || `HTTP ${r.status}`;
+        if (r.status === 429) {
+          blockTtsModelToday(fm);
+          const e = new Error(`🛑 Gemini TTS 免费额度已达上限（429）：${msg}。已自动拦截防扣费，请切换「微软 Edge 永久免费语音」或换另一个 TTS 模型。`);
+          e.code = 'AI_FREE_LIMIT'; throw e;
+        }
+        const e = new Error(msg); e.status = r.status;
+        if (r.status === 400 || r.status === 401 || r.status === 403 || /API key|not found|permission/i.test(msg)) throw e;
+        last = e; continue;
+      }
+      const parts = j.candidates?.[0]?.content?.parts || [];
+      const audioPart = parts.find(p => p.inlineData && p.inlineData.data);
+      if (!audioPart) throw new Error('模型未返回音频数据，请重试或换一个音色/模型');
+      recordAiCall(fm.id);
+      recordAiTokens(fm.id, j.usageMetadata);
+      return {
+        b64: audioPart.inlineData.data,
+        mimeType: audioPart.inlineData.mimeType || 'audio/wav',
+        model: fm.id,
+        usage: j.usageMetadata || null,
+      };
+    } catch (e) {
+      if (e?.name === 'AbortError') throw new Error('已取消语音生成');
+      last = e;
+      if (e.code === 'AI_FREE_LIMIT' || e.status || /API key|未返回音频|已取消/.test(e.message)) throw e;
+    }
+  }
+  throw last;
+}
+
 window.BP_CORE = {
   FREE_MODELS, PAID_MODELS, PAID_PRICE_TABLE, ALL_MODELS, aiLimitText, aiModelsPublic, aiPublic, aiUsage, assertAiQuota, blockAiModelToday,
+  TTS_FREE_MODELS, GEMINI_TTS_VOICES, EDGE_TTS_VOICES, ttsUsage, assertTtsQuota, blockTtsModelToday, resetTtsUsage, cleanTextForSpeech, splitSpeechChunks, callGeminiTTS,
   unquote, parseInlineList, KNOWN, parsePost, parsePostRaw, q, buildPost,
   parseLinks, buildLinks, safeSlug, cleanEnglishSlug, uniqueSlug,
   TOPIC_DIRECTION_GROUPS, ALL_TOPIC_DIRECTIONS, normDirections, isSmallAndBig, directionGuide,

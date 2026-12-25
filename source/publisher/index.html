@@ -279,6 +279,11 @@ main.links-mode aside,main.links-mode .editor{display:none}
 .fp-preview{border:1px dashed var(--line);border-radius:8px;min-height:135px;background:#fafbfe;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
 .fp-preview img{width:100%;height:auto;display:block;border-radius:7px;cursor:zoom-in}
 .fp-preview .ph{font-size:12px;color:var(--muted);padding:12px;text-align:center;line-height:1.6}
+#ttsModal{z-index:66}
+.tts-prog-wrap{height:6px;border-radius:999px;background:#e5e7ef;overflow:hidden}
+.tts-prog-bar{height:100%;width:0;background:linear-gradient(90deg,#4f6ef7,#22c55e);transition:width .25s}
+.tts-result{border:1px solid #bbf7d0;background:#f0fdf4;border-radius:10px;padding:12px;display:grid;gap:8px}
+.post .m .aud-tag{display:inline-block;margin-left:4px;padding:0 5px;border-radius:999px;background:#e8f7ee;color:#15803d;font-size:11px;vertical-align:1px}
 </style>
 </head>
 <body>
@@ -315,6 +320,17 @@ main.links-mode aside,main.links-mode .editor{display:none}
           <div class="row"><input id="cover" placeholder="/img/... 或 https://..."><button id="btnCover" title="上传封面">上传</button></div>
           <img id="coverPrev" class="cover-prev" alt="">
         </div>
+        <div class="c12">
+          <label>文章语音（可选 · 提前生成真人级 MP3，读者打开秒播；留空则前台回退浏览器默认朗读）</label>
+          <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
+            <input id="audio" placeholder="未配语音（点右侧按钮按需用谷歌 Gemini 免费 TTS 或微软 Edge 免费生成 MP3）" style="flex:1;min-width:220px">
+            <input id="audioVoice" type="hidden" value="">
+            <button type="button" class="pri" id="btnTtsOpen" title="使用免费谷歌 Gemini TTS 或微软 Edge 永久免费神经语音为本文生成 MP3">🎙 生成文章语音…</button>
+            <button type="button" id="btnAudioClear" style="display:none" title="解除当前文章的语音绑定">× 解绑</button>
+            <audio id="audioFormPrev" controls style="height:34px;max-width:280px;display:none"></audio>
+          </div>
+          <div class="hint" id="audioFormHint"></div>
+        </div>
         <datalist id="catList"></datalist><datalist id="tagList"></datalist>
       </div>
       <div class="toolbar">
@@ -350,6 +366,7 @@ main.links-mode aside,main.links-mode .editor{display:none}
         <button data-ai="continue" title="续写选中的文字">续写</button>
         <button id="btnEnhanceMain" title="专治文章干巴巴：拆短段呼吸排版 + 纸面词翻人话 + 把最炸画面提上开头 + 加金句与互动钩子">✨ 增强可读性</button>
         <button id="btnFlowImgMain" title="手机/电脑全跨端免费配图：AI 策划封面+正文插图，免开电脑云端一键出图并自动插入正文">🎨 免费配图…</button>
+        <button id="btnTtsToolbar" title="可选：用谷歌 Gemini 免费层 TTS 或微软 Edge 永久免费神经语音提前生成文章 MP3，发文章自动绑定">🎙 生成语音…</button>
         <button data-ai="custom" title="自定义 AI 指令">自定义…</button>
         <div class="sp"></div>
         <button id="btnRead" title="免费语音朗读，可试听文章效果">🔊 朗读…</button>
@@ -913,6 +930,101 @@ main.links-mode aside,main.links-mode .editor{display:none}
   </div>
 </div></div>
 
+<div class="modal" id="ttsModal"><div class="box" style="max-width:820px">
+  <div class="hd"><span>🎙 免费文章语音生成（可选 · 提前生成 MP3 存博客，读者微信/手机秒播）</span><div class="sp"></div><button onclick="closeTtsModal()">关闭</button></div>
+  <div class="bd" style="display:grid;gap:12px;max-height:84vh;overflow:auto">
+    <div class="topic-dir-box" style="gap:8px">
+      <div class="topic-dir-hd"><b>选择免费语音引擎（试听满意后再上传绑定，不点就不生成）</b></div>
+      <div class="topic-tags" id="ttsEngineTags">
+        <button type="button" class="topic-tag on" data-ttseng="gemini">🌟 谷歌 Gemini 免费 TTS（手机/电脑通用 · 真人电台级）</button>
+        <button type="button" class="topic-tag" data-ttseng="edge">⚡ 微软 Edge 永久免费神经语音（无限次 · 零 Key）</button>
+        <button type="button" class="topic-tag" data-ttseng="local">📥 本地上传 MP3（自录 / GPT-SoVITS）</button>
+      </div>
+
+      <div id="ttsGeminiPanel" style="display:grid;gap:8px">
+        <div class="row" style="flex-wrap:wrap;gap:8px">
+          <div style="flex:1;min-width:220px"><label>Gemini 免费语音模型</label><select id="ttsGeminiModel"></select></div>
+          <div style="flex:1;min-width:220px"><label>朗读音色</label><select id="ttsGeminiVoice"></select></div>
+        </div>
+        <div id="ttsGeminiBar" class="fp-bar">
+          <span id="ttsGeminiStatus">检查 Gemini Key 与免费额度…</span>
+          <div class="sp"></div>
+          <button type="button" id="btnTtsResetQuota" style="padding:3px 10px;font-size:12px" title="核对 AI Studio 免费额度仍有余量时，可重置本机保护计数">重置今日计数</button>
+        </div>
+      </div>
+
+      <div id="ttsEdgePanel" style="display:none;gap:8px">
+        <div id="ttsEdgeBar" class="fp-bar">
+          <span id="ttsEdgeStatus">正在检测本机免费服务桥（127.0.0.1:4568）…</span>
+          <div class="sp"></div>
+          <button type="button" id="btnTtsEdgeCheck" style="padding:3px 10px;font-size:12px">⟳ 重测连接</button>
+        </div>
+        <div class="row" style="flex-wrap:wrap;gap:8px">
+          <div style="flex:2;min-width:220px"><label>微软 Edge 神经音色（永久免费 · 不限次）</label><select id="ttsEdgeVoice"></select></div>
+          <div style="flex:1;min-width:140px"><label>语速</label>
+            <select id="ttsEdgeRate">
+              <option value="-15%">-15% 舒缓</option>
+              <option value="-10%">-10% 偏慢</option>
+              <option value="-5%" selected>-5% 从容（推荐）</option>
+              <option value="+0%">+0% 标准</option>
+              <option value="+8%">+8% 明快</option>
+              <option value="+15%">+15% 轻快</option>
+            </select>
+          </div>
+        </div>
+        <details style="font-size:12px;color:var(--muted)">
+          <summary style="cursor:pointer">手机端免开电脑？可展开填自建免费 Edge-TTS 代理地址（可选）</summary>
+          <div class="row" style="margin-top:6px;gap:8px">
+            <input id="ttsEdgeProxyUrl" placeholder="留空默认走电脑本机桥；若自建了 Cloudflare Worker 可填 https://你的域名/v1/audio/speech">
+            <button type="button" id="btnTtsSaveProxy" style="white-space:nowrap">保存地址</button>
+          </div>
+        </details>
+      </div>
+
+      <div id="ttsLocalPanel" style="display:none;gap:8px">
+        <div class="fp-bar">
+          <span>支持直接选择你本地录好的声音、GPT-SoVITS 或剪映导出的 MP3 / M4A 文件（建议 ≤ 15MB），上传绑定后读者直接秒播。</span>
+          <div class="sp"></div>
+          <button type="button" class="pri" id="btnTtsPickLocal">📂 选择本地音频文件</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="ttsScriptWrap" style="display:grid;gap:8px">
+      <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
+        <label style="margin:0;display:flex;align-items:center;gap:5px;color:var(--text);cursor:pointer"><input type="checkbox" id="ttsIncludeTitle" checked style="width:auto"> 开头朗读文章标题</label>
+        <button type="button" id="btnTtsRefreshText" style="padding:3px 10px;font-size:12px">⟳ 从正文重新提取</button>
+        <div class="sp"></div>
+        <span class="hint" id="ttsTextStats"></span>
+      </div>
+      <textarea id="ttsScript" rows="6" placeholder="自动清洗后的纯朗读文本（已去除 Markdown 符号、图片与链接，可直接手动微调多音字或停顿）"></textarea>
+      <div class="row" style="flex-wrap:wrap;gap:8px">
+        <button type="button" id="btnTtsSample" title="只用前 120 字快速试听音色效果，省时省额度">🎧 试听前 120 字</button>
+        <button type="button" class="pri" id="btnTtsGenFull">🎙 生成全文语音 (MP3)</button>
+        <button type="button" class="danger" id="btnTtsCancel" style="display:none">⏹ 取消生成</button>
+        <div class="sp"></div>
+        <span class="hint" id="ttsStatus">选好引擎和音色后，可先试听 120 字，再生成全文</span>
+      </div>
+      <div class="tts-prog-wrap" id="ttsProgWrap" style="display:none"><div class="tts-prog-bar" id="ttsProgBar"></div></div>
+    </div>
+
+    <div class="tts-result" id="ttsResultBox" style="display:none">
+      <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
+        <b style="color:#166534">🎧 语音已就绪（先试听，满意再上传绑定）</b>
+        <div class="sp"></div>
+        <span class="hint" id="ttsResultInfo" style="color:#166534"></span>
+      </div>
+      <audio id="ttsPreviewAudio" controls style="width:100%"></audio>
+      <div class="row" style="flex-wrap:wrap;gap:8px">
+        <button type="button" class="pri" id="btnTtsUpload">☁ 上传 MP3 并绑定到本文</button>
+        <button type="button" id="btnTtsDownload">⬇ 下载 MP3 到本地</button>
+        <div class="sp"></div>
+        <span class="hint" id="ttsUploadTip">上传后记得点页面底部「🚀 发布到网站」让本文生效</span>
+      </div>
+    </div>
+  </div>
+</div></div>
+
 <div class="modal" id="readModal"><div class="box" style="max-width:620px">
   <div class="hd"><span>🔊 免费语音朗读</span><div class="sp"></div><button onclick="closeRead()">关闭</button></div>
   <div class="bd" style="display:grid;gap:12px">
@@ -935,10 +1047,12 @@ main.links-mode aside,main.links-mode .editor{display:none}
 <div id="toast"></div>
 <input type="file" id="filePick" accept="image/*" multiple hidden>
 <input type="file" id="mdPick" accept=".md,.markdown,.txt" hidden>
+<input type="file" id="ttsFilePick" accept="audio/*,.mp3,.m4a,.wav,.ogg" hidden>
 
-<script src="core.js?v=20261225i"></script>
-<script src="gh-api.js?v=20261225i"></script>
-<script src="frameworks.js?v=20261225i"></script>
+<script src="lame.min.js?v=1.2.1"></script>
+<script src="core.js?v=20261225j"></script>
+<script src="gh-api.js?v=20261225j"></script>
+<script src="frameworks.js?v=20261225j"></script>
 <script>
 const $ = s => document.querySelector(s);
 const state = { info: null, current: null /* {slug, extra} 或 null=新文章 */, tags: [], cats: [], dirty: false, coverMode: false, view: localStorage.getItem('bp_view') || 'split' };
@@ -975,7 +1089,7 @@ function siteUrl(u) {
   if (!u) return u;
   if (/^https?:\/\//i.test(u)) return u;
   const c = window.GH_STATE.cfg;
-  if (/^\/img\//.test(u)) return `https://raw.githubusercontent.com/${c.owner}/${c.repo}/${c.branch}/source${u}`;
+  if (/^\/(img|audio)\//.test(u)) return `https://raw.githubusercontent.com/${c.owner}/${c.repo}/${c.branch}/source${u}`;
   return c.siteUrl.replace(/\/$/, '') + u;
 }
 function inline(s) {
@@ -1080,7 +1194,7 @@ function renderList() {
   const kw = $('#search').value.trim().toLowerCase();
   const posts = (state.info?.posts || []).filter(p => !kw || [p.title, p.slug, ...(p.categories || []), ...(p.tags || [])].join(' ').toLowerCase().includes(kw));
   $('#postCount').textContent = `共 ${state.info?.posts.length || 0} 篇文章` + (kw ? `，匹配 ${posts.length} 篇` : '') + ' · 点击文章即可编辑';
-  $('#postList').innerHTML = posts.length ? posts.map(p => `<div class="post ${state.current?.slug === p.slug ? 'active' : ''}" data-slug="${esc(p.slug)}" title="点击编辑"><div class="ops"><button data-op="view" title="在网站查看">查看</button><button data-op="del" class="danger" title="删除">删除</button></div><div class="t">${esc(p.title || p.slug)}</div><div class="m">${esc(String(p.date).slice(0, 16))} · ${esc((p.categories || []).join('/') || '未分类')}</div></div>`).join('') : '<div class="empty">暂无文章</div>';
+  $('#postList').innerHTML = posts.length ? posts.map(p => `<div class="post ${state.current?.slug === p.slug ? 'active' : ''}" data-slug="${esc(p.slug)}" title="点击编辑"><div class="ops"><button data-op="view" title="在网站查看">查看</button><button data-op="del" class="danger" title="删除">删除</button></div><div class="t">${esc(p.title || p.slug)}</div><div class="m">${esc(String(p.date).slice(0, 16))} · ${esc((p.categories || []).join('/') || '未分类')}${p.audio ? '<span class="aud-tag" title="已配预生成文章语音">🎧语音</span>' : ''}</div></div>`).join('') : '<div class="empty">暂无文章</div>';
 }
 $('#postList').addEventListener('click', e => {
   const el = e.target.closest('.post'); if (!el) return;
@@ -1095,8 +1209,9 @@ $('#search').addEventListener('input', renderList);
 function fillForm(d) {
   $('#title').value = d.meta.title || ''; $('#slug').value = d.slug || ''; $('#date').value = fromHexoDate(d.meta.date);
   $('#desc').value = d.meta.description || ''; $('#cover').value = d.meta.cover || ''; $('#body').value = d.body || '';
+  $('#audio').value = d.meta.audio || ''; $('#audioVoice').value = d.meta.audio_voice || '';
   state.tags = [...(d.meta.tags || [])]; state.cats = [...(d.meta.categories || [])];
-  renderTags(); renderCats(); updateCoverPrev(); updatePreview();
+  renderTags(); renderCats(); updateCoverPrev(); updateAudioPrev(); updatePreview();
 }
 function confirmLeave() { return !state.dirty || confirm('当前文章有未保存的修改，确定要离开吗？'); }
 async function openPost(slug) {
@@ -1116,7 +1231,8 @@ function newPost(skipConfirm) {
   const draft = JSON.parse(localStorage.getItem('bp_web_draft') || 'null');
   if (draft && (draft.title || draft.body) && confirm(`发现上次未发布的新文章草稿「${draft.title || '无标题'}」，要恢复吗？`)) {
     $('#title').value = draft.title; $('#slug').value = draft.slug; $('#desc').value = draft.desc; $('#cover').value = draft.cover; $('#body').value = draft.body;
-    state.tags = draft.tags || []; state.cats = draft.cats || []; renderTags(); renderCats(); updatePreview(); updateCoverPrev();
+    $('#audio').value = draft.audio || ''; $('#audioVoice').value = draft.audioVoice || '';
+    state.tags = draft.tags || []; state.cats = draft.cats || []; renderTags(); renderCats(); updatePreview(); updateCoverPrev(); updateAudioPrev();
   }
   setDirty(false); renderList(); updateButtons();
   $('#saveHint').textContent = '新文章（尚未保存）'; $('#title').focus();
@@ -1125,17 +1241,32 @@ function updateButtons() { const ex = !!state.current; $('#btnDelete').style.dis
 function setDirty(v) { state.dirty = v; document.title = (v ? '● ' : '') + '星星点灯 · 文章发布器'; }
 function markDirty() {
   setDirty(true);
-  if (!state.current) localStorage.setItem('bp_web_draft', JSON.stringify({ title: $('#title').value, slug: $('#slug').value, desc: $('#desc').value, cover: $('#cover').value, body: $('#body').value, tags: state.tags, cats: state.cats }));
+  if (!state.current) localStorage.setItem('bp_web_draft', JSON.stringify({ title: $('#title').value, slug: $('#slug').value, desc: $('#desc').value, cover: $('#cover').value, audio: $('#audio').value, audioVoice: $('#audioVoice').value, body: $('#body').value, tags: state.tags, cats: state.cats }));
 }
-['#title', '#slug', '#date', '#desc', '#cover', '#body'].forEach(s => $(s).addEventListener('input', () => { markDirty(); if (s === '#body' || s === '#title') updatePreview(); if (s === '#cover') updateCoverPrev(); }));
+['#title', '#slug', '#date', '#desc', '#cover', '#audio', '#body'].forEach(s => $(s).addEventListener('input', () => { markDirty(); if (s === '#body' || s === '#title') updatePreview(); if (s === '#cover') updateCoverPrev(); if (s === '#audio') updateAudioPrev(); }));
 function updateCoverPrev() { const v = $('#cover').value.trim(); const img = $('#coverPrev'); if (v) { img.src = siteUrl(v); img.style.display = 'block'; img.onerror = () => img.style.display = 'none'; } else img.style.display = 'none'; }
+function updateAudioPrev() {
+  const v = $('#audio').value.trim();
+  const voice = $('#audioVoice').value.trim();
+  const aud = $('#audioFormPrev'), clr = $('#btnAudioClear'), hint = $('#audioFormHint');
+  if (v) {
+    aud.src = siteUrl(v) + (v.includes('?') ? '&' : '?') + 't=' + Date.now();
+    aud.style.display = 'block';
+    clr.style.display = '';
+    hint.textContent = `✅ 已绑定文章语音：${v}${voice ? ' · 音色：' + voice : ''}（发布本文后，读者页自动切为真人播客播放器）`;
+  } else {
+    aud.pause(); aud.removeAttribute('src'); aud.style.display = 'none';
+    clr.style.display = 'none';
+    hint.textContent = '';
+  }
+}
 
 // ---------------- 保存/发布 ----------------
 function collect(publish) {
   const pending = document.querySelectorAll('.chips input'); pending.forEach(i => i.value && i.dispatchEvent(new Event('blur')));
   return {
     slug: $('#slug').value.trim(), originalSlug: state.current?.slug || '', extra: state.current?.extra || '', publish,
-    meta: { ...(state.current?.meta || {}), title: $('#title').value.trim(), date: toHexoDate($('#date').value), tags: state.tags, categories: state.cats, description: $('#desc').value.trim(), cover: $('#cover').value.trim() },
+    meta: { ...(state.current?.meta || {}), title: $('#title').value.trim(), date: toHexoDate($('#date').value), tags: state.tags, categories: state.cats, description: $('#desc').value.trim(), cover: $('#cover').value.trim(), audio: $('#audio').value.trim(), audio_voice: $('#audio').value.trim() ? $('#audioVoice').value.trim() : '' },
     body: $('#body').value,
   };
 }
@@ -3610,6 +3741,439 @@ $('#btnFpGenAll').onclick = async () => {
     }
   });
 };
+
+// ---------------- 🎙 免费文章语音生成（Gemini 免费 TTS + 微软 Edge 永久免费 + 本地上传 MP3） ----------------
+const ttsState = {
+  engine: ['gemini', 'edge', 'local'].includes(window.GH_STATE?.cfg?.ttsEngine) ? window.GH_STATE.cfg.ttsEngine : 'gemini',
+  edgeBridgeOk: false,
+  running: false,
+  abortCtrl: null,
+  blob: null,
+  blobUrl: '',
+  mime: 'audio/mpeg',
+  voiceLabel: '',
+  isSample: false,
+};
+
+function initTtsSelects() {
+  const C = window.BP_CORE;
+  const gm = $('#ttsGeminiModel'), gv = $('#ttsGeminiVoice'), ev = $('#ttsEdgeVoice');
+  if (gm && !gm.options.length) {
+    gm.innerHTML = C.TTS_FREE_MODELS.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
+    gm.value = window.GH_STATE?.cfg?.ttsGeminiModel || C.TTS_FREE_MODELS[0].id;
+  }
+  if (gv && !gv.options.length) {
+    gv.innerHTML = C.GEMINI_TTS_VOICES.map(v => `<option value="${esc(v.id)}">${esc(v.label)}</option>`).join('');
+    gv.value = window.GH_STATE?.cfg?.ttsGeminiVoice || C.GEMINI_TTS_VOICES[0].id;
+  }
+  if (ev && !ev.options.length) {
+    ev.innerHTML = C.EDGE_TTS_VOICES.map(v => `<option value="${esc(v.id)}">${esc(v.label)}</option>`).join('');
+    ev.value = window.GH_STATE?.cfg?.ttsEdgeVoice || C.EDGE_TTS_VOICES[0].id;
+  }
+  if ($('#ttsEdgeRate') && window.GH_STATE?.cfg?.ttsEdgeRate) $('#ttsEdgeRate').value = window.GH_STATE.cfg.ttsEdgeRate;
+  if ($('#ttsEdgeProxyUrl')) $('#ttsEdgeProxyUrl').value = window.GH_STATE?.cfg?.ttsEdgeProxyUrl || '';
+}
+
+function updateTtsTextStats() {
+  const txt = ($('#ttsScript')?.value || '').trim();
+  const len = txt.replace(/\s+/g, '').length;
+  const mins = Math.max(0.1, len / 250);
+  const chunks = window.BP_CORE.splitSpeechChunks(txt, 650).length;
+  const durStr = mins < 1 ? `约 ${Math.max(3, Math.round(mins * 60))} 秒` : `约 ${mins.toFixed(1)} 分钟`;
+  if ($('#ttsTextStats')) {
+    $('#ttsTextStats').textContent = len
+      ? `共 ${len} 字 · ${durStr}${ttsState.engine === 'gemini' ? ` · Gemini 自动分 ${chunks} 段合成` : ' · Edge 一次直出 MP3'}`
+      : '朗读文本为空';
+  }
+}
+
+function refreshTtsScriptFromEditor() {
+  const txt = window.BP_CORE.cleanTextForSpeech($('#title').value.trim(), $('#body').value, $('#ttsIncludeTitle')?.checked !== false);
+  if ($('#ttsScript')) $('#ttsScript').value = txt;
+  updateTtsTextStats();
+}
+
+function updateTtsGeminiBar() {
+  const bar = $('#ttsGeminiBar'), st = $('#ttsGeminiStatus');
+  if (!bar || !st) return;
+  const hasKey = !!window.GH_STATE?.cfg?.aiKey;
+  const modelId = $('#ttsGeminiModel')?.value || 'gemini-3.8-flash-tts';
+  const u = window.BP_CORE.ttsUsage(modelId);
+  if (!hasKey) {
+    bar.className = 'fp-bar warn';
+    st.textContent = '⚠ 尚未填写 Gemini API Key，请先点右上角「⚙ 设置」填入免费 Key（或切到右侧「⚡ 微软 Edge」免 Key 使用）';
+  } else if (u && u.dayBlocked) {
+    bar.className = 'fp-bar warn';
+    st.textContent = `🛑 本机保护计数已满（${u.todayUsed}/${u.rpd} 次），防扣费拦截中 · 可换另一个 TTS 模型、切「微软 Edge」或点右侧重置`;
+  } else {
+    bar.className = 'fp-bar ok';
+    st.textContent = `✅ Gemini 免费 TTS 已就绪 · 本机保护余量 ${u ? `${u.dayLeft}/${u.rpd}` : '充足'} 次（自动压缩为 64kbps 小体积 MP3）`;
+  }
+}
+
+async function checkEdgeTtsBridge(silent = false) {
+  const bar = $('#ttsEdgeBar'), st = $('#ttsEdgeStatus');
+  if (!bar || !st) return false;
+  const proxyUrl = ($('#ttsEdgeProxyUrl')?.value || window.GH_STATE?.cfg?.ttsEdgeProxyUrl || '').trim();
+  if (proxyUrl) {
+    ttsState.edgeBridgeOk = true;
+    bar.className = 'fp-bar ok';
+    st.textContent = `☁ 已配置自定义 Edge-TTS 云端代理（手机/电脑通用）：${proxyUrl}`;
+    return true;
+  }
+  if (!silent) { bar.className = 'fp-bar'; st.textContent = '正在检测本机免费服务桥（127.0.0.1:4568）…'; }
+  try {
+    const r = await fetch(`${FLOW_BRIDGE}/health`, { signal: AbortSignal.timeout(2000) });
+    const j = await r.json();
+    if (r.ok && j && j.ok && j.edgeTts) {
+      ttsState.edgeBridgeOk = true;
+      bar.className = 'fp-bar ok';
+      st.textContent = '⚡ 本机微软 Edge 神经语音已就绪（永久免费 · 无限次 · 零 Key）';
+      return true;
+    }
+    if (r.ok && j && j.ok && !j.edgeTts) {
+      ttsState.edgeBridgeOk = false;
+      bar.className = 'fp-bar warn';
+      st.textContent = '⚠ 本机桥已启动，但尚未检测到 edge-tts（请重启最新「启动Flow免费生图.bat」或运行 pip install edge-tts）';
+      return false;
+    }
+  } catch (_) {}
+  ttsState.edgeBridgeOk = false;
+  bar.className = 'fp-bar warn';
+  st.textContent = '⚠ 未检测到本机服务桥（电脑双击「启动Flow免费生图.bat」即可用微软 Edge 永久免费语音；手机或不开电脑时请选左侧「🌟 谷歌 Gemini 免费 TTS」）';
+  return false;
+}
+
+function syncTtsEngineUI() {
+  const eng = ttsState.engine;
+  $('#ttsEngineTags')?.querySelectorAll('[data-ttseng]').forEach(b => b.classList.toggle('on', b.dataset.ttseng === eng));
+  if ($('#ttsGeminiPanel')) $('#ttsGeminiPanel').style.display = eng === 'gemini' ? 'grid' : 'none';
+  if ($('#ttsEdgePanel')) $('#ttsEdgePanel').style.display = eng === 'edge' ? 'grid' : 'none';
+  if ($('#ttsLocalPanel')) $('#ttsLocalPanel').style.display = eng === 'local' ? 'grid' : 'none';
+  if ($('#ttsScriptWrap')) $('#ttsScriptWrap').style.display = eng === 'local' ? 'none' : 'grid';
+  if (eng === 'gemini') updateTtsGeminiBar();
+  if (eng === 'edge') checkEdgeTtsBridge(false);
+  updateTtsTextStats();
+}
+
+function openTtsModal() {
+  initTtsSelects();
+  refreshTtsScriptFromEditor();
+  openModal('ttsModal');
+  syncTtsEngineUI();
+}
+function closeTtsModal() {
+  if (ttsState.running && ttsState.abortCtrl) {
+    if (!confirm('语音正在生成中，确定取消并关闭吗？')) return;
+    ttsState.abortCtrl.abort();
+  }
+  const aud = $('#ttsPreviewAudio');
+  if (aud) aud.pause();
+  closeModal('ttsModal');
+}
+
+// 解码 Gemini 返回的 audio/wav 或 audio/L16;codec=pcm;rate=24000 为单声道 Int16 PCM
+function decodeGeminiAudioToPcm(b64, mimeType) {
+  const bin = atob(String(b64 || '').replace(/\s/g, ''));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const view = new DataView(bytes.buffer);
+  const isWav = bytes.length >= 44 &&
+    bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+    bytes[8] === 0x57 && bytes[9] === 0x41 && bytes[10] === 0x56 && bytes[11] === 0x45;
+  if (isWav) {
+    let sampleRate = 24000, channels = 1, bits = 16, dataOff = 44, dataLen = bytes.length - 44;
+    let off = 12;
+    while (off + 8 <= bytes.length) {
+      const id = String.fromCharCode(bytes[off], bytes[off + 1], bytes[off + 2], bytes[off + 3]);
+      const sz = view.getUint32(off + 4, true);
+      if (id === 'fmt ' && off + 24 <= bytes.length) {
+        channels = view.getUint16(off + 10, true) || 1;
+        sampleRate = view.getUint32(off + 12, true) || 24000;
+        bits = view.getUint16(off + 22, true) || 16;
+      } else if (id === 'data') {
+        dataOff = off + 8;
+        dataLen = Math.min(sz, bytes.length - dataOff);
+        break;
+      }
+      off += 8 + sz + (sz & 1);
+    }
+    const sampleCount = Math.floor(dataLen / (bits / 8) / channels);
+    const pcm = new Int16Array(sampleCount);
+    if (bits === 16) {
+      for (let i = 0; i < sampleCount; i++) {
+        pcm[i] = view.getInt16(dataOff + i * 2 * channels, true);
+      }
+    }
+    return { pcm, sampleRate };
+  }
+  // 原始 L16 PCM（如 gemini-2.5-flash-preview-tts）
+  const rm = String(mimeType || '').match(/rate=(\d+)/i);
+  const sampleRate = rm ? Number(rm[1]) : 24000;
+  const sampleCount = Math.floor(bytes.length / 2);
+  const pcm = new Int16Array(sampleCount);
+  for (let i = 0; i < sampleCount; i++) pcm[i] = view.getInt16(i * 2, true);
+  return { pcm, sampleRate };
+}
+
+function concatPcmChunks(chunks, sampleRate, gapSec = 0.35) {
+  const gapLen = Math.round(sampleRate * gapSec);
+  let total = 0;
+  chunks.forEach((c, i) => { total += c.length + (i < chunks.length - 1 ? gapLen : 0); });
+  const out = new Int16Array(total);
+  let pos = 0;
+  chunks.forEach((c, i) => {
+    out.set(c, pos);
+    pos += c.length;
+    if (i < chunks.length - 1) pos += gapLen;
+  });
+  return out;
+}
+
+async function encodePcmToMp3Blob(pcm, sampleRate = 24000, kbps = 64, onProgress) {
+  if (typeof window.lamejs === 'undefined' || !window.lamejs.Mp3Encoder) {
+    throw new Error('MP3 编码器未加载，请刷新页面后重试');
+  }
+  const encoder = new window.lamejs.Mp3Encoder(1, sampleRate, kbps);
+  const blockSize = 1152 * 16;
+  const mp3Parts = [];
+  for (let i = 0; i < pcm.length; i += blockSize) {
+    const slice = pcm.subarray(i, Math.min(i + blockSize, pcm.length));
+    const buf = encoder.encodeBuffer(slice);
+    if (buf.length > 0) mp3Parts.push(new Uint8Array(buf));
+    if (i % (blockSize * 8) === 0) {
+      if (onProgress) onProgress(Math.min(99, Math.round((i / pcm.length) * 100)));
+      await new Promise(r => setTimeout(r, 0));
+    }
+  }
+  const end = encoder.flush();
+  if (end.length > 0) mp3Parts.push(new Uint8Array(end));
+  if (onProgress) onProgress(100);
+  return new Blob(mp3Parts, { type: 'audio/mpeg' });
+}
+
+function showTtsResult(blob, voiceLabel, isSample) {
+  if (ttsState.blobUrl) { try { URL.revokeObjectURL(ttsState.blobUrl); } catch (_) {} }
+  ttsState.blob = blob;
+  ttsState.mime = blob.type || 'audio/mpeg';
+  ttsState.blobUrl = URL.createObjectURL(blob);
+  ttsState.voiceLabel = voiceLabel;
+  ttsState.isSample = !!isSample;
+  const aud = $('#ttsPreviewAudio');
+  aud.src = ttsState.blobUrl;
+  const mb = (blob.size / (1024 * 1024)).toFixed(2);
+  $('#ttsResultInfo').textContent = `${isSample ? '试听片段 · ' : ''}${mb} MB · ${voiceLabel}`;
+  $('#btnTtsUpload').textContent = isSample ? '☁ 上传此试听片段到本文' : '☁ 上传 MP3 并绑定到本文';
+  $('#ttsResultBox').style.display = 'grid';
+  aud.onloadedmetadata = () => {
+    if (Number.isFinite(aud.duration) && aud.duration > 0) {
+      const m = Math.floor(aud.duration / 60), s = Math.round(aud.duration % 60);
+      $('#ttsResultInfo').textContent = `${isSample ? '试听片段 · ' : ''}${mb} MB · ${m}分${pad(s)}秒 · ${voiceLabel}`;
+    }
+  };
+}
+
+function setTtsRunning(running, pct = 0, msg = '') {
+  ttsState.running = running;
+  $('#btnTtsSample').disabled = running;
+  $('#btnTtsGenFull').disabled = running;
+  $('#btnTtsCancel').style.display = running ? '' : 'none';
+  $('#ttsProgWrap').style.display = running || pct > 0 ? 'block' : 'none';
+  $('#ttsProgBar').style.width = Math.max(0, Math.min(100, pct)) + '%';
+  if (msg) $('#ttsStatus').textContent = msg;
+}
+
+async function runTtsGenerate(isSample) {
+  const fullText = ($('#ttsScript')?.value || '').trim();
+  if (!fullText) return toast('朗读正文为空，请先写文章内容', 'err');
+  const text = isSample ? fullText.slice(0, 120) : fullText;
+  const eng = ttsState.engine;
+  ttsState.abortCtrl = new AbortController();
+  const signal = ttsState.abortCtrl.signal;
+
+  try {
+    if (eng === 'gemini') {
+      const modelId = $('#ttsGeminiModel').value || 'gemini-3.8-flash-tts';
+      const voiceId = $('#ttsGeminiVoice').value || 'Vindemiatrix';
+      const voiceMeta = window.BP_CORE.GEMINI_TTS_VOICES.find(x => x.id === voiceId);
+      const shortName = voiceMeta ? voiceMeta.label.split('·')[0].trim() : voiceId;
+      const chunks = isSample ? [text] : window.BP_CORE.splitSpeechChunks(text, 650);
+      const pcmList = [];
+      let sr = 24000;
+      for (let i = 0; i < chunks.length; i++) {
+        if (signal.aborted) throw new Error('已取消语音生成');
+        const basePct = Math.round((i / chunks.length) * 80);
+        setTtsRunning(true, Math.max(5, basePct), `正在用 Gemini 合成第 ${i + 1} / ${chunks.length} 段（${shortName}）…`);
+        const res = await window.BP_CORE.callGeminiTTS(chunks[i], { model: modelId, voice: voiceId, signal });
+        const dec = decodeGeminiAudioToPcm(res.b64, res.mimeType);
+        sr = dec.sampleRate || 24000;
+        pcmList.push(dec.pcm);
+        updateTtsGeminiBar();
+      }
+      setTtsRunning(true, 85, '全部段落合成完毕，正在压缩为 64kbps 小体积 MP3…');
+      const merged = pcmList.length === 1 ? pcmList[0] : concatPcmChunks(pcmList, sr, 0.35);
+      const mp3Blob = await encodePcmToMp3Blob(merged, sr, 64, p => {
+        setTtsRunning(true, 85 + Math.round(p * 0.15), `正在压缩为 MP3（${p}%）…`);
+      });
+      showTtsResult(mp3Blob, `Gemini · ${shortName}`, isSample);
+      setTtsRunning(false, 100, isSample ? '试听片段生成完成！点下方播放试听' : '🎉 全文 MP3 生成完成！试听满意后点「上传 MP3 并绑定到本文」');
+      toast(isSample ? '试听片段已生成' : '全文 MP3 生成完成！', 'ok');
+    } else if (eng === 'edge') {
+      const voiceId = $('#ttsEdgeVoice').value || 'zh-CN-XiaoxiaoNeural';
+      const rate = $('#ttsEdgeRate').value || '-5%';
+      const voiceMeta = window.BP_CORE.EDGE_TTS_VOICES.find(x => x.id === voiceId);
+      const shortName = voiceMeta ? voiceMeta.label.split('·')[0].trim() : voiceId;
+      const proxyUrl = ($('#ttsEdgeProxyUrl')?.value || window.GH_STATE?.cfg?.ttsEdgeProxyUrl || '').trim();
+      setTtsRunning(true, 25, `正在用微软 Edge 神经语音合成（${shortName}，永久免费）…`);
+      let mp3Blob;
+      if (proxyUrl) {
+        const rateNum = Number(rate.replace('%', '')) || 0;
+        const speed = Math.max(0.5, Math.min(2, 1 + rateNum / 100));
+        const r = await fetch(proxyUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model: 'tts-1', input: text, voice: voiceId, response_format: 'mp3', speed }),
+          signal,
+        });
+        if (!r.ok) {
+          const errTxt = await r.text().catch(() => '');
+          throw new Error(`云端 Edge-TTS 代理返回 HTTP ${r.status}：${errTxt.slice(0, 120)}`);
+        }
+        mp3Blob = await r.blob();
+        if (!mp3Blob.type) mp3Blob = new Blob([await mp3Blob.arrayBuffer()], { type: 'audio/mpeg' });
+      } else {
+        const r = await fetch(`${FLOW_BRIDGE}/tts/edge`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, voice: voiceId, rate }),
+          signal,
+        }).catch(() => {
+          throw new Error('连不上本机服务桥（127.0.0.1:4568）。请先在电脑双击「启动Flow免费生图.bat」；若在手机上请切到「🌟 谷歌 Gemini 免费 TTS」');
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || !j.ok || !j.dataUrl) throw new Error(j.error || `本机 Edge 语音返回 HTTP ${r.status}`);
+        const bin = atob(j.dataUrl.split(',')[1] || '');
+        const u8 = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        mp3Blob = new Blob([u8], { type: 'audio/mpeg' });
+      }
+      showTtsResult(mp3Blob, `Edge · ${shortName}`, isSample);
+      setTtsRunning(false, 100, isSample ? '试听片段生成完成！点下方播放试听' : '🎉 全文 MP3 生成完成！试听满意后点「上传 MP3 并绑定到本文」');
+      toast(isSample ? 'Edge 试听片段已生成' : 'Edge 全文 MP3 生成完成！', 'ok');
+    }
+  } catch (e) {
+    setTtsRunning(false, 0, '生成失败：' + (e.message || e));
+    if (!/已取消/.test(e.message || '')) toast(e.message || '语音生成失败', 'err');
+    updateTtsGeminiBar();
+  } finally {
+    ttsState.abortCtrl = null;
+  }
+}
+
+function blobToBase64DataUrl(blob, fallbackMime = 'audio/mpeg') {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => {
+      let s = String(r.result || '');
+      if (s.startsWith('data:;base64,')) s = `data:${fallbackMime};base64,` + s.slice('data:;base64,'.length);
+      resolve(s);
+    };
+    r.onerror = () => reject(new Error('音频编码读取失败'));
+    r.readAsDataURL(blob);
+  });
+}
+
+$('#btnTtsOpen').onclick = openTtsModal;
+$('#btnTtsToolbar').onclick = openTtsModal;
+$('#btnAudioClear').onclick = () => {
+  if (!confirm('确定解除当前文章的语音绑定吗？（发布后前台将回退为浏览器默认朗读）')) return;
+  $('#audio').value = '';
+  $('#audioVoice').value = '';
+  updateAudioPrev();
+  markDirty();
+  toast('已解除语音绑定，记得点「🚀 发布到网站」保存修改', 'ok');
+};
+$('#ttsEngineTags')?.querySelectorAll('[data-ttseng]').forEach(b => b.onclick = async () => {
+  ttsState.engine = b.dataset.ttseng;
+  try { await api('/api/config', { ttsEngine: ttsState.engine }); } catch (_) {}
+  syncTtsEngineUI();
+});
+$('#ttsGeminiModel')?.addEventListener('change', async () => {
+  try { await api('/api/config', { ttsGeminiModel: $('#ttsGeminiModel').value }); } catch (_) {}
+  updateTtsGeminiBar();
+});
+$('#ttsGeminiVoice')?.addEventListener('change', async () => {
+  try { await api('/api/config', { ttsGeminiVoice: $('#ttsGeminiVoice').value }); } catch (_) {}
+});
+$('#ttsEdgeVoice')?.addEventListener('change', async () => {
+  try { await api('/api/config', { ttsEdgeVoice: $('#ttsEdgeVoice').value }); } catch (_) {}
+});
+$('#ttsEdgeRate')?.addEventListener('change', async () => {
+  try { await api('/api/config', { ttsEdgeRate: $('#ttsEdgeRate').value }); } catch (_) {}
+});
+$('#btnTtsSaveProxy')?.addEventListener('click', async () => {
+  await api('/api/config', { ttsEdgeProxyUrl: $('#ttsEdgeProxyUrl').value.trim() });
+  checkEdgeTtsBridge(false);
+  toast('已保存 Edge-TTS 代理地址', 'ok');
+});
+$('#btnTtsEdgeCheck')?.addEventListener('click', () => withBusy($('#btnTtsEdgeCheck'), () => checkEdgeTtsBridge(false)));
+$('#btnTtsResetQuota')?.addEventListener('click', () => {
+  const m = $('#ttsGeminiModel').value;
+  if (!confirm(`确认重置「${m}」今日的本机语音保护计数吗？（请先确认 Google AI Studio 免费额度仍有余量）`)) return;
+  window.BP_CORE.resetTtsUsage(m);
+  updateTtsGeminiBar();
+  toast('已重置今日 TTS 本机保护计数', 'ok');
+});
+$('#ttsIncludeTitle')?.addEventListener('change', refreshTtsScriptFromEditor);
+$('#btnTtsRefreshText')?.addEventListener('click', () => { refreshTtsScriptFromEditor(); toast('已从当前正文重新提取纯文本', 'ok'); });
+$('#ttsScript')?.addEventListener('input', updateTtsTextStats);
+$('#btnTtsSample')?.addEventListener('click', () => runTtsGenerate(true));
+$('#btnTtsGenFull')?.addEventListener('click', () => runTtsGenerate(false));
+$('#btnTtsCancel')?.addEventListener('click', () => { if (ttsState.abortCtrl) ttsState.abortCtrl.abort(); });
+$('#btnTtsPickLocal')?.addEventListener('click', () => $('#ttsFilePick').click());
+$('#ttsFilePick')?.addEventListener('change', e => {
+  const f = e.target.files?.[0];
+  e.target.value = '';
+  if (!f) return;
+  if (f.size > 24 * 1024 * 1024) return toast('音频文件超过 24MB，请先压缩为 MP3 再上传', 'err');
+  showTtsResult(f, `本地音频 · ${f.name.replace(/\.[^.]+$/, '').slice(0, 18)}`, false);
+  toast('已载入本地音频，可试听后上传绑定', 'ok');
+});
+$('#btnTtsDownload')?.addEventListener('click', () => {
+  if (!ttsState.blobUrl) return;
+  const a = document.createElement('a');
+  a.href = ttsState.blobUrl;
+  a.download = ($('#slug').value.trim() || 'article-audio') + '.mp3';
+  a.click();
+});
+$('#btnTtsUpload')?.addEventListener('click', async () => {
+  if (!ttsState.blob) return toast('请先生成或选择语音文件', 'err');
+  if (ttsState.isSample && !confirm('当前选中的只是「前 120 字试听片段」，确定要把它上传绑定到本文吗？')) return;
+  await withBusy($('#btnTtsUpload'), async () => {
+    try {
+      let slug = $('#slug').value.trim();
+      if (!slug) {
+        if ($('#title').value.trim()) {
+          slug = await genSlug(true);
+        }
+        if (!slug) {
+          slug = 'post-' + nowLocal().replace(/[-:T]/g, '').slice(0, 12);
+          $('#slug').value = slug;
+        }
+      }
+      const dataUrl = await blobToBase64DataUrl(ttsState.blob, ttsState.mime || 'audio/mpeg');
+      const r = await api('/api/upload-audio', { slug, data: dataUrl });
+      $('#audio').value = r.url;
+      $('#audioVoice').value = ttsState.voiceLabel || '';
+      updateAudioPrev();
+      markDirty();
+      toast('✅ 语音已上传到 GitHub 并绑定本文！点「🚀 发布到网站」即可生效', 'ok');
+      closeTtsModal();
+    } catch (e) {
+      showLog('❌ 上传文章语音失败', esc(e.message) + failTip(e), [e.log || e.message]);
+    }
+  });
+});
 
 // ---------------- 免费语音朗读（浏览器本机 Web Speech，零费用） ----------------
 const readState = { chunks: [], idx: 0, playing: false, paused: false };

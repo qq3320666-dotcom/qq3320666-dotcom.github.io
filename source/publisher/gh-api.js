@@ -13,6 +13,12 @@
     sfKey: '',
     sfModel: 'Kwai-Kolors/Kolors',
     imgEngine: 'siliconflow',
+    ttsEngine: 'gemini',
+    ttsGeminiModel: 'gemini-3.8-flash-tts',
+    ttsGeminiVoice: 'Vindemiatrix',
+    ttsEdgeVoice: 'zh-CN-XiaoxiaoNeural',
+    ttsEdgeRate: '-5%',
+    ttsEdgeProxyUrl: '',
   };
   let cfg;
   try { cfg = { ...DEF, ...(JSON.parse(localStorage.getItem('bp_gh_cfg') || '{}')) }; }
@@ -141,6 +147,7 @@
     postsCache = full.map(p => ({
       slug: p.slug, title: p.meta.title, date: String(p.meta.date || ''),
       categories: p.meta.categories || [], tags: p.meta.tags || [],
+      audio: p.meta.audio || '',
     })).sort((a, b) => (b.date > a.date ? 1 : -1));
     window.BP_POSTS = postsCache;
     return postsCache;
@@ -277,6 +284,45 @@
       if (treeCache) treeCache.push({ path, sha: '' });
       return { url: `/img/posts/${month}/${fname}` };
     },
+    'POST /api/upload-audio': async (_req, _u, body) => {
+      const slug = C.safeSlug(body.slug);
+      const raw = String(body.data || '');
+      const m = raw.match(/^data:(audio\/[\w+.-]+|application\/octet-stream);base64,(.+)$/i);
+      if (!m) throw new Error('只支持 MP3 / M4A / WAV 音频文件');
+      const mime = m[1].toLowerCase();
+      const b64 = m[2].replace(/\s/g, '');
+      const extMap = { 'audio/mpeg': '.mp3', 'audio/mp3': '.mp3', 'audio/mp4': '.m4a', 'audio/x-m4a': '.m4a', 'audio/aac': '.m4a', 'audio/ogg': '.ogg', 'audio/wav': '.wav', 'audio/x-wav': '.wav' };
+      const ext = extMap[mime] || '.mp3';
+      const approxBytes = Math.floor(b64.length * 0.75);
+      if (approxBytes > 24 * 1024 * 1024) throw new Error('音频文件超过 24MB，请压缩后再上传');
+      const path = `source/audio/${slug}${ext}`;
+      const doPut = async (forceTree) => {
+        const tree = await getTree(forceTree);
+        const entry = findInTree(tree, path);
+        try {
+          return await gh('PUT', `/repos/${cfg.owner}/${cfg.repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}`,
+            { message: `上传文章语音：${slug}${ext}`, content: b64, branch: cfg.branch, ...(entry ? { sha: entry.sha } : {}) });
+        } catch (e) {
+          if (e.status === 409 && !forceTree) return doPut(true);
+          throw e;
+        }
+      };
+      const j = await doPut(false);
+      if (treeCache) {
+        const idx = treeCache.findIndex(x => x.path === path);
+        const sha = j?.content?.sha || '';
+        if (idx >= 0) treeCache[idx] = { path, sha }; else treeCache.push({ path, sha });
+      }
+      return { ok: true, url: `/audio/${slug}${ext}`, size: approxBytes };
+    },
+    'POST /api/delete-audio': async (_req, _u, body) => {
+      const audioUrl = String(body.audio || '').trim();
+      const m = audioUrl.match(/^\/audio\/([^/]+\.(?:mp3|m4a|ogg|wav))$/i);
+      if (!m) return { ok: true, skipped: true };
+      const path = `source/audio/${m[1]}`;
+      await removeFile(path, `删除文章语音：${m[1]}`);
+      return { ok: true, path };
+    },
     'POST /api/config': async (_req, _u, body) => {
       if (typeof body.siteUrl === 'string' && body.siteUrl.trim()) cfg.siteUrl = body.siteUrl.trim();
       if (typeof body.branch === 'string' && body.branch.trim()) { cfg.branch = body.branch.trim(); treeCache = postsCache = postsFullCache = null; }
@@ -291,6 +337,12 @@
       if (body.clearSfKey) cfg.sfKey = '';
       if (typeof body.sfModel === 'string' && body.sfModel.trim()) cfg.sfModel = body.sfModel.trim();
       if (typeof body.imgEngine === 'string' && body.imgEngine.trim()) cfg.imgEngine = body.imgEngine.trim();
+      if (typeof body.ttsEngine === 'string' && body.ttsEngine.trim()) cfg.ttsEngine = body.ttsEngine.trim();
+      if (typeof body.ttsGeminiModel === 'string' && body.ttsGeminiModel.trim()) cfg.ttsGeminiModel = body.ttsGeminiModel.trim();
+      if (typeof body.ttsGeminiVoice === 'string' && body.ttsGeminiVoice.trim()) cfg.ttsGeminiVoice = body.ttsGeminiVoice.trim();
+      if (typeof body.ttsEdgeVoice === 'string' && body.ttsEdgeVoice.trim()) cfg.ttsEdgeVoice = body.ttsEdgeVoice.trim();
+      if (typeof body.ttsEdgeRate === 'string' && body.ttsEdgeRate.trim()) cfg.ttsEdgeRate = body.ttsEdgeRate.trim();
+      if (typeof body.ttsEdgeProxyUrl === 'string') cfg.ttsEdgeProxyUrl = body.ttsEdgeProxyUrl.trim();
       saveCfg();
       return { ok: true, config: { ...cfg, token: undefined, aiApiKey: undefined, sfKey: undefined, proxyEffective: '浏览器直连 GitHub' }, ai: C.aiPublic() };
     },
