@@ -7,6 +7,8 @@ categories:
 description: "**一句话功能**：你只管和 Antigravity 提需求、定方向，扫仓库/改代码/跑测试默认派给本机免费离线模型（RTX 4050 + Ollama），代码不离本机且绝不偷切云端；需要提速或白嫖限免算力时，可按单个非敏感项目手动切换“本地+云端混合 / 纯云端 DeepSeek / WorkBuddy 限免 CLI”，用完自动切回纯本地。"
 ---
 
+# DSH本地总控 · 最新使用与回滚说明（四档完整版）
+
 > 更新日期：2026-12-25  
 > 锁定版本：`@deepseek-ai/dsh@0.2.2-rc.5` · `@zseven-w/dsh-crew@0.1.0-rc.15` · `pnpm@10.12.1` · `Ollama 0.40.26` · `@tencent-ai/codebuddy-code@2.191.9`  
 > 本机模型：`qwen2.5-coder:7b`（存放在 `E:\OllamaModels`，8192 上下文，FlashAttention + `q8_0` KV 缓存，实测 ~24.7 tok/s）
@@ -21,7 +23,8 @@ description: "**一句话功能**：你只管和 Antigravity 提需求、定方�
 | 档位 | 口令 | 适用场景 | 底层模型与费用 | 安全护栏 |
 |---|---|---|---|---|
 | **1. 纯本地（默认）** | `开启DSH` / `切回本地` | 隐私 / 公司 / 保密项目 | 本机 `qwen2.5-coder:7b`（**0 元**） | 硬锁 `mode: "hub"`，断线直接报错，**绝不自动回落云端** |
-| **2. 本地+云端混合** | `切混合 <路径>` | 非敏感项目省钱提速 | `ds-flash` 跑本机免费 Ollama；`ds-pro` 跑官方 DeepSeek Pro | 扫敏感文件 + 消费上限 & 新加坡峰时提醒，用完自动清 Key 回本地 |
+| **2A. 本地+WorkBuddy 免费混合** | `切免费混合 <路径>` / `切混合 WorkBuddy <路径>` | 非敏感项目 **0 元白嫖提速** | 简单活跑本机免费 Ollama；难活跑官方 WorkBuddy CLI（`hy4.1-flash-free`，**0 积分**） | 扫敏感文件 + 限免期自动检测（至 2027-01-31 全天免费）+ 提醒顶掉桌面端，用完自动回本地 |
+| **2B. 本地+DeepSeek 混合** | `切混合 <路径>` | 非敏感项目省钱提速 | `ds-flash` 跑本机免费 Ollama；`ds-pro` 跑官方 DeepSeek Pro | 扫敏感文件 + 消费上限 & 新加坡峰时提醒，用完自动清 Key 回本地 |
 | **3. 纯云端 DeepSeek** | `切云端 <路径> [flash\|pro]` | 公开项目全速冲刺 | 官方 `deepseek-v4-flash` / `pro`（读 `.env`） | 扫敏感文件 + 消费上限 & 新加坡峰时提醒，用完自动回本地 |
 | **4. WorkBuddy 限免 CLI** | `切WorkBuddy <路径>` | 非敏感项目白嫖云端算力 | 官方 `codebuddy` CLI（`hy4.1-flash-free`，**0 积分**） | 扫敏感文件 + 限免期自动检测（2026-12-24~2027-01-31 全天免费）+ 提醒会顶掉桌面端 |
 
