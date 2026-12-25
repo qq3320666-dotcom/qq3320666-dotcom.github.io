@@ -123,10 +123,14 @@
       avatar: https://favicon.im/wordscape.imyai.top
       descr: 3D互背单词
 
-- class_name: 电影
+- class_name: 读书
   class_desc:
   link_list:
-    - name: ​奈飞工厂
-      link: https://www.netflixgc.com/
-      avatar: https://favicon.im/www.netflixgc.com
-      descr: 一个专注奈飞（Netflix）影视资源整合​ 的在线平台，提供 ​最新电影、剧集、动漫及综艺​ 的免费观看服务。
+    - name: 时光图书馆
+      link: https://atimebook.com/
+      avatar: https://favicon.im/atimebook.com
+      descr: 提供老照片、老课本、民国杂志、古籍善本、连环画等经典怀旧资源，一站式获取和下载海量珍稀历史文献
+    - name: SLUM
+      link: https://open-slum.org/
+      avatar: https://favicon.im/open-slum.org
+      descr: 是一个实时监控全球各大“影子图书馆”（Shadow Libraries）网站可用性状态的开源仪表盘工具
