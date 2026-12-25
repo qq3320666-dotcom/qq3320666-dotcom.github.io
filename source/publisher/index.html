@@ -931,9 +931,9 @@ main.links-mode aside,main.links-mode .editor{display:none}
 <input type="file" id="filePick" accept="image/*" multiple hidden>
 <input type="file" id="mdPick" accept=".md,.markdown,.txt" hidden>
 
-<script src="core.js?v=20261225f"></script>
-<script src="gh-api.js?v=20261225f"></script>
-<script src="frameworks.js?v=20261225f"></script>
+<script src="core.js?v=20261225g"></script>
+<script src="gh-api.js?v=20261225g"></script>
+<script src="frameworks.js?v=20261225g"></script>
 <script>
 const $ = s => document.querySelector(s);
 const state = { info: null, current: null /* {slug, extra} 或 null=新文章 */, tags: [], cats: [], dirty: false, coverMode: false, view: localStorage.getItem('bp_view') || 'split' };
@@ -3247,12 +3247,23 @@ function ratioToDims(ratio, forSf = false) {
     : { '16:9': [1280, 720], '4:3': [1024, 768], '3:2': [1152, 768], '1:1': [1024, 1024], '9:16': [720, 1280] };
   return map[ratio] || map['16:9'];
 }
-function blobToDataUrl(blob) {
-  return new Promise((resolve, reject) => {
+async function blobToDataUrl(blob) {
+  let target = blob;
+  if (!blob.type || !blob.type.startsWith('image/')) {
+    const ab = await blob.arrayBuffer();
+    const u = new Uint8Array(ab.slice(0, 12));
+    let mime = 'image/png';
+    if (u[0] === 0xFF && u[1] === 0xD8) mime = 'image/jpeg';
+    else if (u[0] === 0x89 && u[1] === 0x50 && u[2] === 0x4E && u[3] === 0x47) mime = 'image/png';
+    else if (u[0] === 0x52 && u[1] === 0x49 && u[2] === 0x46 && u[3] === 0x46 && u[8] === 0x57 && u[9] === 0x45) mime = 'image/webp';
+    else if (u[0] === 0x47 && u[1] === 0x49 && u[2] === 0x46) mime = 'image/gif';
+    target = new Blob([ab], { type: mime });
+  }
+  return await new Promise((resolve, reject) => {
     const r = new FileReader();
     r.onload = () => resolve(String(r.result || ''));
     r.onerror = () => reject(new Error('图片读取失败'));
-    r.readAsDataURL(blob);
+    r.readAsDataURL(target);
   });
 }
 function syncFpEngineUI() {
@@ -3522,7 +3533,7 @@ async function applyFlowImageAt(idx, btn) {
   await withBusy(btn, async () => {
     try {
       if (!it.uploadedUrl) {
-        if (it.isExternalOnly || !String(it.dataUrl).startsWith('data:image/')) {
+        if (it.isExternalOnly || !String(it.dataUrl).startsWith('data:')) {
           throw new Error('当前图片链接不支持浏览器直接转存，请先点击右侧预览图另存为，再直接粘贴或上传进文章（硅基流动原链 1 小时后过期，不建议直接外链）');
         }
         const safeName = (it.role === 'cover' ? 'cover-' : 'img-') + (it.fileName || 'flow.jpg');

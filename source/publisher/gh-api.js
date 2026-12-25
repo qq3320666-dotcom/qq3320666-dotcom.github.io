@@ -247,10 +247,23 @@
       logs: ['网页版所有改动都已直接提交到 GitHub，无需额外推送'],
     }),
     'POST /api/upload': async (_req, _u, body) => {
-      const m = String(body.data || '').match(/^data:(image\/[\w+.-]+);base64,(.+)$/);
-      if (!m) throw new Error('只支持图片');
+      const raw = String(body.data || '');
+      let m = raw.match(/^data:(image\/[\w+.-]+);base64,(.+)$/);
+      let mime = m ? m[1] : '';
+      let b64 = m ? m[2] : '';
+      if (!m) {
+        const m2 = raw.match(/^data:([^;]*);base64,(.+)$/);
+        if (m2) {
+          b64 = m2[2];
+          if (b64.startsWith('iVBOR')) mime = 'image/png';
+          else if (b64.startsWith('/9j/')) mime = 'image/jpeg';
+          else if (b64.startsWith('UklGR')) mime = 'image/webp';
+          else if (b64.startsWith('R0lGOD')) mime = 'image/gif';
+        }
+      }
+      if (!mime || !b64) throw new Error('只支持图片');
       const extMap = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/gif': '.gif', 'image/webp': '.webp', 'image/svg+xml': '.svg' };
-      const ext = extMap[m[1]] || '.png';
+      const ext = extMap[mime] || '.png';
       const now = new Date();
       const month = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
       const base = String(body.name || 'image').replace(/\.[^.]+$/, '').replace(/[^\p{L}\p{N}_-]+/gu, '-').slice(0, 40) || 'image';
@@ -260,7 +273,7 @@
       const tree = await getTree();
       const entry = findInTree(tree, path);
       await gh('PUT', `/repos/${cfg.owner}/${cfg.repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}`,
-        { message: `上传图片：${fname}`, content: m[2], branch: cfg.branch, ...(entry ? { sha: entry.sha } : {}) });
+        { message: `上传图片：${fname}`, content: b64, branch: cfg.branch, ...(entry ? { sha: entry.sha } : {}) });
       if (treeCache) treeCache.push({ path, sha: '' });
       return { url: `/img/posts/${month}/${fname}` };
     },
