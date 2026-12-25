@@ -12,7 +12,7 @@
     aiModel: 'gemini-3.5-flash-lite',
     sfKey: '',
     sfModel: 'Kwai-Kolors/Kolors',
-    imgEngine: 'pollinations',
+    imgEngine: 'siliconflow',
   };
   let cfg;
   try { cfg = { ...DEF, ...(JSON.parse(localStorage.getItem('bp_gh_cfg') || '{}')) }; }
