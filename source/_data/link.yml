@@ -122,3 +122,11 @@
       link: https://wordscape.imyai.top/
       avatar: https://favicon.im/wordscape.imyai.top
       descr: 3D互背单词
+
+- class_name: 电影
+  class_desc:
+  link_list:
+    - name: ​奈飞工厂
+      link: https://www.netflixgc.com/
+      avatar: https://favicon.im/www.netflixgc.com
+      descr: 一个专注奈飞（Netflix）影视资源整合​ 的在线平台，提供 ​最新电影、剧集、动漫及综艺​ 的免费观看服务。
