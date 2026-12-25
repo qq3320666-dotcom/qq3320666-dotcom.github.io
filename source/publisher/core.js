@@ -717,17 +717,44 @@ const AI_PROMPTS = {
 ${String(c.body || '').slice(0, 9000)}`,
   planImages: (c) => {
     const count = Math.max(1, Math.min(4, Number(c.count) || 3));
-    return `你是中文博客「星星点灯」的视觉艺术总监，专门为文章策划 **Google Flow (Nano Banana 3)** 电影感摄影/纪实插图方案，用来打破长文视觉疲劳、瞬间吸住读者视线。
+    const styleKey = c.style || 'raw_photo';
+    const styleSpecs = {
+      raw_photo: {
+        name: '📱 纪实手机直拍（最去 AI 味 · 真实中国日常空镜/手部细节）',
+        rules: [
+          '模拟真实普通人用手机或理光街拍机随手拍出的纪实直出照片：英文提示词优先使用 `candid raw snapshot taken on iPhone 15 Pro, unedited documentary realism, natural flat ambient light, slight everyday clutter, authentic Chinese urban/home setting, subtle natural imperfections, muted true-to-life colors`。',
+          '【强烈避开人脸特写】AI 最容易在正脸和油腻打光上露馅！优先画「物件特写（收据、桌面、餐盒、茶杯、旧物件）、手部动作、环境空镜、窗外街景或远远的模糊背影」，尽量不要画清晰的人物正脸或半侧脸特写！',
+          '【绝对禁用 AI 油腻词】严禁在 prompt 中出现 `cinematic, dramatic lighting, glowing, masterpiece, 8k, hyperrealistic, photorealistic, studio lighting, volumetric light, bokeh, teal and orange, neon, dreamy, ultra detailed`——这些词会触发廉价油腻 AI 塑料滤镜！',
+        ],
+      },
+      editorial_film: {
+        name: '🎞 杂志人文纪实（低饱和自然光 · 《人物》/三联杂志质感）',
+        rules: [
+          '模拟《三联生活周刊》《人物》等严肃中文杂志的现场人文摄影：使用 `editorial documentary photograph on 35mm Kodak Portra 400, overcast natural window light, quiet authentic Chinese daily environment, understated muted palette, honest unposed composition, natural grain`。',
+          '画面克制冷静、有呼吸感与故事留白，优先拍真实环境、背影、手部细节与生活物件，避免夸张情绪表演和假精致样板间。',
+          '【绝对禁用 AI 油腻词】严禁出现 `cinematic, dramatic lighting, glowing, masterpiece, 8k, hyperrealistic, studio lighting, neon, oversaturated, smooth skin`。',
+        ],
+      },
+      magazine_illo: {
+        name: '✏️ 杂志极简手绘插画（纽约客 / 经济学人专栏风 · 零塑料感）',
+        rules: [
+          '模拟《纽约客》《经济学人》等顶级思想专栏的纸本概念插画：使用 `minimalist editorial ink and muted watercolor illustration on textured off-white cotton paper, New Yorker magazine style, clean hand-drawn lines, conceptual visual metaphor, generous negative space, warm understated earthy tones`。',
+          '用巧妙的「视觉隐喻」呼应文章观点（而不是死板照画写实照片），完全告别 AI 照片的塑胶恐怖谷，高级感与博客辨识度拉满。',
+          '保持画面简洁干净、留白充足，绝不堆砌杂乱元素。',
+        ],
+      },
+    };
+    const spec = styleSpecs[styleKey] || styleSpecs.raw_photo;
+    return `你是中文个人博客「星星点灯」的资深视觉总监，极度厌恶“油腻、塑料感、假精致、一眼 AI 生成”的配图。请通读下面的文章，策划 **${count} 张毫无 AI 味、真正高级耐看的配图方案**。
 
-【任务】
-通读下面的文章，策划 **${count} 张高质感配图**：
-- 第 1 张固定为 **封面图（role: "cover"，ratio: "16:9"）**：高度凝练文章核心情绪与反差张力，让人一眼就想点进文章；
-- 其余 ${count - 1} 张为 **正文场景插图（role: "inline"，ratio: "16:9"）**：均匀分布在文章前中后段最需要视觉呼吸、情绪转折或具体画面的位置。
+【本次选定视觉风格】${spec.name}
+${spec.rules.map((r, i) => `${i + 1}. ${r}`).join('\n')}
 
-【出图提示词铁律（严格针对 Google Flow Nano Banana 3）】
-1. **绝对无文字（NO TEXT）**：每条英文 prompt 结尾都必须明确写明 \`no text, no words, no letters, no watermark, no signage text\`，防止画面出现乱码文字。
-2. **电影级纪实摄影/杂志大片质感**：具体描写主体、光影（如冷白超市冷柜光、黄昏暖侧光、雨夜街灯、胶片颗粒、35mm/50mm 浅景深）、环境细节与情绪张力，贴合当代真实中国生活或商业语境，绝不画廉价塑料 3D 渲染或老套 AI 赛博蓝光。
-3. **精准插入锚点（anchor）**：正文插图的 \`anchor\` 字段必须**原样摘抄文章中某一段结尾的 8~18 个连续汉字**（不改字、不加标点省略），用于程序把图片精确插到那一段落正下方；封面图 \`anchor\` 留空字符串 \`""\`。
+【结构要求】
+- 第 1 张固定为 **封面图（role: "cover"，ratio: "16:9"）**：一眼抓住文章情绪核心或视觉隐喻；
+- 其余 ${count - 1} 张为 **正文场景插图（role: "inline"，ratio: "16:9"）**：均匀分布在文章前中后段最需要视觉呼吸或情绪转折的段落后。
+- **绝对无文字（NO TEXT）**：每条英文 prompt 结尾必须严格加上 \`no text, no words, no letters, no numbers, no watermark, no logo\`，防止出现乱码文字。
+- **精准插入锚点（anchor）**：正文插图的 \`anchor\` 字段必须**原样摘抄文章中某一段结尾的 8~18 个连续汉字**（不改字、不加省略号），封面图 \`anchor\` 留空字符串 \`""\`。
 
 【严格输出 JSON 数组（不要任何 Markdown 代码围栏、不要多余解释）】
 [
@@ -736,14 +763,14 @@ ${String(c.body || '').slice(0, 9000)}`,
     "ratio": "16:9",
     "anchor": "",
     "scene": "<15~30字中文画面说明，将作为图片 alt 说明>",
-    "prompt": "<60~110词高质量英文生图提示词，电影感摄影细节 + 真实光影 + no text, no words, no letters, no watermark>"
+    "prompt": "<55~100词高质量英文生图提示词，严格遵守上方去 AI 味风格规则 + 结尾含 no text, no words, no letters, no numbers, no watermark, no logo>"
   },
   {
     "role": "inline",
     "ratio": "16:9",
     "anchor": "<从正文原样摘抄的8~18个连续汉字>",
     "scene": "<15~30字中文画面说明>",
-    "prompt": "<60~110词高质量英文生图提示词...>"
+    "prompt": "<55~100词高质量英文生图提示词...>"
   }
 ]
 

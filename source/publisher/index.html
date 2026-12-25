@@ -892,18 +892,23 @@ main.links-mode aside,main.links-mode .editor{display:none}
       </div>
     </div>
     <div class="row" style="flex-wrap:wrap;gap:8px">
-      <label style="margin:0;white-space:nowrap">配图方案：</label>
+      <label style="margin:0;white-space:nowrap">画面风格：</label>
+      <select id="fpStyle" style="width:auto">
+        <option value="raw_photo" selected>📱 纪实手机直拍（最去 AI 味 · 真实日常空镜/手部细节）</option>
+        <option value="magazine_illo">✏️ 杂志极简手绘插画（纽约客风 · 零塑料感 · 高级专栏感）</option>
+        <option value="editorial_film">🎞 杂志人文纪实（低饱和自然光 · 《三联/人物》风）</option>
+      </select>
       <select id="fpCount" style="width:auto">
-        <option value="1">仅 1 张封面图（16:9）</option>
-        <option value="3" selected>3 张：1 封面 + 2 正文插图（推荐）</option>
-        <option value="4">4 张：1 封面 + 3 正文插图</option>
+        <option value="1">1 张封面</option>
+        <option value="3" selected>3 张：1 封面 + 2 插图</option>
+        <option value="4">4 张：1 封面 + 3 插图</option>
       </select>
       <button type="button" class="pri" id="btnFpPlan">✨ AI 智能策划配图方案</button>
       <button type="button" id="btnFpAddOne">＋ 手动加一张</button>
       <div class="sp"></div>
       <button type="button" id="btnFpGenAll" style="display:none">⚡ 一键生成全部配图</button>
     </div>
-    <div class="hint" id="fpMeta">AI 会通读当前文章，为封面和关键情绪转折段定制无文字电影感提示词；手机上电脑关机也能随时免费出图、自动插进文章。</div>
+    <div class="hint" id="fpMeta">已内置「去 AI 味」防油腻规则：自动避开正脸特写与假光滤镜；若完全不想有照片 AI 感，强烈推荐试一下「✏️ 杂志极简手绘插画」！</div>
     <div id="fpList" class="fp-cards"></div>
   </div>
 </div></div>
@@ -931,9 +936,9 @@ main.links-mode aside,main.links-mode .editor{display:none}
 <input type="file" id="filePick" accept="image/*" multiple hidden>
 <input type="file" id="mdPick" accept=".md,.markdown,.txt" hidden>
 
-<script src="core.js?v=20261225h"></script>
-<script src="gh-api.js?v=20261225h"></script>
-<script src="frameworks.js?v=20261225h"></script>
+<script src="core.js?v=20261225i"></script>
+<script src="gh-api.js?v=20261225i"></script>
+<script src="frameworks.js?v=20261225i"></script>
 <script>
 const $ = s => document.querySelector(s);
 const state = { info: null, current: null /* {slug, extra} 或 null=新文章 */, tags: [], cats: [], dirty: false, coverMode: false, view: localStorage.getItem('bp_view') || 'split' };
@@ -1836,26 +1841,6 @@ function renderFrameDetail() {
       <div style="font-size:12.5px;line-height:1.7;color:var(--text)">${f.steps.map((s, i) => `<div style="margin:3px 0"><b style="color:var(--pri2)">${i + 1}.</b> ${esc(s)}</div>`).join('')}</div>
       <div class="hint" style="margin-top:8px">✨ 正向边界：${esc(f.positive)}</div>`;
     if (typeof updateFrameStyleBadge === 'function') updateFrameStyleBadge();
-$('#btnFpAddOne').onclick = () => {
-  fpState.items.push({
-    id: 'img' + (fpState.items.length + 1),
-    role: fpState.items.length === 0 ? 'cover' : 'inline',
-    ratio: '16:9',
-    anchor: '',
-    scene: fpState.items.length === 0 ? '文章封面主视觉' : '正文情绪插图',
-    prompt: 'Cinematic editorial photography, realistic modern Chinese daily life atmosphere, dramatic natural lighting, 35mm film grain, shallow depth of field, no text, no words, no letters, no watermark',
-    dataUrl: '', uploadedUrl: '', inserted: false, generating: false, err: '',
-  });
-  renderFpList();
-};
-$('#btnFpGenAll').onclick = async () => {
-  if (!fpState.items.length) return;
-  await withBusy($('#btnFpGenAll'), async () => {
-    for (let i = 0; i < fpState.items.length; i++) {
-      if (!fpState.items[i].dataUrl) await generateFlowImageAt(i);
-    }
-  });
-};
     return;
   }
   const vs = f.variants || [];
@@ -1880,26 +1865,6 @@ $('#btnFpGenAll').onclick = async () => {
     renderFrameDetail();
   });
   if (typeof updateFrameStyleBadge === 'function') updateFrameStyleBadge();
-$('#btnFpAddOne').onclick = () => {
-  fpState.items.push({
-    id: 'img' + (fpState.items.length + 1),
-    role: fpState.items.length === 0 ? 'cover' : 'inline',
-    ratio: '16:9',
-    anchor: '',
-    scene: fpState.items.length === 0 ? '文章封面主视觉' : '正文情绪插图',
-    prompt: 'Cinematic editorial photography, realistic modern Chinese daily life atmosphere, dramatic natural lighting, 35mm film grain, shallow depth of field, no text, no words, no letters, no watermark',
-    dataUrl: '', uploadedUrl: '', inserted: false, generating: false, err: '',
-  });
-  renderFpList();
-};
-$('#btnFpGenAll').onclick = async () => {
-  if (!fpState.items.length) return;
-  await withBusy($('#btnFpGenAll'), async () => {
-    for (let i = 0; i < fpState.items.length; i++) {
-      if (!fpState.items[i].dataUrl) await generateFlowImageAt(i);
-    }
-  });
-};
 }
 function renderFrameSelectors() {
   const fmts = window.BP_FRAMEWORK_FORMATS || {};
@@ -3608,10 +3573,11 @@ $('#btnFpPlan').onclick = async () => {
   if (!body) return toast('正文为空，无法策划配图', 'err');
   if (!(await ensureAiReady())) return;
   const count = Number($('#fpCount').value) || 3;
-  $('#fpMeta').textContent = `正在通读文章并策划 ${count} 张电影感配图方案…`;
+  const style = $('#fpStyle')?.value || 'raw_photo';
+  $('#fpMeta').textContent = `正在按「${$('#fpStyle')?.selectedOptions?.[0]?.textContent?.split('（')[0] || '去 AI 味风格'}」策划 ${count} 张配图方案…`;
   await withBusy($('#btnFpPlan'), async () => {
     try {
-      const r = await api('/api/ai/plan-images', { title, body, count, model: state.aiModel });
+      const r = await api('/api/ai/plan-images', { title, body, count, style, model: state.aiModel });
       await refreshAiUsage();
       fpState.items = (r.items || []).map(x => ({ ...x, dataUrl: '', uploadedUrl: '', inserted: false, generating: false, err: '' }));
       renderFpList();
@@ -3631,7 +3597,7 @@ $('#btnFpAddOne').onclick = () => {
     ratio: '16:9',
     anchor: '',
     scene: fpState.items.length === 0 ? '文章封面主视觉' : '正文情绪插图',
-    prompt: 'Cinematic editorial photography, realistic modern Chinese daily life atmosphere, dramatic natural lighting, 35mm film grain, shallow depth of field, no text, no words, no letters, no watermark',
+    prompt: 'Candid raw snapshot taken on iPhone 15 Pro, unedited documentary realism of an authentic modern Chinese everyday scene, natural flat ambient light, slight lived-in clutter, muted true-to-life colors, no faces close-up, no text, no words, no letters, no numbers, no watermark, no logo',
     dataUrl: '', uploadedUrl: '', inserted: false, generating: false, err: '',
   });
   renderFpList();

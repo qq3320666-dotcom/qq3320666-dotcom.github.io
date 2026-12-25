@@ -474,7 +474,8 @@
       if (!content) throw new Error('请先写好或生成正文，再策划配图');
       const title = String(body.title || '').trim();
       const count = Math.max(1, Math.min(4, Number(body.count) || 3));
-      const r = await callAI(C.AI_PROMPTS.planImages({ title, body: content, count }), body.model, 6144, undefined, undefined, 0.65);
+      const style = String(body.style || 'raw_photo').trim();
+      const r = await callAI(C.AI_PROMPTS.planImages({ title, body: content, count, style }), body.model, 6144, undefined, undefined, 0.65);
       const text = stripFence(r.text);
       const items = C.parseImagePlan(text);
       if (!items.length) throw new Error('未能解析出配图方案，请点一次重试');
