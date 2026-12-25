@@ -885,8 +885,8 @@ main.links-mode aside,main.links-mode .editor{display:none}
       <div id="fpEngSfBar" class="fp-bar" style="display:none">
         <div class="row" style="width:100%;flex-wrap:wrap;gap:8px">
           <select id="fpSfModel" style="width:auto;padding:4px 8px;font-size:12px">
-            <option value="Kwai-Kolors/Kolors">Kwai-Kolors/Kolors（快手可图 · 免费 · 懂中国场景）</option>
-            <option value="black-forest-labs/FLUX.1-schnell">FLUX.1-schnell（极速高清写实）</option>
+            <option value="Kwai-Kolors/Kolors">Kwai-Kolors/Kolors（快手可图 · 免费 · 懂中国场景，横图自动转1:1）</option>
+            <option value="black-forest-labs/FLUX.1-schnell">FLUX.1-schnell（极速写实 · 支持16:9横屏）</option>
           </select>
           <input id="fpSfKeyQuick" type="password" placeholder="粘贴硅基流动 API Key（sk-...），填一次自动记住" style="flex:1;min-width:190px;padding:4px 8px;font-size:12px">
           <button type="button" id="btnFpSfSave" style="padding:4px 10px;font-size:12px">保存 Key</button>
@@ -940,9 +940,9 @@ main.links-mode aside,main.links-mode .editor{display:none}
 <input type="file" id="filePick" accept="image/*" multiple hidden>
 <input type="file" id="mdPick" accept=".md,.markdown,.txt" hidden>
 
-<script src="core.js?v=20261225d"></script>
-<script src="gh-api.js?v=20261225d"></script>
-<script src="frameworks.js?v=20261225d"></script>
+<script src="core.js?v=20261225e"></script>
+<script src="gh-api.js?v=20261225e"></script>
+<script src="frameworks.js?v=20261225e"></script>
 <script>
 const $ = s => document.querySelector(s);
 const state = { info: null, current: null /* {slug, extra} 或 null=新文章 */, tags: [], cats: [], dirty: false, coverMode: false, view: localStorage.getItem('bp_view') || 'split' };
@@ -3442,17 +3442,51 @@ async function generateViaPollinations(prompt, ratio) {
   return { dataUrl: await blobToDataUrl(blob), fileName: `cloud-${seed}.jpg` };
 }
 
+function pickSfImageSize(model, ratio, allowedList) {
+  const targetRatio = { '16:9': 16 / 9, '4:3': 4 / 3, '3:2': 1.5, '1:1': 1, '9:16': 9 / 16 }[ratio] || (16 / 9);
+  if (Array.isArray(allowedList) && allowedList.length) {
+    let best = allowedList[0], bestDiff = Infinity;
+    for (const s of allowedList) {
+      const m = String(s).match(/^(\d+)x(\d+)$/i);
+      if (!m) continue;
+      const diff = Math.abs((+m[1] / +m[2]) - targetRatio);
+      if (diff < bestDiff) { bestDiff = diff; best = `${m[1]}x${m[2]}`; }
+    }
+    return best;
+  }
+  if (/kolors/i.test(model)) {
+    return ratio === '9:16' ? '720x1280' : '1024x1024';
+  }
+  const [w, h] = ratioToDims(ratio, true);
+  return `${w}x${h}`;
+}
 async function generateViaSiliconFlow(prompt, ratio) {
   const key = window.GH_STATE?.cfg?.sfKey || $('#fpSfKeyQuick')?.value.trim() || '';
   if (!key) throw new Error('请先在上方粘贴免费硅基流动 API Key，或切回「☁ 零配置免费」免 Key 生图');
-  const [w, h] = ratioToDims(ratio, true);
   const model = $('#fpSfModel')?.value || window.GH_STATE?.cfg?.sfModel || 'Kwai-Kolors/Kolors';
-  const r = await fetch('https://api.siliconflow.cn/v1/images/generations', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model, prompt, image_size: `${w}x${h}`, batch_size: 1 }),
-  });
-  const j = await r.json().catch(() => ({}));
+  const reqSf = async (imageSize) => {
+    const r = await fetch('https://api.siliconflow.cn/v1/images/generations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ model, prompt, image_size: imageSize, batch_size: 1 }),
+    });
+    const j = await r.json().catch(() => ({}));
+    return { r, j };
+  };
+  let size = pickSfImageSize(model, ratio);
+  let { r, j } = await reqSf(size);
+  // 若该模型有特定尺寸白名单，自动解析返回列表并挑选最接近比例重试一次
+  if (!r.ok) {
+    const errMsg = j?.message || j?.error?.message || '';
+    const m = errMsg.match(/Supported image_size values?:\s*([0-9x,\s]+)/i);
+    if (m) {
+      const allowed = m[1].match(/\d+x\d+/gi) || [];
+      if (allowed.length) {
+        size = pickSfImageSize(model, ratio, allowed);
+        ({ r, j } = await reqSf(size));
+      }
+    }
+  }
   if (!r.ok) throw new Error(j?.message || j?.error?.message || `硅基流动返回 HTTP ${r.status}`);
   const imgUrl = j?.images?.[0]?.url || j?.data?.[0]?.url;
   if (!imgUrl) throw new Error('硅基流动未返回图片地址');
