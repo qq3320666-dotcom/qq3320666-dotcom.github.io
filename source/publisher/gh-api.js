@@ -406,6 +406,41 @@
       if (!timeline.length) throw new Error('未能解析出时间线节点，请点一次重试');
       return { ok: true, today, useSearch, text, timeline, sources: r.sources || [], model: r.model, usage: r.usage };
     },
+    'POST /api/ai/style-topics': async (_req, _u, body) => {
+      const mode = body.mode === 'draft' ? 'draft' : 'framework';
+      const useSearch = !!body.useSearch;
+      const seed = String(body.seed || '').trim().slice(0, 160);
+      const humanThemes = C.normHumanThemes(body.humanThemes);
+      const today = C.shanghaiToday();
+      const posts = await loadPosts();
+      const existingTitles = posts.slice(0, 25).map(p => p.title).filter(Boolean);
+      const ctx = { mode, useSearch, seed, humanThemes, today, existingTitles };
+      if (mode === 'draft') {
+        const category = String(body.category || '随笔').trim();
+        const tone = body.tone === 'warm' ? 'warm' : 'default';
+        const slugs = Array.isArray(body.slugs) ? body.slugs.map(s => String(s).trim()).filter(Boolean) : [];
+        const samples = C.collectStyleSamples(category, 4, slugs);
+        ctx.category = category;
+        ctx.tone = tone;
+        ctx.sampleSummaries = samples.map(s => ({ title: s.title, description: s.description }));
+      } else {
+        ctx.packName = String(body.packName || '').trim();
+        ctx.frameNo = String(body.frameNo || '').trim();
+        ctx.frameName = String(body.frameName || '').trim();
+        ctx.frameShort = String(body.frameShort || '').trim();
+        ctx.humanSwitch = String(body.humanSwitch || '').trim();
+        ctx.engine = String(body.engine || '').trim();
+        ctx.sample = String(body.sample || '').trim();
+        ctx.variantName = String(body.variantName || '').trim();
+        ctx.variantDesc = String(body.variantDesc || '').trim();
+        ctx.intensityLabel = String(body.intensityLabel || '').trim();
+      }
+      const r = await callAI(C.AI_PROMPTS.styleTopics(ctx), body.model, 8192, undefined, undefined, useSearch ? 0.45 : 0.9, useSearch);
+      const text = stripFence(r.text);
+      const topics = C.parseStyleTopics(text, today);
+      if (!topics.length) throw new Error('未能解析出选题列表，请点一次重试');
+      return { ok: true, mode, useSearch, today, humanThemes, text, topics, sources: r.sources || [], model: r.model, usage: r.usage };
+    },
     'POST /api/ai/draft': async (_req, _u, body) => {
       const category = String(body.category || '随笔').trim();
       const inspiration = String(body.inspiration || '').trim();

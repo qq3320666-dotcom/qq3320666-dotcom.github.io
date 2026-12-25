@@ -376,6 +376,61 @@ function parseTopicOptions(text) {
     };
   }).filter(o => o.title);
 }
+const HUMAN_THEMES = [
+  { id: 'conflict', label: '立场对立与观点碰撞', hint: '聚焦不同立场、利益或观念的正面交锋与争议张力，天然激发评论区讨论（严禁煽动群体仇恨或违规对立，落点在观点/利益/规则碰撞）' },
+  { id: 'contrast', label: '反差与打脸反转', hint: '聚焦强烈前后落差、预期违背、表面体面与暗面真相的戏剧反转' },
+  { id: 'fairness', label: '公平感与潜规则', hint: '聚焦明面规则与暗面账本的落差、资源分配不均与普通人的不甘' },
+  { id: 'loss', label: '怕吃亏与避坑防骗', hint: '精准按响损失厌恶，拆穿消费/职场/生意里的隐形暗坑，让人看完庆幸没踩雷' },
+  { id: 'gain', label: '占便宜与低成本逆袭', hint: '聚焦高性价比、信息差红利、小成本撬动大结果的实用爽感' },
+  { id: 'crisis', label: '危机感与时代落伍', hint: '聚焦旧办法失灵、行业洗牌、怕被时代甩下的紧迫感与破局欲' },
+  { id: 'face', label: '面子与自尊虚荣', hint: '聚焦体面陷阱、圈层攀比、为了面子付出的隐形代价' },
+  { id: 'delusion', label: '侥幸心理与自我欺骗', hint: '聚焦明知不对却找借口、情绪代偿、假努力与温柔陷阱' },
+  { id: 'insider', label: '窥探内幕与底层账本', hint: '满足想偷听内行人讲大实话、看穿行业真实利益链的心理' },
+  { id: 'elite_fall', label: '慕强心理与标杆破防', hint: '聚焦顶级高手/大品牌/大佬也会翻车的震撼感与普通人的警示' },
+  { id: 'empathy', label: '委屈共情与治愈托底', hint: '说中普通人不好意思说出口的心里话、烟火温情与被稳稳接住的治愈感' },
+];
+const HUMAN_THEME_MAP = Object.fromEntries(HUMAN_THEMES.map(x => [x.label, x.hint]));
+function normHumanThemes(arr) {
+  return [...new Set((Array.isArray(arr) ? arr : []).map(x => String(x || '').trim()).filter(x => x && x !== '不限（自动匹配）'))].slice(0, 5);
+}
+function humanThemesGuide(themes) {
+  const list = normHumanThemes(themes);
+  if (!list.length) return '';
+  const details = list.map(t => `- ${t}${HUMAN_THEME_MAP[t] ? '：' + HUMAN_THEME_MAP[t] : ''}`).join('\n');
+  return `\n\n【指定人性主题 / 情绪开关（必须把以下人性切口精准揉进每一条选题里，绝不流于平淡）】\n${details}`;
+}
+
+function parseStyleTopics(text, todayStr = shanghaiToday()) {
+  const out = [];
+  for (const rawLine of String(text || '').split(/\r?\n/)) {
+    const l = rawLine.trim();
+    if (!l || /^#/.test(l)) continue;
+    let stripped = '';
+    const m1 = l.match(/^【选题\s*\d+】\s*(.+)$/);
+    if (m1) stripped = m1[1].trim();
+    else {
+      const m2 = l.match(/^\s*(?:\d+[.、)）]|[-*•])\s*(.+)$/);
+      if (m2 && (m2[1].includes('｜') || m2[1].includes('|'))) stripped = m2[1].trim();
+    }
+    if (!stripped) continue;
+    const parts = stripped.split(/[｜|]/).map(s => s.trim()).filter(Boolean);
+    if (!parts.length) continue;
+    const title = parts[0].replace(/^(?:标题|选题)[：:]\s*/, '').replace(/^["'「『【]+|["'」』】]+$/g, '').trim();
+    let material = '', angle = '', tag = '';
+    for (const p of parts.slice(1)) {
+      if (/^(?:素材|事实|背景|事件)[：:]/.test(p)) material = p.replace(/^(?:素材|事实|背景|事件)[：:]\s*/, '').trim();
+      else if (/^(?:切入|思路|打法|理由)[：:]/.test(p)) angle = p.replace(/^(?:切入|思路|打法|理由)[：:]\s*/, '').trim();
+      else if (/^(?:标签|领域|日期)[：:]/.test(p)) tag = p.replace(/^(?:标签|领域|日期)[：:]\s*/, '').trim();
+      else if (!material) material = p;
+      else if (!angle) angle = p;
+      else if (!tag) tag = p;
+    }
+    if (!title) continue;
+    const stale = isStaleDate(tag || material, todayStr);
+    out.push({ title, material, angle, tag, stale });
+  }
+  return out;
+}
 function buildTopicContext(body) {
   const dirs = normDirections(body.directions);
   const lines = [];
@@ -559,6 +614,46 @@ const AI_PROMPTS = {
       : '【纯原文整理模式 · 未开启联网搜索】只许从用户粘贴的原始材料中提炼时间线节点！原文明确写出的事实可标「状态：已核实｜来源：用户提供」；原文时间不明、缺少细节或需进一步查证的节点必须标「状态：待核实」，严禁补充原文之外的任何数字、人名或进展。';
     return `请把下面这件热门事件按时间推进拆成 4~6 个清晰的时间线节点（按「起因 → 引爆 → 发酵 → 回应/反转 → 当下最新进展」顺序排列）。\n\n${verifyRule}\n\n【硬性规则】\n- 每个节点只写一条硬事实（谁在什么时候做了什么、关键数字/结果），不写空话套话，不抒情不站队。\n- 严禁出现“路线、斗争、阶级、派系、站队、阵营、意识形态”等绝对政治化词汇。\n\n严格按下面格式输出 4~6 行，不要标题、不要解释、不要代码块：\n1. <YYYY-MM-DD 或 具体时间点>｜阶段：<起因/引爆/发酵/回应/反转/当下>｜事实：<一句话硬事实，25~65字>｜状态：<已核实 或 待核实>｜来源：<媒体/官方通报/用户提供>\n2. ...\n\n事件材料：\n${String(c.eventText || '').slice(0, 5000)}`;
   },
+  styleTopics: (c) => {
+    const isDraft = c.mode === 'draft';
+    const useSearch = !!c.useSearch;
+    const avoidBlock = Array.isArray(c.existingTitles) && c.existingTitles.length
+      ? `\n\n【已发布文章避重清单（严禁撞题或重复雷同角度）】\n${c.existingTitles.slice(0, 25).map((t, i) => `${i + 1}. ${t}`).join('\n')}`
+      : '';
+    const seedBlock = c.seed
+      ? `\n\n【用户限定领域 / 关键词（必须紧扣，不要跑题）】\n${c.seed}`
+      : '\n\n【领域范围】不限领域（优先选普通人有强共鸣的日常消费、职场赚钱、小生意/商业观察、家庭生活或近期公共讨论，题材尽量拉开差异，不要 5 条全挤在同一个行业）。';
+    const humanBlock = humanThemesGuide(c.humanThemes);
+
+    let styleBlock = '';
+    if (isDraft) {
+      const toneDesc = c.tone === 'warm'
+        ? '暖心版（对齐本博客第一篇《灯亮了，故事就从这里开始》：轻声、笃定、有微光与盼头，不设问、不制造焦虑、不贩卖恐慌，适合写具体生活里的小确幸、温柔瞬间或给人托底的陪伴感）'
+        : '原味（按该分类已有文章的叙述口吻与观察视角：第一人称、从具体小事切入、克制真诚、有反差或思索感）';
+      const sampleBlock = Array.isArray(c.sampleSummaries) && c.sampleSummaries.length
+        ? `\n- 该分类已有文章气质参考（只体会选材口味与切入感，严禁照搬旧题）：\n${c.sampleSummaries.map((s, i) => `  ${i + 1}. 《${s.title}》${s.description ? ' — ' + s.description : ''}`).join('\n')}`
+        : '';
+      styleBlock = `【目标写作风格 · 博客分类文风】\n- 目标分类：${c.category || '随笔'}\n- 文风版本：${toneDesc}${sampleBlock}`;
+    } else {
+      const parts = [
+        `- 风格版本：${c.packName || '原味实战版'}`,
+        `- 目标框架：${c.frameNo || ''} · ${c.frameName || ''}`,
+        c.frameShort ? `- 框架定位：${c.frameShort}` : '',
+        c.humanSwitch ? `- 底层人性开关：${c.humanSwitch}` : '',
+        c.engine ? `- 核心反转引擎 / 佐料：${c.engine}` : '',
+        c.variantName ? `- 选定变体 / 轨道：${c.variantName}${c.variantDesc ? '（' + c.variantDesc + '）' : ''}` : '',
+        c.intensityLabel ? `- 情绪张力尺度：${c.intensityLabel}` : '',
+        c.sample ? `- 代表标本参考（只学结构张力，严禁照抄旧题材）：${c.sample}` : '',
+      ].filter(Boolean);
+      styleBlock = `【目标写作风格 · 内容写作框架】\n${parts.join('\n')}`;
+    }
+
+    const sourceRule = useSearch
+      ? `【选题来源 · 联网搜今日真实热点（今天是 ${c.today}）】\n请先使用联网搜索，检索最近 72 小时内（优先近 24~48 小时）中文互联网正在发酵的真实热门事件/新闻/消费争议${c.seed ? `（重点围绕「${c.seed}」）` : ''}，再**专门筛选出 5~6 个天生最契合上述写作风格的真实事件**，把每个事件包装成可直接套进该风格开写的选题。\n硬性要求：\n1. 每一条都必须有真实公开报道或官方通报支撑，严禁编造事件、日期、数字或人名；\n2. 「素材」栏必须写明具体日期（YYYY-MM-DD）、核心硬事实与来源媒体/机构；\n3. 绝不要硬凑不搭的新闻，宁缺毋滥，确保每条事件都能顺滑按响上述风格的开关或骨架。`
+      : `【选题来源 · AI 围绕风格基因精准脑暴（不联网）】\n请你反推最适合用上面这套风格写透的 **6 个高匹配度选题**（涵盖当下普通人最有切肤之痛的生活切片、商业/职场真相、消费暗坑或情绪共振点）。\n硬性要求：\n1. 每一条选题都必须**天生贴合**上述风格的核心反转、人性开关、变体轨道或语感气质，一看就知道用这套风格写会非常炸/非常戳人；\n2. 严禁虚构不存在的“某年某月某官方通报/假新闻”，常青观察与生活/行业现象请用真实普遍存在的场景表述；\n3. 6 条选题的切入场景要尽量错开，给作者丰富的挑选余地。`;
+
+    return `你是中文个人博客「星星点灯」的资深主编，擅长“以风格定选题”——也就是先锁定一种写作风格，再精准找出最适合这种风格发挥最大威力的好选题。\n\n${styleBlock}${humanBlock}${seedBlock}\n\n${sourceRule}${avoidBlock}\n\n【严禁用词红线】\n全篇绝对禁止出现“路线、斗争、阶级、派系、站队、阵营、清洗、纲领、体制、意识形态、平庸之恶”等政治化词汇，商业/生活表达请用“路子、做法、打法、门道、思路、选择、规矩、行当”等自然中文词。\n\n严格按下面格式输出 5~6 行，每行一条，不要小标题、不要开场白、不要解释、不要代码块：\n【选题1】<贴合该风格气质的候选标题，12~28字>｜素材：<${useSearch ? 'YYYY-MM-DD + 一句话真实核心事实 + 来源媒体' : '具体生活/行业切口或核心事实背景，25~60字'}>｜切入：<一句话讲清为什么最配当前风格、怎么按该风格骨架打响>｜标签：<${useSearch ? 'YYYY-MM-DD · 领域' : '领域/切口短标签'}>\n【选题2】……`;
+  },
 };
 const DRAFT_SYSTEM = '你是一位中文个人博客「星星点灯」的随笔作者，擅长从一件具体小事里写出层层递进的思索。语气像和老朋友聊天，第一人称、克制、真诚、有画面感，不堆术语、不写公文腔和励志鸡汤。绝对禁止使用“路线、斗争、阶级、派系、站队、阵营、清洗、纲领、体制、意识形态、平庸之恶”等绝对政治化词汇（用“路子、做法、打法、思路、选择”等自然表达替代）。严格遵守用户要求的输出格式。';
 // 暖心版以本博客第一篇《灯亮了，故事就从这里开始》为语感基准，动态读取以便日后改稿自动跟随
@@ -682,7 +777,7 @@ window.BP_CORE = {
   parseLinks, buildLinks, safeSlug, cleanEnglishSlug, uniqueSlug,
   TOPIC_DIRECTION_GROUPS, ALL_TOPIC_DIRECTIONS, normDirections, isSmallAndBig, directionGuide,
   CHAIN_LOGIC_DEFS, CHAIN_LOGIC_ALIASES, normChainLogics, chainLogicGuide,
-  parseGroups, parseChain, parseTopicOptions, buildTopicContext,
+  parseGroups, parseChain, parseTopicOptions, parseStyleTopics, HUMAN_THEMES, normHumanThemes, buildTopicContext,
   shanghaiToday, isStaleDate, parseHotEvents, parseHotTimeline,
   AI_SYSTEM, AI_PROMPTS, DRAFT_SYSTEM, DRAFT_TONE_STYLES, callGemini,
   warmReferenceText, collectStyleSamples, getCachedPosts,

@@ -246,6 +246,23 @@ main.links-mode aside,main.links-mode .editor{display:none}
 /* 截断告警与独立短视频口播框 */
 .fr-trunc-warn{display:none;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 11px;border-radius:8px;background:#fff3e0;border:1px solid #f59e0b;color:#9a3412;font-size:12.5px}
 .fr-video-box{display:none;gap:8px;padding:10px 12px;border-radius:10px;border:1px solid #c7d7fe;background:#f5f8ff}
+
+/* 按风格找选题（内容框架 + 分类文风通用） */
+.style-topic-box{border:1px solid #d5dcfa;border-radius:10px;padding:10px 12px;background:linear-gradient(180deg,#f7f9ff,#fff);display:grid;gap:8px}
+.style-topic-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+.st-badge{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600;background:#e7ecff;color:var(--pri2);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-badge.warm{background:#fff0db;color:#c2410c}
+.st-human-wrap{display:grid;gap:5px;padding:7px 9px;border-radius:8px;background:#fff;border:1px dashed #d5dcfa}
+.st-human-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px}
+.st-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(max-width:760px){.st-cards{grid-template-columns:1fr}}
+.st-card{border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:#fff;cursor:pointer;display:grid;gap:4px;text-align:left;transition:border-color .15s,background .15s}
+.st-card:hover{border-color:var(--pri);background:#f8faff}
+.st-card.on{border-color:var(--pri);background:#eef3ff;box-shadow:0 0 0 1px var(--pri) inset}
+.st-card .st-t{font-weight:600;font-size:13px;color:var(--text);line-height:1.45}
+.st-card .st-m{font-size:12px;color:#4a5168;line-height:1.5}
+.st-card .st-a{font-size:11.5px;color:var(--pri2);line-height:1.5}
+.st-card .st-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -308,7 +325,7 @@ main.links-mode aside,main.links-mode .editor{display:none}
         <button data-ai="draft" title="选分类、填灵感，仿该分类已有文章的口吻写整篇">✍ 灵感成文…</button>
         <button data-ai="hot" title="联网搜今日热点或手动粘贴 → 拆时间线 → 联想/选题/锐评">🔥 追热点…</button>
         <button data-ai="topics" title="多视角拆分 / 五步链式联想，挑出想写的选题">💡 AI 选题…</button>
-        <button data-ai="framework" title="九大写作框架：选结构骨架，按框架写整篇">📐 内容框架…</button>
+        <button data-ai="framework" title="十大写作框架：选结构骨架，按框架写整篇">📐 内容框架…</button>
         <button data-ai="title" title="根据正文生成 5 个标题候选">拟标题</button>
         <button data-ai="desc" title="根据正文生成摘要，自动填入摘要框">写摘要</button>
         <button data-ai="tags" title="根据正文生成标签，自动加入标签">加标签</button>
@@ -452,6 +469,29 @@ main.links-mode aside,main.links-mode .editor{display:none}
       <div class="row" style="margin-bottom:6px"><span class="hint" id="draftSampleHint">勾选要模仿的文章</span><div class="sp"></div><button id="btnDraftAll">全选</button><button id="btnDraftNone">清空</button></div>
       <div id="draftSampleList"></div>
     </div>
+    <div class="style-topic-box" id="draftStyleTopicBox">
+      <div class="style-topic-hd">
+        <b>🎯 按当前分类文风找选题</b>
+        <span class="st-badge" id="draftStyleBadge">随笔 · 原味</span>
+        <span class="hint">自动避开博客已写过的旧题</span>
+        <div class="sp"></div>
+        <button type="button" id="btnDraftStToggle" style="padding:2px 8px;font-size:11.5px">展开</button>
+      </div>
+      <div id="draftStyleTopicBody" style="display:none;gap:8px">
+        <div class="st-human-wrap">
+          <div class="st-human-hd"><b>🧠 人性主题 / 情绪开关（可多选）</b><span class="hint" id="draftHumanHint">默认「不限（自动匹配）」</span></div>
+          <div class="topic-tags" id="draftHumanTags"></div>
+        </div>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <input id="draftStSeed" placeholder="可选：限定领域或关键词（如 电商 / 职场 / 餐饮 / 亲子，留空自动跨界）" style="flex:1;min-width:220px">
+          <button type="button" class="pri" id="btnDraftStBrain">💡 AI 脑暴适配选题</button>
+          <button type="button" id="btnDraftStSearch">🌐 联网搜今日热点</button>
+        </div>
+        <div class="hint" id="draftStMeta">点上方按钮按当前分类文风与所选人性主题出 5~6 个选题；点中卡片自动填入下方「我的灵感」框</div>
+        <div id="draftStList" class="st-cards" style="display:none"></div>
+        <details id="draftStSrcBox" class="hot-srcs" style="display:none"><summary style="cursor:pointer">🔗 本次联网检索参考来源（点击展开核实）</summary><div id="draftStSrcList" style="margin-top:6px;line-height:1.8"></div></details>
+      </div>
+    </div>
     <div><label>我的灵感</label><textarea id="draftInsp" class="ai-result" style="min-height:72px" placeholder="比如：AI 让信息差消失后，人和人反而回到了最简单的相处"></textarea></div>
     <div class="row" style="flex-wrap:wrap">
       <button class="pri" id="btnDraftGen">✍ 按这个灵感写文章</button>
@@ -583,7 +623,7 @@ main.links-mode aside,main.links-mode .editor{display:none}
     <div id="topicOut" style="display:none;gap:10px">
       <div><label>完整分析（可直接编辑）</label><textarea id="topicText" class="ai-result" style="min-height:170px"></textarea></div>
       <div class="row" style="flex-wrap:wrap">
-        <button class="pri" id="btnTopicFrame" title="带入选题、方向、人群/传导链，直接用双版本九大内容框架生成">📐 下一步：按内容框架写正文 ↓</button>
+        <button class="pri" id="btnTopicFrame" title="带入选题、方向、人群/传导链，直接用双版本十大内容框架生成">📐 下一步：按内容框架写正文 ↓</button>
         <button id="btnTopicDraft" title="带入选题上下文，按博客已有分类文风生成">✍ 按分类文风写整篇</button>
         <button id="btnTopicTitle">填入文章标题</button>
         <div class="sp"></div>
@@ -595,7 +635,7 @@ main.links-mode aside,main.links-mode .editor{display:none}
 </div></div>
 
 <div class="modal" id="frameModal"><div class="box" style="max-width:980px">
-  <div class="hd"><span>📐 内容框架 · 双版本九大写作骨架</span><div class="sp"></div><button onclick="closeModal('frameModal')">关闭</button></div>
+  <div class="hd"><span>📐 内容框架 · 双版本十大写作骨架</span><div class="sp"></div><button onclick="closeModal('frameModal')">关闭</button></div>
   <div class="bd" style="display:grid;gap:12px;max-height:82vh;overflow:auto">
     <div id="frameTopicBanner" class="frame-topic-banner" style="display:none"></div>
     <div class="frame-packs" id="framePacks"></div>
@@ -604,6 +644,33 @@ main.links-mode aside,main.links-mode .editor{display:none}
     <div id="frameRawOpts" class="row" style="flex-wrap:wrap;gap:10px">
       <div style="flex:1;min-width:240px"><label>输出形制 / 篇幅（博客完整版 / 短视频口播自由切换）</label><select id="frameFormat"></select></div>
       <div id="frameIntensityWrap" style="flex:1;min-width:240px"><label>情绪张力 / 焦虑开关（按博客或短视频自由切换）</label><select id="frameIntensity"></select></div>
+    </div>
+    <div class="style-topic-box" id="frameStyleTopicBox">
+      <div class="style-topic-hd">
+        <b>🎯 按当前风格找选题</b>
+        <span class="st-badge warm" id="frameStyleBadge">框架一</span>
+        <span class="hint">自动避开已写旧题 · 点中即填入下方主题框</span>
+        <div class="sp"></div>
+        <button type="button" id="btnFrameStToggle" style="padding:2px 8px;font-size:11.5px">收起</button>
+      </div>
+      <div id="frameStyleTopicBody" style="display:grid;gap:8px">
+        <div class="st-human-wrap">
+          <div class="st-human-hd"><b>🧠 人性主题 / 情绪开关（可多选）</b><span class="hint" id="frameHumanHint">默认「不限（自动匹配）」</span></div>
+          <div class="topic-tags" id="frameHumanTags"></div>
+        </div>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <input id="frameStSeed" placeholder="可选：限定领域或关键词（如 电商 / 职场 / 餐饮 / 教育 / 家庭，留空自动跨界）" style="flex:1;min-width:220px">
+          <button type="button" class="pri" id="btnFrameStBrain">💡 AI 脑暴本风格选题</button>
+          <button type="button" id="btnFrameStSearch">🌐 联网搜今日最配热点</button>
+        </div>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <span class="hint" id="frameStMeta">不点不耗额度：直接按当前选中的框架、变体与人性主题找最配的选题</span>
+          <div class="sp"></div>
+          <button type="button" id="btnFrameStSendTopic" style="display:none;padding:2px 9px;font-size:12px" title="把选中的这条选题先送到 ① 拆关注人群或做五步跨层联想">💡 先送去 ① 拆解/联想 ↑</button>
+        </div>
+        <div id="frameStList" class="st-cards" style="display:none"></div>
+        <details id="frameStSrcBox" class="hot-srcs" style="display:none"><summary style="cursor:pointer">🔗 本次联网检索参考来源（点击展开核实）</summary><div id="frameStSrcList" style="margin-top:6px;line-height:1.8"></div></details>
+      </div>
     </div>
     <div>
       <div class="row" style="margin-bottom:4px">
@@ -785,9 +852,9 @@ main.links-mode aside,main.links-mode .editor{display:none}
 <input type="file" id="filePick" accept="image/*" multiple hidden>
 <input type="file" id="mdPick" accept=".md,.markdown,.txt" hidden>
 
-<script src="core.js?v=20261224m"></script>
-<script src="gh-api.js?v=20261224m"></script>
-<script src="frameworks.js?v=20261224m"></script>
+<script src="core.js?v=20261225b"></script>
+<script src="gh-api.js?v=20261225b"></script>
+<script src="frameworks.js?v=20261225b"></script>
 <script>
 const $ = s => document.querySelector(s);
 const state = { info: null, current: null /* {slug, extra} 或 null=新文章 */, tags: [], cats: [], dirty: false, coverMode: false, view: localStorage.getItem('bp_view') || 'split' };
@@ -1471,6 +1538,7 @@ function setDraftTone(tone) {
   draftTone = ['default', 'warm'].includes(tone) ? tone : 'default';
   document.querySelectorAll('[data-tone]').forEach(b => b.classList.toggle('on', b.dataset.tone === draftTone));
   $('#draftToneHint').textContent = DRAFT_TONE_HINTS[draftTone];
+  if (typeof updateDraftStyleBadge === 'function') updateDraftStyleBadge();
 }
 document.querySelectorAll('[data-tone]').forEach(b => b.onclick = () => setDraftTone(b.dataset.tone));
 
@@ -1491,6 +1559,7 @@ async function openDraftModal(ctx = null) {
     $('#draftMeta').textContent = '已带入选题上下文（' + parts.join(' / ') + '），正文将按此展开';
   } else $('#draftMeta').textContent = '只学习参考文章的口吻与结构，不会照搬原文内容';
   renderDraftSamples();
+  if (typeof updateDraftStyleBadge === 'function') updateDraftStyleBadge();
   openModal('draftModal');
   $('#draftInsp').focus();
 }
@@ -1520,6 +1589,7 @@ $('#draftCat').onchange = () => {
     } else $('#draftCat').value = curCat();
   }
   renderDraftSamples();
+  if (typeof updateDraftStyleBadge === 'function') updateDraftStyleBadge();
 };
 function curCat() { return state.cats?.[0] || state.info?.categories?.[0] || '随笔'; }
 $('#draftSampleMode').onchange = renderDraftSamples;
@@ -1679,6 +1749,7 @@ function renderFrameDetail() {
       <div style="font-weight:600;font-size:13.5px;margin-bottom:6px">${esc(f.no)} · ${esc(f.name)} <span class="hint" style="font-weight:400">｜标本：${esc(f.sample)}（原 AI 留存版）</span></div>
       <div style="font-size:12.5px;line-height:1.7;color:var(--text)">${f.steps.map((s, i) => `<div style="margin:3px 0"><b style="color:var(--pri2)">${i + 1}.</b> ${esc(s)}</div>`).join('')}</div>
       <div class="hint" style="margin-top:8px">✨ 正向边界：${esc(f.positive)}</div>`;
+    if (typeof updateFrameStyleBadge === 'function') updateFrameStyleBadge();
     return;
   }
   const vs = f.variants || [];
@@ -1702,6 +1773,7 @@ function renderFrameDetail() {
     frameState.variant = b.dataset.fvar;
     renderFrameDetail();
   });
+  if (typeof updateFrameStyleBadge === 'function') updateFrameStyleBadge();
 }
 function renderFrameSelectors() {
   const fmts = window.BP_FRAMEWORK_FORMATS || {};
@@ -2768,6 +2840,214 @@ $('#btnHotToF8').onclick = () => {
   $('#stFrameFlow').textContent = `已从 ⓪ 热点直达框架八锐评（已核实 ${vc} / 共 ${nodes.length} 节点）`;
   toast('已自动选中框架八（官媒锐评），时间线已核实硬事实将直接喂入第三段溯源钉账', 'ok');
 };
+
+// ---------------- 按当前风格找选题（九大内容框架 + 博客分类文风 + 人性主题可选） ----------------
+const styleTopicState = {
+  frame: { topics: [], selected: null, sources: [] },
+  draft: { topics: [], selected: null, sources: [] },
+};
+function setupHumanThemePicker(boxSel, hintSel) {
+  const box = $(boxSel), hint = $(hintSel);
+  if (!box) return () => [];
+  const list = window.BP_CORE?.HUMAN_THEMES || [];
+  box.innerHTML = `<button type="button" class="topic-tag on" data-ht="不限（自动匹配）">不限（自动匹配）</button>` +
+    list.map(x => `<button type="button" class="topic-tag" data-ht="${esc(x.label)}" title="${esc(x.hint)}">${esc(x.label)}</button>`).join('');
+  const getPicked = () => [...box.querySelectorAll('.topic-tag.on[data-ht]')].map(b => b.dataset.ht).filter(v => v !== '不限（自动匹配）');
+  const syncHint = () => {
+    const p = getPicked();
+    if (hint) hint.textContent = p.length ? `已选 ${p.length} 个人性主题：${p.join('、')}` : '默认「不限（自动匹配）」';
+  };
+  box.querySelectorAll('[data-ht]').forEach(el => el.onclick = () => {
+    const isAny = el.dataset.ht === '不限（自动匹配）';
+    if (isAny) {
+      box.querySelectorAll('[data-ht]').forEach(x => x.classList.toggle('on', x === el));
+    } else {
+      box.querySelector('[data-ht="不限（自动匹配）"]')?.classList.remove('on');
+      el.classList.toggle('on');
+      if (!box.querySelectorAll('.topic-tag.on[data-ht]').length) {
+        box.querySelector('[data-ht="不限（自动匹配）"]')?.classList.add('on');
+      }
+    }
+    syncHint();
+  });
+  syncHint();
+  return getPicked;
+}
+const getFrameHumanThemes = setupHumanThemePicker('#frameHumanTags', '#frameHumanHint');
+const getDraftHumanThemes = setupHumanThemePicker('#draftHumanTags', '#draftHumanHint');
+
+function renderStyleSources(boxSel, listSel, sources) {
+  const box = $(boxSel), list = $(listSel);
+  if (!box || !list) return;
+  if (!sources || !sources.length) { box.style.display = 'none'; list.innerHTML = ''; return; }
+  box.style.display = '';
+  list.innerHTML = sources.map((s, i) => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">[${i + 1}] ${esc(s.title)}</a>`).join('');
+}
+function updateFrameStyleBadge() {
+  const el = $('#frameStyleBadge');
+  if (!el) return;
+  const pack = curFramePack(), f = curFrameSpec();
+  if (!f) return;
+  const vs = f.variants || [];
+  const curV = pack?.id === 'raw' ? (vs.find(v => v.id === frameState.variant) || vs[0]) : null;
+  const vText = curV && curV.id !== 'auto' ? ` · ${curV.name.split('·')[0].trim()}` : '';
+  el.textContent = `${pack?.shortName || ''} · ${f.no} ${f.name.split('（')[0].trim()}${vText}`;
+}
+function updateDraftStyleBadge() {
+  const el = $('#draftStyleBadge');
+  if (!el) return;
+  const cat = $('#draftCat')?.value || '随笔';
+  const toneTxt = draftTone === 'warm' ? '☀ 暖心版' : '原味';
+  el.textContent = `${cat === '__custom__' ? '自定义' : cat} · ${toneTxt}`;
+  el.classList.toggle('warm', draftTone === 'warm');
+}
+function renderStyleTopicCards(kind, listSel, onPick) {
+  const box = $(listSel);
+  const st = styleTopicState[kind];
+  if (!box) return;
+  if (!st.topics.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  box.style.display = 'grid';
+  box.innerHTML = st.topics.map((t, i) => `
+    <button type="button" class="st-card ${st.selected === t ? 'on' : ''}" data-sti="${i}">
+      <div class="st-t">${i + 1}. ${esc(t.title)}</div>
+      ${t.material ? `<div class="st-m">📌 ${esc(t.material)}</div>` : ''}
+      ${t.angle ? `<div class="st-a">⚡ ${esc(t.angle)}</div>` : ''}
+      <div class="st-meta">
+        ${t.tag ? `<span class="hot-badge stage">${esc(t.tag)}</span>` : ''}
+        ${t.stale ? '<span class="hot-badge stale">⚠ 超过3天·注意时效</span>' : ''}
+      </div>
+    </button>`).join('');
+  box.querySelectorAll('[data-sti]').forEach(b => b.onclick = () => {
+    const t = st.topics[Number(b.dataset.sti)];
+    st.selected = t;
+    box.querySelectorAll('[data-sti]').forEach(x => x.classList.toggle('on', x === b));
+    onPick(t);
+  });
+}
+async function runFrameStyleTopics(useSearch, btn) {
+  if (!(await ensureAiReady())) return;
+  const pack = curFramePack(), f = curFrameSpec();
+  if (!f) return toast('请先选一个内容框架', 'err');
+  const vs = f.variants || [];
+  const curV = pack?.id === 'raw' ? (vs.find(v => v.id === frameState.variant) || vs[0]) : null;
+  const ints = window.BP_FRAMEWORK_INTENSITIES || {};
+  const intensityLabel = pack?.id === 'raw' ? (ints[frameState.intensity]?.label || '') : '';
+  const seed = $('#frameStSeed').value.trim();
+  const humanThemes = getFrameHumanThemes();
+  const htText = humanThemes.length ? ` × ${humanThemes.join('/')}` : '';
+  $('#frameStMeta').textContent = useSearch
+    ? `正在联网搜今日最配「${f.no} · ${f.name.split('（')[0]}${htText}」的真实热点…`
+    : `正在按「${f.no} · ${f.name.split('（')[0]}${htText}」基因脑暴适配选题…`;
+  await withBusy(btn, async () => {
+    try {
+      const r = await api('/api/ai/style-topics', {
+        mode: 'framework', useSearch, seed, humanThemes, model: state.aiModel,
+        packName: pack?.name || '',
+        frameNo: f.no || '',
+        frameName: f.name || '',
+        frameShort: f.short || '',
+        humanSwitch: f.humanSwitch || '',
+        engine: f.engine || '',
+        sample: f.sample || '',
+        variantName: curV?.name || '',
+        variantDesc: curV?.desc || '',
+        intensityLabel,
+      });
+      await refreshAiUsage();
+      styleTopicState.frame = { topics: r.topics || [], selected: null, sources: r.sources || [] };
+      $('#btnFrameStSendTopic').style.display = 'none';
+      renderStyleSources('#frameStSrcBox', '#frameStSrcList', r.sources || []);
+      renderStyleTopicCards('frame', '#frameStList', t => {
+        const lines = [`选题：${t.title}`];
+        if (t.material) lines.push(`核心素材：${t.material}`);
+        if (t.angle) lines.push(`切入思路：${t.angle}`);
+        if (humanThemes.length) lines.push(`人性主题：${humanThemes.join('、')}`);
+        $('#frameTopic').value = lines.join('\n');
+        frameState.topicCtx = {
+          title: t.title,
+          angle: t.angle || '',
+          tag: [t.tag, ...humanThemes].filter(Boolean).join(' · '),
+          inspiration: t.material || t.title,
+        };
+        frameState.rec = null;
+        renderFrameTopicBanner();
+        $('#btnFrameStSendTopic').style.display = '';
+        $('#stFrameFlow').textContent = `已锁定本风格选题「${t.title}」，可直接点下方「✨ 按这个框架写整篇」`;
+        toast('已填入下方主题框并锁定当前风格与变体，可直接开写！', 'ok');
+      });
+      const left = state.ai?.models?.find(m => m.id === r.model)?.usage?.dayLeft;
+      $('#frameStMeta').textContent = `已找到 ${r.topics.length} 个「${f.no}」专属选题（${useSearch ? '联网今日热点 · ' + r.today : 'AI 脑暴'}${left != null ? ' · 今日剩余 ' + left + ' 次' : ''}），点选一条即可填入主题框`;
+      toast(`已找到 ${r.topics.length} 个适配选题`, 'ok');
+    } catch (e) {
+      await refreshAiUsage();
+      $('#frameStMeta').textContent = '找选题失败，可重试或切换模型';
+      showLog('❌ 按风格找选题失败', esc(e.message), [e.message]);
+    }
+  });
+}
+async function runDraftStyleTopics(useSearch, btn) {
+  if (!(await ensureAiReady())) return;
+  const category = $('#draftCat').value === '__custom__' ? '随笔' : ($('#draftCat').value || '随笔');
+  const manual = $('#draftSampleMode').value === 'manual';
+  const slugs = manual ? [...document.querySelectorAll('.draft-sample:checked')].map(x => x.value) : [];
+  const seed = $('#draftStSeed').value.trim();
+  const humanThemes = getDraftHumanThemes();
+  const htText = humanThemes.length ? ` × ${humanThemes.join('/')}` : '';
+  $('#draftStMeta').textContent = useSearch
+    ? `正在联网搜今日最配「${category} · ${draftTone === 'warm' ? '暖心版' : '原味'}${htText}」的真实热点…`
+    : `正在按「${category} · ${draftTone === 'warm' ? '暖心版' : '原味'}${htText}」文风脑暴适配选题…`;
+  await withBusy(btn, async () => {
+    try {
+      const r = await api('/api/ai/style-topics', {
+        mode: 'draft', useSearch, seed, humanThemes, category, tone: draftTone, slugs, model: state.aiModel,
+      });
+      await refreshAiUsage();
+      styleTopicState.draft = { topics: r.topics || [], selected: null, sources: r.sources || [] };
+      renderStyleSources('#draftStSrcBox', '#draftStSrcList', r.sources || []);
+      renderStyleTopicCards('draft', '#draftStList', t => {
+        const lines = [`选题：${t.title}`];
+        if (t.material) lines.push(`核心素材：${t.material}`);
+        if (t.angle) lines.push(`切入思路：${t.angle}`);
+        if (humanThemes.length) lines.push(`人性主题：${humanThemes.join('、')}`);
+        $('#draftInsp').value = lines.join('\n');
+        toast('已填入「我的灵感」框，点「按这个灵感写文章」即可成文！', 'ok');
+      });
+      const left = state.ai?.models?.find(m => m.id === r.model)?.usage?.dayLeft;
+      $('#draftStMeta').textContent = `已找到 ${r.topics.length} 个「${category}」适配选题（${useSearch ? '联网今日热点 · ' + r.today : 'AI 脑暴'}${left != null ? ' · 今日剩余 ' + left + ' 次' : ''}），点选一条自动填入灵感框`;
+      toast(`已找到 ${r.topics.length} 个适配选题`, 'ok');
+    } catch (e) {
+      await refreshAiUsage();
+      $('#draftStMeta').textContent = '找选题失败，可重试或切换模型';
+      showLog('❌ 按分类文风找选题失败', esc(e.message), [e.message]);
+    }
+  });
+}
+$('#btnFrameStBrain').onclick = () => runFrameStyleTopics(false, $('#btnFrameStBrain'));
+$('#btnFrameStSearch').onclick = () => runFrameStyleTopics(true, $('#btnFrameStSearch'));
+$('#frameStSeed').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#btnFrameStBrain').click(); } };
+$('#btnFrameStSendTopic').onclick = () => {
+  const t = styleTopicState.frame.selected;
+  if (!t) return toast('请先点选一条选题', 'err');
+  $('#topicInsp').value = [t.title, t.material ? '素材：' + t.material : '', t.angle ? '切入：' + t.angle : ''].filter(Boolean).join('\n');
+  studioShow('stTopic');
+  toast('已送入 ① AI 选题，可继续拆关注人群或做五步跨层联想', 'ok');
+};
+$('#btnFrameStToggle').onclick = () => {
+  const bd = $('#frameStyleTopicBody');
+  const hide = bd.style.display !== 'none';
+  bd.style.display = hide ? 'none' : 'grid';
+  $('#btnFrameStToggle').textContent = hide ? '展开' : '收起';
+};
+$('#btnDraftStBrain').onclick = () => runDraftStyleTopics(false, $('#btnDraftStBrain'));
+$('#btnDraftStSearch').onclick = () => runDraftStyleTopics(true, $('#btnDraftStSearch'));
+$('#draftStSeed').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#btnDraftStBrain').click(); } };
+$('#btnDraftStToggle').onclick = () => {
+  const bd = $('#draftStyleTopicBody');
+  const hide = bd.style.display !== 'none';
+  bd.style.display = hide ? 'none' : 'grid';
+  $('#btnDraftStToggle').textContent = hide ? '展开' : '收起';
+};
+updateFrameStyleBadge();
 
 // ---------------- 免费语音朗读（浏览器本机 Web Speech，零费用） ----------------
 const readState = { chunks: [], idx: 0, playing: false, paused: false };
