@@ -10,6 +10,9 @@
     token: '',
     aiKey: '',
     aiModel: 'gemini-3.5-flash-lite',
+    sfKey: '',
+    sfModel: 'Kwai-Kolors/Kolors',
+    imgEngine: 'pollinations',
   };
   let cfg;
   try { cfg = { ...DEF, ...(JSON.parse(localStorage.getItem('bp_gh_cfg') || '{}')) }; }
@@ -271,8 +274,12 @@
       if (typeof body.aiModel === 'string' && C.ALL_MODELS.some(m => m.id === body.aiModel.trim())) cfg.aiModel = body.aiModel.trim();
       if (typeof body.aiApiKey === 'string' && body.aiApiKey.trim()) cfg.aiKey = body.aiApiKey.trim();
       if (body.clearAiKey) cfg.aiKey = '';
+      if (typeof body.sfKey === 'string' && body.sfKey.trim()) cfg.sfKey = body.sfKey.trim();
+      if (body.clearSfKey) cfg.sfKey = '';
+      if (typeof body.sfModel === 'string' && body.sfModel.trim()) cfg.sfModel = body.sfModel.trim();
+      if (typeof body.imgEngine === 'string' && body.imgEngine.trim()) cfg.imgEngine = body.imgEngine.trim();
       saveCfg();
-      return { ok: true, config: { ...cfg, token: undefined, aiApiKey: undefined, proxyEffective: '浏览器直连 GitHub' }, ai: C.aiPublic() };
+      return { ok: true, config: { ...cfg, token: undefined, aiApiKey: undefined, sfKey: undefined, proxyEffective: '浏览器直连 GitHub' }, ai: C.aiPublic() };
     },
     'POST /api/ai/test': async (_req, _u, body) => {
       const apiKey = (typeof body.apiKey === 'string' && body.apiKey.trim()) ? body.apiKey.trim() : cfg.aiKey;

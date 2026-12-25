@@ -349,7 +349,7 @@ main.links-mode aside,main.links-mode .editor{display:none}
         <button data-ai="polish" title="润色选中的文字">润色选中</button>
         <button data-ai="continue" title="续写选中的文字">续写</button>
         <button id="btnEnhanceMain" title="专治文章干巴巴：拆短段呼吸排版 + 纸面词翻人话 + 把最炸画面提上开头 + 加金句与互动钩子">✨ 增强可读性</button>
-        <button id="btnFlowImgMain" title="AI 策划封面+正文场景插图，连接本机 Flow 0 积分免费直出并自动插入正文">🎨 Flow 免费配图…</button>
+        <button id="btnFlowImgMain" title="手机/电脑全跨端免费配图：AI 策划封面+正文插图，免开电脑云端一键出图并自动插入正文">🎨 免费配图…</button>
         <button data-ai="custom" title="自定义 AI 指令">自定义…</button>
         <div class="sp"></div>
         <button id="btnRead" title="免费语音朗读，可试听文章效果">🔊 朗读…</button>
@@ -445,6 +445,12 @@ main.links-mode aside,main.links-mode .editor{display:none}
         <button id="btnUsageReset">重置本机计数</button>
       </div>
       <div class="hint" id="usageMsg" style="margin-top:6px"></div>
+    </div>
+    <div class="set-hd" style="margin-top:10px">🎨 跨端免费配图 · 硅基流动 API Key（可选，手机/电脑国内直连免梯子）</div>
+    <div>
+      <label>硅基流动 API Key <a href="https://cloud.siliconflow.cn/account/ak" target="_blank" style="color:var(--pri)">免费注册获取 ↗</a>（不填也能直接用零配置免 Key 免费生图；填了可用更稳更懂中文语境的「可图 Kolors / FLUX」高清生图，只存当前浏览器）</label>
+      <div class="row"><input id="setSfKey" type="password" placeholder="粘贴 sk- 开头的硅基流动 Key（留空表示不修改）"><button id="btnShowSfKey">显示</button><button id="btnClearSfKey">清除</button></div>
+      <div class="hint" id="setSfKeyState"></div>
     </div>
     <div class="row"><button id="btnAiTest">测试当前模型</button><span class="hint" id="aiTestResult"></span></div>
     <div><button class="pri" id="btnSaveSet">保存设置</button></div>
@@ -776,7 +782,7 @@ main.links-mode aside,main.links-mode .editor{display:none}
       <button id="btnFrContinue" title="紧接当前末尾无缝把剩下内容与结尾写完">⚡ 接着写完</button>
       <button id="btnFrEnhance" title="嫌文章干巴巴？一键拆短段 + 翻成大白话 + 提画面 + 加加粗金句与结尾互动钩子">✨ 增强可读性</button>
       <button id="btnFrEnhanceUndo" style="display:none" title="恢复到刚才增强可读性之前的版本">↺ 撤销精修</button>
-      <button id="btnFrFlowImg" title="为这篇文章 AI 策划 1 封面 + 2 插图，并用本机 Flow 0 积分直出插入">🎨 Flow 免费配图…</button>
+      <button id="btnFrFlowImg" title="为这篇文章 AI 策划 1 封面 + 2 插图，手机/电脑随时免费出图并自动插入">🎨 免费配图…</button>
       <button id="btnFrToVideo" title="保留博客正文不动，顺手再出一版可直接拍/配音的短视频口播脚本">🎬 转短视频口播</button>
       <button id="btnFrAgain">↺ 同条件再写一版</button>
     </div>
@@ -859,12 +865,40 @@ main.links-mode aside,main.links-mode .editor{display:none}
 </div></div>
 
 <div class="modal" id="imgPlanModal"><div class="box" style="max-width:940px">
-  <div class="hd"><span>🎨 Flow 0 积分免费配图（封面 + 正文场景插图）</span><div class="sp"></div><button onclick="closeModal('imgPlanModal')">关闭</button></div>
+  <div class="hd"><span>🎨 跨端免费配图（封面 + 正文场景插图 · 手机/电脑通用）</span><div class="sp"></div><button onclick="closeModal('imgPlanModal')">关闭</button></div>
   <div class="bd" style="display:grid;gap:12px;max-height:84vh;overflow:auto">
-    <div id="fpBridgeBar" class="fp-bar">
-      <span id="fpBridgeStatus">正在检测本机 Flow 免费生图桥…</span>
-      <div class="sp"></div>
-      <button type="button" id="btnFpCheck" style="padding:3px 10px;font-size:12px">⟳ 重测本机桥</button>
+    <div class="topic-dir-box" style="gap:8px">
+      <div class="topic-dir-hd"><b>生图引擎（手机/电脑随时切换，生成后自动存进你的 GitHub 博客仓库）</b></div>
+      <div class="topic-tags" id="fpEngineTags">
+        <button type="button" class="topic-tag on" data-fpeng="pollinations">☁ 零配置免费（手机/电脑免Key）</button>
+        <button type="button" class="topic-tag" data-fpeng="siliconflow">🚀 硅基流动高清（国内免梯子 · 可图/FLUX）</button>
+        <button type="button" class="topic-tag" data-fpeng="flow">⚡ Flow 0积分（电脑开桥时）</button>
+      </div>
+      <div id="fpEngPolliBar" class="fp-bar ok">
+        <span>✅ 手机/电脑随时直出，不用开电脑、不用填任何 Key！生成后点「上传并设为封面 / 插入正文」即永久存入你的博客仓库。</span>
+        <div class="sp"></div>
+        <select id="fpPolliModel" style="width:auto;padding:3px 8px;font-size:12px">
+          <option value="flux" selected>FLUX（推荐 · 质感好）</option>
+          <option value="turbo">Turbo（极速出图）</option>
+        </select>
+      </div>
+      <div id="fpEngSfBar" class="fp-bar" style="display:none">
+        <div class="row" style="width:100%;flex-wrap:wrap;gap:8px">
+          <select id="fpSfModel" style="width:auto;padding:4px 8px;font-size:12px">
+            <option value="Kwai-Kolors/Kolors">Kwai-Kolors/Kolors（快手可图 · 免费 · 懂中国场景）</option>
+            <option value="black-forest-labs/FLUX.1-schnell">FLUX.1-schnell（极速高清写实）</option>
+          </select>
+          <input id="fpSfKeyQuick" type="password" placeholder="粘贴硅基流动 API Key（sk-...），填一次自动记住" style="flex:1;min-width:190px;padding:4px 8px;font-size:12px">
+          <button type="button" id="btnFpSfSave" style="padding:4px 10px;font-size:12px">保存 Key</button>
+          <a href="https://cloud.siliconflow.cn/account/ak" target="_blank" style="font-size:12px;color:var(--pri);white-space:nowrap">免费获取 ↗</a>
+        </div>
+        <div class="hint" id="fpSfHint" style="width:100%"></div>
+      </div>
+      <div id="fpBridgeBar" class="fp-bar" style="display:none">
+        <span id="fpBridgeStatus">正在检测本机 Flow 免费生图桥…</span>
+        <div class="sp"></div>
+        <button type="button" id="btnFpCheck" style="padding:3px 10px;font-size:12px">⟳ 重测连接</button>
+      </div>
     </div>
     <div class="row" style="flex-wrap:wrap;gap:8px">
       <label style="margin:0;white-space:nowrap">配图方案：</label>
@@ -876,9 +910,9 @@ main.links-mode aside,main.links-mode .editor{display:none}
       <button type="button" class="pri" id="btnFpPlan">✨ AI 智能策划配图方案</button>
       <button type="button" id="btnFpAddOne">＋ 手动加一张</button>
       <div class="sp"></div>
-      <button type="button" id="btnFpGenAll" style="display:none">⚡ 全部 Flow 0 积分生成</button>
+      <button type="button" id="btnFpGenAll" style="display:none">⚡ 一键生成全部配图</button>
     </div>
-    <div class="hint" id="fpMeta">AI 会通读当前文章，为封面和关键情绪转折段定制无文字电影感提示词；本机已锁死 Nano Banana 3 · 0 积分免费出图，一分不扣。</div>
+    <div class="hint" id="fpMeta">AI 会通读当前文章，为封面和关键情绪转折段定制无文字电影感提示词；手机上电脑关机也能随时免费出图、自动插进文章。</div>
     <div id="fpList" class="fp-cards"></div>
   </div>
 </div></div>
@@ -906,9 +940,9 @@ main.links-mode aside,main.links-mode .editor{display:none}
 <input type="file" id="filePick" accept="image/*" multiple hidden>
 <input type="file" id="mdPick" accept=".md,.markdown,.txt" hidden>
 
-<script src="core.js?v=20261225c"></script>
-<script src="gh-api.js?v=20261225c"></script>
-<script src="frameworks.js?v=20261225c"></script>
+<script src="core.js?v=20261225d"></script>
+<script src="gh-api.js?v=20261225d"></script>
+<script src="frameworks.js?v=20261225d"></script>
 <script>
 const $ = s => document.querySelector(s);
 const state = { info: null, current: null /* {slug, extra} 或 null=新文章 */, tags: [], cats: [], dirty: false, coverMode: false, view: localStorage.getItem('bp_view') || 'split' };
@@ -1442,6 +1476,10 @@ function openSettings() {
   $('#setRepo').textContent = `直连仓库：${c.repoUrl}（提交即触发 GitHub Actions 自动部署）`;
   $('#setAiKey').value = ''; $('#setAiKey').type = 'password'; $('#btnShowKey').textContent = '显示';
   $('#setAiKeyState').textContent = state.ai?.configured ? '✅ 已保存 Key（留空表示不修改，直接点「保存设置」即可）' : '尚未配置 Key，粘贴后点「保存设置」或「测试当前模型」';
+  if ($('#setSfKey')) {
+    $('#setSfKey').value = ''; $('#setSfKey').type = 'password'; $('#btnShowSfKey').textContent = '显示';
+    $('#setSfKeyState').textContent = window.GH_STATE?.cfg?.sfKey ? '✅ 已保存硅基流动 Key（手机/电脑均可用国内免费高清生图）' : '未填写（可选；不填也能直接用零配置免费生图）';
+  }
   $('#aiTestResult').textContent = '';
   state.aiModel = state.ai?.model || 'gemini-3.5-flash-lite';
   renderAiModels(); updateAiTag();
@@ -1452,10 +1490,13 @@ $('#btnClearGhToken').onclick = async () => { await api('/api/config', { clearGi
 $('#btnSettings').onclick = openSettings;
 $('#aiModelTag').onclick = openSettings;
 $('#btnShowKey').onclick = () => { const i = $('#setAiKey'); i.type = i.type === 'password' ? 'text' : 'password'; $('#btnShowKey').textContent = i.type === 'password' ? '显示' : '隐藏'; };
+if ($('#btnShowSfKey')) $('#btnShowSfKey').onclick = () => { const i = $('#setSfKey'); i.type = i.type === 'password' ? 'text' : 'password'; $('#btnShowSfKey').textContent = i.type === 'password' ? '显示' : '隐藏'; };
+if ($('#btnClearSfKey')) $('#btnClearSfKey').onclick = async () => { await api('/api/config', { clearSfKey: true }); $('#setSfKey').value = ''; $('#setSfKeyState').textContent = '已清除硅基流动 Key'; if (typeof syncFpEngineUI === 'function') syncFpEngineUI(); toast('已清除硅基流动 Key', 'ok'); };
 $('#btnSaveSet').onclick = async () => {
   try {
     const body = { siteUrl: $('#setSite').value, branch: $('#setBranch').value, aiModel: state.aiModel,
-      aiApiKey: $('#setAiKey').value.trim(), githubToken: $('#setGhToken').value.trim() };
+      aiApiKey: $('#setAiKey').value.trim(), githubToken: $('#setGhToken').value.trim(),
+      sfKey: $('#setSfKey') ? $('#setSfKey').value.trim() : '' };
     const r = await api('/api/config', body);
     if (r.ai) state.ai = r.ai;
     syncAiState(); updateAiTag();
@@ -3200,21 +3241,75 @@ $('#btnFrEnhanceUndo').onclick = () => {
   toast('已恢复到精修前的原文', 'ok');
 };
 
-// ---------------- Flow 0 积分免费配图（AI 策划封面+正文插图 + 本机桥 0 积分直出 + 自动传 GitHub 插入） ----------------
+// ---------------- 跨端免费配图（零配置免Key云端 / 硅基流动国内高清 / 本机Flow 0积分 三引擎） ----------------
 const FLOW_BRIDGE = 'http://127.0.0.1:4568';
-const fpState = { target: 'main', bridgeOk: false, flowOnline: false, items: [] };
+const fpState = {
+  target: 'main',
+  engine: window.GH_STATE?.cfg?.imgEngine || 'pollinations',
+  bridgeOk: false,
+  flowOnline: false,
+  items: [],
+};
+function ratioToDims(ratio, forSf = false) {
+  const map = forSf
+    ? { '16:9': [1024, 576], '4:3': [1024, 768], '3:2': [1152, 768], '1:1': [1024, 1024], '9:16': [576, 1024] }
+    : { '16:9': [1280, 720], '4:3': [1024, 768], '3:2': [1152, 768], '1:1': [1024, 1024], '9:16': [720, 1280] };
+  return map[ratio] || map['16:9'];
+}
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result || ''));
+    r.onerror = () => reject(new Error('图片读取失败'));
+    r.readAsDataURL(blob);
+  });
+}
+function syncFpEngineUI() {
+  const eng = fpState.engine || 'pollinations';
+  $('#fpEngineTags')?.querySelectorAll('[data-fpeng]').forEach(b => b.classList.toggle('on', b.dataset.fpeng === eng));
+  if ($('#fpEngPolliBar')) $('#fpEngPolliBar').style.display = eng === 'pollinations' ? 'flex' : 'none';
+  if ($('#fpEngSfBar')) $('#fpEngSfBar').style.display = eng === 'siliconflow' ? 'grid' : 'none';
+  if ($('#fpBridgeBar')) $('#fpBridgeBar').style.display = eng === 'flow' ? 'flex' : 'none';
+  if (eng === 'siliconflow') {
+    const hasKey = !!window.GH_STATE?.cfg?.sfKey;
+    if ($('#fpSfModel') && window.GH_STATE?.cfg?.sfModel) $('#fpSfModel').value = window.GH_STATE.cfg.sfModel;
+    if ($('#fpSfHint')) $('#fpSfHint').textContent = hasKey
+      ? '✅ 已配置硅基流动 Key（国内直连免梯子，手机/电脑随时可用；留空即使用已保存的 Key）'
+      : '⚠ 尚未填硅基流动 Key：免费注册粘贴保存即可用（或者切回左侧「☁ 零配置免费」免 Key 直接出图）';
+    if ($('#fpEngSfBar')) $('#fpEngSfBar').className = 'fp-bar ' + (hasKey ? 'ok' : 'warn');
+  }
+  if (eng === 'flow') checkFlowBridge(false);
+  renderFpList();
+}
+$('#fpEngineTags')?.querySelectorAll('[data-fpeng]').forEach(b => b.onclick = async () => {
+  fpState.engine = b.dataset.fpeng;
+  try { await api('/api/config', { imgEngine: fpState.engine }); } catch (_) {}
+  syncFpEngineUI();
+});
+if ($('#fpSfModel')) $('#fpSfModel').onchange = async () => {
+  try { await api('/api/config', { sfModel: $('#fpSfModel').value }); } catch (_) {}
+};
+if ($('#btnFpSfSave')) $('#btnFpSfSave').onclick = async () => {
+  const k = $('#fpSfKeyQuick').value.trim();
+  if (!k) return toast('请先粘贴硅基流动 API Key', 'err');
+  await api('/api/config', { sfKey: k, sfModel: $('#fpSfModel').value, imgEngine: 'siliconflow' });
+  $('#fpSfKeyQuick').value = '';
+  syncFpEngineUI();
+  toast('已保存硅基流动 Key（只存于当前浏览器）', 'ok');
+};
 
 async function checkFlowBridge(silent = false) {
   const bar = $('#fpBridgeBar'), st = $('#fpBridgeStatus');
-  if (!silent) { bar.className = 'fp-bar'; st.textContent = '正在检测本机 Flow 免费生图桥（127.0.0.1:4568）…'; }
+  if (!bar || !st) return false;
+  if (!silent) { bar.className = 'fp-bar'; st.textContent = '正在检测本机 Flow 0 积分生图桥…'; }
   try {
-    const r = await fetch(`${FLOW_BRIDGE}/health`, { signal: AbortSignal.timeout(2200) });
+    const r = await fetch(`${FLOW_BRIDGE}/health`, { signal: AbortSignal.timeout(2000) });
     const j = await r.json();
     if (r.ok && j && j.ok) {
       fpState.bridgeOk = true;
       fpState.flowOnline = !!j.flowOnline;
       bar.className = 'fp-bar ok';
-      st.textContent = `⚡ 本机 Flow 0 积分免费生图桥已就绪（Nano Banana 3 · 强锁 0 积分，一分不扣${j.flowOnline ? ' · Flow 已在线' : ' · 生图时自动拉起 Flow'}）`;
+      st.textContent = `⚡ 本机 Flow 0 积分已就绪（Nano Banana 3 · 一分不扣）`;
       renderFpList();
       return true;
     }
@@ -3222,7 +3317,7 @@ async function checkFlowBridge(silent = false) {
   fpState.bridgeOk = false;
   fpState.flowOnline = false;
   bar.className = 'fp-bar warn';
-  st.textContent = '⚠ 未检测到本机 Flow 免费生图桥：仍可点「AI 智能策划配图」一键复制提示词去 flow.google.com 生图；在电脑双击「启动Flow免费生图.bat」后即可在此一键 0 积分直出';
+  st.textContent = '⚠ 当前设备未连接 Flow 桥（手机或电脑未开桥时，点上方「☁ 零配置免费」或「🚀 硅基流动」即可纯云端直接出图！）';
   renderFpList();
   return false;
 }
@@ -3231,8 +3326,7 @@ function openFlowImgModal(target = 'main') {
   const body = target === 'fr' ? $('#frBody').value.trim() : $('#body').value.trim();
   if (!body) return toast('请先写好或生成正文，再策划配图', 'err');
   openModal('imgPlanModal');
-  checkFlowBridge();
-  renderFpList();
+  syncFpEngineUI();
 }
 $('#btnFlowImgMain').onclick = () => openFlowImgModal('main');
 $('#btnFrFlowImg').onclick = () => openFlowImgModal('fr');
@@ -3249,7 +3343,6 @@ function insertImageAtAnchor(mdText, anchor, mdImgLine, inlineIdx, inlineTotal) 
       return { text: src.slice(0, cut) + '\n\n' + mdImgLine + src.slice(cut), matched: true };
     }
   }
-  // 锚点未精确命中时，按段落比例智能插入（避免插在最开头或最末尾）
   const paras = src.split(/\n{2,}/);
   if (paras.length >= 3) {
     const ratio = (inlineIdx + 1) / (inlineTotal + 1);
@@ -3260,14 +3353,22 @@ function insertImageAtAnchor(mdText, anchor, mdImgLine, inlineIdx, inlineTotal) 
   return { text: src + '\n\n' + mdImgLine, matched: false };
 }
 
+function fpEngineLabel() {
+  if (fpState.engine === 'siliconflow') return '硅基流动';
+  if (fpState.engine === 'flow') return 'Flow 0积分';
+  return '云端免费';
+}
+
 function renderFpList() {
   const box = $('#fpList');
   const genAllBtn = $('#btnFpGenAll');
-  if (genAllBtn) genAllBtn.style.display = fpState.items.length && fpState.bridgeOk ? '' : 'none';
+  const canGen = fpState.engine !== 'flow' || fpState.bridgeOk;
+  if (genAllBtn) genAllBtn.style.display = fpState.items.length && canGen ? '' : 'none';
   if (!fpState.items.length) {
     box.innerHTML = '<div class="ai-note" style="text-align:center">点击上方「✨ AI 智能策划配图方案」，自动为这篇文章定制封面 + 正文情绪插图提示词</div>';
     return;
   }
+  const engName = fpEngineLabel();
   box.innerHTML = fpState.items.map((it, i) => `
     <div class="fp-card" data-fpi="${i}">
       <div class="fp-card-hd">
@@ -3287,9 +3388,9 @@ function renderFpList() {
       <div class="fp-card-grid">
         <div style="display:grid;gap:6px">
           <div><label>中文画面说明（用作图片 Alt 描述）</label><input data-fpk="scene" value="${esc(it.scene || '')}" placeholder="简洁描写画面内容"></div>
-          <div><label>Flow 英文生图提示词（已含无文字防乱码约束，可直接修改）</label><textarea data-fpk="prompt" rows="3" style="font:12.5px/1.55 Consolas,sans-serif">${esc(it.prompt || '')}</textarea></div>
+          <div><label>英文生图提示词（已含无文字防乱码约束，可直接修改）</label><textarea data-fpk="prompt" rows="3" style="font:12.5px/1.55 Consolas,sans-serif">${esc(it.prompt || '')}</textarea></div>
           <div class="row" style="flex-wrap:wrap;gap:6px">
-            <button type="button" class="pri" data-fpact="gen" ${it.generating ? 'disabled' : ''}>${it.generating ? '<span class="spin"></span>0 积分生成中…' : (it.dataUrl ? '↺ 重新 0 积分生成' : '⚡ Flow 0 积分生成')}</button>
+            <button type="button" class="pri" data-fpact="gen" ${it.generating ? 'disabled' : ''}>${it.generating ? `<span class="spin"></span>${engName}生成中…` : (it.dataUrl ? `↺ ${engName}重绘` : `⚡ ${engName}生成`)}</button>
             <button type="button" data-fpact="copy">📋 复制提示词</button>
             ${it.dataUrl ? (it.role === 'cover'
               ? `<button type="button" class="pri" data-fpact="apply">${it.uploadedUrl ? '✓ 再设为封面' : '🖼 上传并设为封面'}</button>`
@@ -3298,7 +3399,7 @@ function renderFpList() {
           ${it.err ? `<div class="hint" style="color:var(--err)">⚠ ${esc(it.err)}</div>` : ''}
         </div>
         <div class="fp-preview">
-          ${it.dataUrl ? `<img src="${it.dataUrl}" alt="${esc(it.scene || '')}" title="点击新窗口查看大图" onclick="window.open(this.src)">` : `<div class="ph">${it.generating ? '正在呼叫本机 Flow<br>Nano Banana 3（0 积分）<br>约 15~45 秒…' : '尚未生成预览<br>点左侧「Flow 0 积分生成」'}</div>`}
+          ${it.dataUrl ? `<img src="${it.dataUrl}" alt="${esc(it.scene || '')}" title="点击新窗口查看大图" onclick="window.open(this.src)">` : `<div class="ph">${it.generating ? `正在调用「${engName}」<br>生成高清配图…<br>约 8~30 秒` : `尚未生成预览<br>点左侧「${engName}生成」`}</div>`}
         </div>
       </div>
     </div>`).join('');
@@ -3318,7 +3419,7 @@ function renderFpList() {
         if (act === 'del') { fpState.items.splice(idx, 1); renderFpList(); return; }
         if (act === 'copy') {
           const p = fpState.items[idx].prompt || '';
-          try { await navigator.clipboard.writeText(p); toast('已复制英文提示词，可直接粘贴到 flow.google.com', 'ok'); }
+          try { await navigator.clipboard.writeText(p); toast('已复制英文提示词', 'ok'); }
           catch (_) { toast('复制失败，请手动选中复制', 'err'); }
           return;
         }
@@ -3329,30 +3430,70 @@ function renderFpList() {
   });
 }
 
+async function generateViaPollinations(prompt, ratio) {
+  const [w, h] = ratioToDims(ratio, false);
+  const model = $('#fpPolliModel')?.value || 'flux';
+  const seed = Math.floor(Math.random() * 90000000) + 1000;
+  const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=${w}&height=${h}&model=${encodeURIComponent(model)}&seed=${seed}&nologo=true`;
+  const r = await fetch(url, { signal: AbortSignal.timeout(90000) });
+  if (!r.ok) throw new Error(`云端免费接口返回 HTTP ${r.status}，请点重试或切换「硅基流动」引擎`);
+  const blob = await r.blob();
+  if (!blob.type.startsWith('image/')) throw new Error('返回内容不是图片，请重试或换引擎');
+  return { dataUrl: await blobToDataUrl(blob), fileName: `cloud-${seed}.jpg` };
+}
+
+async function generateViaSiliconFlow(prompt, ratio) {
+  const key = window.GH_STATE?.cfg?.sfKey || $('#fpSfKeyQuick')?.value.trim() || '';
+  if (!key) throw new Error('请先在上方粘贴免费硅基流动 API Key，或切回「☁ 零配置免费」免 Key 生图');
+  const [w, h] = ratioToDims(ratio, true);
+  const model = $('#fpSfModel')?.value || window.GH_STATE?.cfg?.sfModel || 'Kwai-Kolors/Kolors';
+  const r = await fetch('https://api.siliconflow.cn/v1/images/generations', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+    body: JSON.stringify({ model, prompt, image_size: `${w}x${h}`, batch_size: 1 }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j?.message || j?.error?.message || `硅基流动返回 HTTP ${r.status}`);
+  const imgUrl = j?.images?.[0]?.url || j?.data?.[0]?.url;
+  if (!imgUrl) throw new Error('硅基流动未返回图片地址');
+  const ir = await fetch(imgUrl);
+  if (!ir.ok) throw new Error(`下载硅基流动生成图失败（HTTP ${ir.status}）`);
+  const blob = await ir.blob();
+  return { dataUrl: await blobToDataUrl(blob), fileName: `sf-${Date.now().toString(36)}.png` };
+}
+
 async function generateFlowImageAt(idx) {
   const it = fpState.items[idx];
   if (!it) return;
   if (!it.prompt.trim()) return toast('提示词为空', 'err');
-  if (!fpState.bridgeOk) {
+  const eng = fpState.engine || 'pollinations';
+  if (eng === 'flow' && !fpState.bridgeOk) {
     const ok = await checkFlowBridge(true);
-    if (!ok) return showLog('未连上本机 Flow 免费生图桥',
-      '请先双击打开电脑里的 <b>启动Flow免费生图.bat</b>（位置：<code>C:\\Users\\admin、\\.gemini\\antigravity\\scratch\\blog-publisher\\启动Flow免费生图.bat</code>），保持最小化后再点生成。<br><br>如果现在不在本机电脑上，也可以点「📋 复制提示词」到 <a href="https://labs.google/fx/tools/flow" target="_blank" style="color:var(--pri)">Google Flow</a> 手动出图，再直接 Ctrl+V 粘贴进编辑器。', []);
+    if (!ok) return toast('当前设备未连上 Flow 桥，请直接点上方「☁ 零配置免费」或「🚀 硅基流动」纯云端出图！', 'err');
   }
   it.generating = true; it.err = '';
   renderFpList();
   try {
-    const r = await fetch(`${FLOW_BRIDGE}/generate`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt: it.prompt.trim(), aspect_ratio: it.ratio || '16:9', project: 'StarlightBlog' }),
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok || !j.ok || !j.dataUrl) throw new Error(j.error || `HTTP ${r.status}`);
-    it.dataUrl = j.dataUrl;
-    it.fileName = j.fileName || `flow-${idx + 1}.jpg`;
+    let res;
+    if (eng === 'pollinations') {
+      res = await generateViaPollinations(it.prompt.trim(), it.ratio || '16:9');
+    } else if (eng === 'siliconflow') {
+      res = await generateViaSiliconFlow(it.prompt.trim(), it.ratio || '16:9');
+    } else {
+      const r = await fetch(`${FLOW_BRIDGE}/generate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: it.prompt.trim(), aspect_ratio: it.ratio || '16:9', project: 'StarlightBlog' }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok || !j.dataUrl) throw new Error(j.error || `HTTP ${r.status}`);
+      res = { dataUrl: j.dataUrl, fileName: j.fileName || `flow-${idx + 1}.jpg` };
+    }
+    it.dataUrl = res.dataUrl;
+    it.fileName = res.fileName;
     it.uploadedUrl = '';
     it.inserted = false;
-    toast(`第 #${idx + 1} 张已 0 积分生成完成！`, 'ok');
+    toast(`第 #${idx + 1} 张已生成完成！点「上传并设为封面 / 插入正文」即可永久存入博客`, 'ok');
   } catch (e) {
     it.err = e.message || '生图失败';
     toast(`第 #${idx + 1} 张生图失败：${it.err}`, 'err');
