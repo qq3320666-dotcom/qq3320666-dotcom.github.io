@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>鸡兔同笼 · 上帝视角</title>
+<style>
+  :root{
+    --ink:#243528; --muted:#6f8371; --line:#d4e5d2;
+    --green:#4ea76b; --green-d:#2b6f43; --gold:#f0b840;
+    --hud:rgba(255,253,244,.92);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+       background:radial-gradient(1200px 700px at 50% -120px,#d9eef2 0%,#e8f3df 55%,#d5e8cb 100%)}
+  .wrap{max-width:1060px;margin:0 auto;padding:16px 16px 36px}
+
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  h1{margin:0;font-size:21px;letter-spacing:.4px;color:#23412c;text-shadow:0 1px 0 #fff}
+  h1 span{font-size:24px}
+  .badge{font-size:11px;font-weight:900;background:linear-gradient(#ffe49c,#f6c252);color:#6b4400;border-radius:999px;padding:3px 10px;vertical-align:middle;margin-left:6px;box-shadow:0 2px 5px rgba(150,100,0,.2)}
+  .settings{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .pill{background:var(--hud);border:1.5px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:6px;box-shadow:0 2px 8px rgba(40,80,45,.07)}
+  .switch{width:30px;height:17px;border-radius:999px;background:#cfd9cd;position:relative;cursor:pointer;transition:.2s;display:inline-block}
+  .switch::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:.2s}
+  .switch.on{background:var(--green)}
+  .switch.on::after{transform:translateX(13px)}
+  input[type=range]{width:78px}
+
+  /* ── 上帝的 HUD：任务板永远悬在画面上方 ── */
+  .task{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(135deg,rgba(255,247,214,.96),rgba(255,253,242,.96));
+        border:2px solid #ecbf58;border-radius:16px;padding:10px 16px;margin-top:12px;
+        box-shadow:0 6px 18px rgba(120,90,20,.14),inset 0 1px 0 #fff}
+  .task-label{font-size:12px;font-weight:900;color:#7a5200;background:#ffe49c;border-radius:999px;padding:5px 11px;white-space:nowrap}
+  .task-num{display:inline-flex;align-items:baseline;gap:6px;font-size:15px;font-weight:800;color:#6b4a00;white-space:nowrap}
+  .task-num b{font-size:30px;font-weight:900;color:#c25c00;line-height:1}
+  .task-rule{margin-left:auto;font-size:12px;font-weight:800;color:#87662a;background:rgba(255,255,255,.85);border-radius:999px;padding:6px 12px;white-space:nowrap}
+
+  /* ── 脚数刻度：游戏里的进度条 ── */
+  .meter{background:var(--hud);border:1.5px solid var(--line);border-radius:16px;padding:12px 18px 24px;margin-top:10px;
+         box-shadow:0 4px 14px rgba(40,80,45,.07),inset 0 1px 0 #fff}
+  .meter-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .meter-head b{font-size:14px;color:#2f5839}
+  .meter-head span{font-size:12px;color:var(--muted)}
+  .track{position:relative;height:52px;margin:0 14px}
+  .rail{position:absolute;left:0;right:0;top:24px;height:10px;border-radius:999px;background:#e4eee1;box-shadow:inset 0 2px 4px rgba(0,0,0,.09)}
+  .fill{position:absolute;left:0;top:24px;height:10px;border-radius:999px;background:linear-gradient(90deg,#8bd49d,#3fa063);transition:left .55s ease,width .55s ease}
+  .gap{position:absolute;top:19px;height:20px;border-radius:999px;background:repeating-linear-gradient(45deg,#ffd77a,#ffd77a 7px,#ffe9b8 7px,#ffe9b8 14px);
+       border:2px dashed #e9a92e;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#8a5a00;white-space:nowrap;transition:left .55s ease,width .55s ease}
+  .goal{position:absolute;top:-8px;transform:translateX(-50%);text-align:center;z-index:3;transition:left .55s ease}
+  .goal .flag{font-size:22px;line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.2))}
+  .goal .gt{font-size:11px;font-weight:900;color:#b85c00;background:#fff3d0;border:1.5px solid #f0c45f;border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .cursor{position:absolute;top:12px;transform:translateX(-50%);z-index:4;transition:left .55s ease}
+  .cursor .dot{width:34px;height:34px;border-radius:50%;background:linear-gradient(#66c783,#3a9559);border:3px solid #fff;
+               box-shadow:0 3px 10px rgba(46,115,70,.4);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:#fff}
+  .tick{position:absolute;top:39px;transform:translateX(-50%);font-size:11px;color:var(--muted);font-weight:700}
+
+  /* ── 对账条：把「为什么补 6 只」摆成看得见的两堆 ── */
+  .ledger{background:#fffdf5;border:1.5px solid #f0dfb0;border-radius:14px;padding:10px 15px;margin-top:10px;box-shadow:0 3px 10px rgba(120,90,20,.07)}
+  .ld-head{font-size:13px;font-weight:900;color:#7a5a10;margin-bottom:8px;display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}
+  .ld-head .eq{color:#b85c00;font-size:16px}
+  .ld-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .ld-cell{display:inline-flex;gap:2px;padding:4px 7px;border-radius:9px;border:1.5px solid #d5e9d7;background:#f3f9f2;font-size:14px;line-height:1}
+  .ld-cell.extra{border:2px dashed #e9a92e;background:#fff2c8;animation:ldBounce 1.2s ease-in-out infinite}
+  .ld-cell.take{border:2px dashed #e07a5f;background:#ffe6dd;animation:ldBounce 1.2s ease-in-out infinite}
+  .ld-cell.used{filter:grayscale(1);opacity:.38;animation:none}
+  .ld-note{font-size:12px;color:#8a6a2a;font-weight:800;margin-left:auto;white-space:nowrap}
+  @keyframes ldBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+  .ledger.ready{border-color:#f0b840;box-shadow:0 0 0 3px rgba(240,184,64,.22),0 4px 14px rgba(120,90,20,.12)}
+  .ledger.ready .ld-cell.extra,.ledger.ready .ld-cell.take{animation:ldReady .8s ease-in-out infinite alternate}
+  @keyframes ldReady{from{transform:scale(1.04)}to{transform:scale(1.16);filter:brightness(1.08)}}
+  .task.pulse{animation:taskPulse 1.1s ease-in-out infinite alternate}
+  @keyframes taskPulse{from{box-shadow:0 6px 18px rgba(120,90,20,.14),inset 0 1px 0 #fff}to{box-shadow:0 0 0 4px rgba(240,184,64,.38),0 8px 24px rgba(160,110,10,.25),inset 0 1px 0 #fff}}
+  .goal.pulse .gt{animation:flagPulse .9s ease-in-out infinite alternate}
+  @keyframes flagPulse{from{transform:scale(1)}to{transform:scale(1.14)}}
+
+  /* ═══════════ 上帝视角的院子 ═══════════ */
+  .world-card{position:relative;margin-top:12px;border-radius:20px;overflow:hidden;
+              border:2px solid #b9d8b2;box-shadow:0 10px 28px rgba(35,75,45,.20),inset 0 1px 0 #fff}
+  .world{position:relative;width:100%;aspect-ratio:900/440;min-height:300px;overflow:hidden;background:#bfe5f2;cursor:crosshair}
+  .scene-svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .cloud-drift{animation:cloudDrift 26s ease-in-out infinite alternate}
+  @keyframes cloudDrift{0%{transform:translateX(-18px)}100%{transform:translateX(28px)}}
+  .cloud-shadow{animation:shadowDrift 22s ease-in-out infinite alternate}
+  @keyframes shadowDrift{0%{transform:translate(-30px,0)}100%{transform:translate(70px,8px)}}
+  .grass-sway{transform-box:fill-box;transform-origin:bottom center;animation:sway 3.2s ease-in-out infinite alternate}
+  @keyframes sway{0%{transform:rotate(-4deg)}100%{transform:rotate(5deg)}}
+  .world.whistling .grass-sway{animation:gust .7s ease}
+  @keyframes gust{0%{transform:rotate(0)}35%{transform:rotate(-22deg)}70%{transform:rotate(16deg)}100%{transform:rotate(0)}}
+  .world.whistling::after{content:"";position:absolute;left:50%;top:8%;width:60px;height:60px;border-radius:50%;
+    border:4px solid rgba(255,255,255,.95);transform:translate(-50%,-50%);pointer-events:none;animation:sonic .85s ease-out}
+  @keyframes sonic{0%{opacity:1;transform:translate(-50%,-50%) scale(.3)}100%{opacity:0;transform:translate(-50%,-50%) scale(16)}}
+
+  /* 上帝的提示角标 */
+  .god-hud{position:absolute;left:14px;top:12px;z-index:6;display:flex;align-items:center;gap:7px;
+    background:rgba(28,52,36,.72);color:#f4ffe9;border:1px solid rgba(255,255,255,.28);border-radius:999px;
+    padding:5px 12px;font-size:11px;font-weight:800;backdrop-filter:blur(4px);pointer-events:none;letter-spacing:.3px}
+  .god-hud .eye{font-size:14px}
+  .god-tip{position:absolute;right:14px;top:12px;z-index:6;background:rgba(255,252,232,.9);color:#7a5a10;
+    border:1.5px solid #f0d485;border-radius:999px;padding:5px 12px;font-size:11px;font-weight:800;pointer-events:none}
+  .start-switch{display:inline-flex;background:#e7f2e4;border-radius:999px;padding:3px;gap:3px;box-shadow:inset 0 1px 3px rgba(40,80,45,.1)}
+  .sw-btn{border:0;background:transparent;border-radius:999px;padding:6px 13px;font-size:12px;font-weight:900;color:var(--muted);cursor:pointer}
+  .sw-btn.active{background:var(--green);color:#fff;box-shadow:0 2px 6px rgba(46,115,70,.28)}
+
+  /* 动物层：按俯视坐标摆放，远小近大 */
+  .pets{position:absolute;inset:0;z-index:3}
+  .pet{position:absolute;transform:translate(-50%,-50%) scale(var(--sc,1));cursor:pointer;user-select:none;transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+  .pet:hover{transform:translate(-50%,-54%) scale(calc(var(--sc,1) * 1.08));z-index:5}
+  .pet .aim{position:absolute;left:50%;bottom:-2px;width:64px;height:22px;transform:translateX(-50%);
+    border:2px dashed rgba(255,255,255,.7);border-radius:50%;opacity:0;transition:.2s;pointer-events:none}
+  .pet:hover .aim{opacity:1;border-color:#ffe07a;box-shadow:0 0 12px rgba(255,220,110,.9)}
+  .pet svg{width:82px;height:92px;display:block;overflow:visible;filter:drop-shadow(0 3px 3px rgba(25,60,30,.18))}
+  .pet .tag{position:absolute;left:50%;top:-16px;transform:translateX(-50%);font-size:10px;font-weight:900;border-radius:999px;
+    padding:2px 8px;white-space:nowrap;opacity:0;transition:.3s;z-index:4;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+  .pet .tag.show{opacity:1;top:-28px}
+  .pet .tag.plus{background:#d7f7e0;color:#1f7a43}
+  .pet .tag.minus{background:#ffe4dc;color:#c04a26}
+  .pet .leg,.pet .body{transform-box:fill-box;transform-origin:center}
+  .pet .leg{transition:transform .45s ease,opacity .45s ease}
+  .pet.lifted .leg.up{transform:translateY(-15px) rotate(-22deg);opacity:.25}
+  .pet.lifted .body{animation:hop .45s ease}
+  .pet.lifted.down .body,.pet.dropping .body{animation:fall .55s ease forwards}
+  @keyframes hop{0%{transform:translateY(0)}40%{transform:translateY(-11px)}100%{transform:translateY(0)}}
+  @keyframes fall{0%{transform:translateY(-8px) rotate(0)}60%{transform:translateY(11px) rotate(-28deg)}100%{transform:translateY(9px) rotate(-20deg)}}
+  .pet.newborn .body{animation:pop .5s cubic-bezier(.34,1.56,.64,1)}
+  @keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.14)}100%{transform:scale(1)}}
+  .pet .foot-glow{opacity:0;transition:opacity .4s}
+  .pet.lifted.rabbit .foot-glow{opacity:1;animation:glow 1s ease-in-out infinite alternate}
+  @keyframes glow{from{opacity:.45}to{opacity:1}}
+
+  /* 天上落下的脚 / 草屑 / 光柱 */
+  .fx-layer{position:absolute;inset:0;z-index:7;pointer-events:none;overflow:hidden}
+  .fly-foot{position:absolute;font-size:24px;filter:drop-shadow(0 3px 4px rgba(80,60,0,.35));
+    transition:transform .78s cubic-bezier(.35,-.2,.6,1.2),opacity .78s ease}
+  .sky-beam{position:absolute;width:54px;height:180px;transform:translateX(-50%);
+    background:linear-gradient(to bottom,rgba(255,248,190,0),rgba(255,248,190,.75),rgba(255,255,255,.95));
+    clip-path:polygon(36% 0,64% 0,100% 100%,0 100%);opacity:0;animation:beam .8s ease-out forwards}
+  @keyframes beam{0%{opacity:0;transform:translateX(-50%) scaleY(.4)}25%{opacity:.95;transform:translateX(-50%) scaleY(1)}100%{opacity:0;transform:translateX(-50%) scaleY(1)}}
+  .dust{position:absolute;width:7px;height:7px;border-radius:50%;background:#c8e59a;animation:dust .65s ease-out forwards}
+  @keyframes dust{0%{opacity:.95;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),-22px) scale(.3)}}
+
+  /* 大字字幕：像游戏下方的旁白条 */
+  .caption{margin-top:10px;background:linear-gradient(#fffdf0,#fff8dc);border:2px solid #f0d27e;border-radius:14px;
+    padding:11px 16px;display:flex;align-items:center;gap:13px;min-height:56px;box-shadow:0 4px 12px rgba(120,90,20,.10)}
+  .caption .cnum{font-size:24px;font-weight:900;color:#b85c00;white-space:nowrap}
+  .caption .ctxt{font-size:16px;font-weight:800;color:#6b4a00;line-height:1.45}
+  .caption .ctxt small{display:block;font-size:12px;font-weight:700;color:#a5791b;margin-top:2px}
+  .controls{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .btn{border:0;border-radius:999px;padding:11px 22px;font-size:15px;font-weight:900;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.14);transition:.12s}
+  .btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.14)}
+  .btn.primary{background:linear-gradient(#5fbd7b,#3f9a5d);color:#fff}
+  .btn.amber{background:linear-gradient(#ffc057,#f09b26);color:#fff}
+  .btn.plain{background:#eef5ec;color:#3d6b47;box-shadow:none;border:1.5px solid var(--line)}
+  .btn:disabled{opacity:.45;cursor:default}
+  .hint{font-size:12px;color:var(--muted);text-align:center;margin-top:12px;line-height:1.7}
+  .confetti{position:fixed;inset:0;pointer-events:none;z-index:90;overflow:hidden}
+  .cf{position:absolute;font-size:20px;animation:fallCf 1.8s ease-in forwards}
+  @keyframes fallCf{0%{transform:translateY(-20px) rotate(0);opacity:1}100%{transform:translateY(105vh) rotate(540deg);opacity:0}}
+  @media(max-width:640px){
+    .task-num b{font-size:24px}.task-rule{margin-left:0}
+    .caption .ctxt{font-size:14px}.pet svg{width:64px;height:72px}.world{min-height:260px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span>🐔🐰</span> 鸡兔同笼 · 上帝视角<span class="badge">看图就懂</span></h1>
+    <div class="settings">
+      <label class="pill">🔊 语音 <span class="switch on" id="voiceSw"></span></label>
+      <label class="pill">🌿 环境音 <span class="switch on" id="ambSw"></span></label>
+      <label class="pill">语速 <input type="range" id="rate" min="0.7" max="1.8" step="0.1" value="1.0"><span id="rateVal">1.0</span>x</label>
+    </div>
+  </header>
+
+  <div class="task" id="task">
+    <span class="task-label">📌 题目总共</span>
+    <span class="task-num">🐔🐰 总共 <b id="qHeads">6</b> 个头</span>
+    <span class="task-num">🦶 总共 <b id="qFeet">18</b> 只脚丫</span>
+    <span class="task-rule">小鸡 2 只脚丫 · 小兔 4 只脚丫</span>
+  </div>
+
+  <div class="meter">
+    <div class="meter-head"><b>🦶 脚丫刻度</b><span>换 1 只小兔，多 2 只脚丫；换 1 只小鸡，少 2 只脚丫</span></div>
+    <div class="track" id="track">
+      <div class="rail"></div>
+      <div class="fill" id="fill"></div>
+      <div class="gap" id="gap"></div>
+      <div class="goal" id="goal"><div class="flag">🚩</div><div class="gt" id="goalTxt">题目总共 18</div></div>
+      <div class="cursor" id="cursor"><div class="dot" id="cursorDot">12</div></div>
+    </div>
+  </div>
+
+  <div class="ledger" id="ledger" style="display:none">
+    <div class="ld-head" id="ldHead"></div>
+    <div class="ld-row" id="ldRow"></div>
+  </div>
+
+  <div class="world-card">
+    <div class="stage-bar" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 12px;background:#f2f8ef;border-bottom:1.5px solid #d8e8d4">
+      <div class="start-switch">
+        <button class="sw-btn active" data-start="chicken">🐔 先全当小鸡</button>
+        <button class="sw-btn" data-start="rabbit">🐰 先全当小兔</button>
+      </div>
+      <div class="step-tag" id="stepTag" style="font-size:12px;color:var(--muted);font-weight:800">还没开始 · 点一下小动物就能亲自换</div>
+    </div>
+
+    <div class="world" id="world">
+      <!-- 斜俯视的立体院子：天空、远山、透视草地、三面木栅栏 -->
+      <svg class="scene-svg" viewBox="0 0 900 440" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#a8dcf2"/><stop offset="1" stop-color="#e2f6ef"/>
+          </linearGradient>
+          <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#c6e9a6"/><stop offset=".55" stop-color="#a8da86"/><stop offset="1" stop-color="#8cc96d"/>
+          </linearGradient>
+          <radialGradient id="sunGlow">
+            <stop offset="0" stop-color="#fff5b8" stop-opacity=".9"/><stop offset="1" stop-color="#fff5b8" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#e8c58f"/><stop offset="1" stop-color="#c79a5e"/>
+          </linearGradient>
+          <linearGradient id="woodSide" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#b98a50"/><stop offset="1" stop-color="#936836"/>
+          </linearGradient>
+        </defs>
+
+        <!-- 天空与光 -->
+        <rect width="900" height="440" fill="url(#sky)"/>
+        <circle cx="770" cy="48" r="86" fill="url(#sunGlow)"/>
+        <circle cx="770" cy="48" r="21" fill="#ffe78c"/>
+        <g class="cloud-drift" fill="rgba(255,255,255,.82)">
+          <ellipse cx="140" cy="44" rx="46" ry="13"/><circle cx="122" cy="36" r="17"/><circle cx="152" cy="34" r="21"/>
+          <ellipse cx="470" cy="30" rx="38" ry="11"/><circle cx="456" cy="24" r="15"/><circle cx="482" cy="22" r="17"/>
+        </g>
+
+        <!-- 远山与树林 -->
+        <path d="M0 132 Q120 92 250 124 T520 108 T760 126 T900 112 L900 180 L0 180Z" fill="#b0d7a6"/>
+        <path d="M0 146 Q160 116 320 140 T640 128 T900 142 L900 190 L0 190Z" fill="#94c98c"/>
+        <g fill="#6fb56f" opacity=".85">
+          <circle cx="70" cy="132" r="20"/><circle cx="94" cy="136" r="16"/><circle cx="830" cy="130" r="22"/><circle cx="858" cy="136" r="16"/>
+        </g>
+
+        <!-- 俯视梯形草地（远窄近宽，形成上帝俯瞰纵深） -->
+        <polygon points="152,142 748,142 900,440 0,440" fill="url(#grass)"/>
+        <polygon points="152,142 748,142 900,440 0,440" fill="none" stroke="#9ac87a" stroke-width="3"/>
+
+        <!-- 草地上的云影与土路 -->
+        <g class="cloud-shadow" opacity=".16" fill="#2d6b3a">
+          <ellipse cx="290" cy="230" rx="150" ry="46"/><ellipse cx="650" cy="320" rx="170" ry="52"/>
+        </g>
+        <path d="M420 440 Q445 330 452 142 L468 142 Q476 330 510 440Z" fill="#dfc99e" opacity=".28"/>
+
+        <!-- 草丛、野花、石头：散布在草地上，增加空间质感 -->
+        <g stroke="#5fa75b" stroke-width="2.2" stroke-linecap="round" fill="none">
+          <g class="grass-sway"><path d="M190 205 l-4 -12 M190 205 l0 -15 M190 205 l5 -11"/></g>
+          <g class="grass-sway" style="animation-delay:.4s"><path d="M690 215 l-4 -13 M690 215 l1 -16 M690 215 l5 -11"/></g>
+          <g class="grass-sway" style="animation-delay:.8s"><path d="M120 330 l-5 -15 M120 330 l1 -20 M120 330 l6 -14"/></g>
+          <g class="grass-sway" style="animation-delay:.2s"><path d="M790 345 l-5 -16 M790 345 l1 -19 M790 345 l6 -14"/></g>
+          <g class="grass-sway" style="animation-delay:1.1s"><path d="M320 390 l-5 -16 M320 390 l1 -19 M320 390 l6 -14"/></g>
+          <g class="grass-sway" style="animation-delay:.6s"><path d="M610 395 l-5 -16 M610 395 l1 -19 M610 395 l6 -14"/></g>
+        </g>
+        <g>
+          <circle cx="230" cy="270" r="3.5" fill="#fff2a6"/><circle cx="238" cy="274" r="3" fill="#ffd1e0"/>
+          <circle cx="660" cy="275" r="3.5" fill="#fff2a6"/><circle cx="668" cy="280" r="3" fill="#fff"/>
+          <circle cx="175" cy="380" r="4" fill="#ffd1e0"/><circle cx="184" cy="385" r="3.5" fill="#fff2a6"/>
+          <circle cx="735" cy="378" r="4" fill="#fff"/><circle cx="744" cy="383" r="3.5" fill="#ffd1e0"/>
+          <ellipse cx="560" cy="250" rx="11" ry="5" fill="#c7c4b6"/><ellipse cx="280" cy="355" rx="13" ry="6" fill="#c7c4b6"/>
+        </g>
+
+        <!-- 后方木栅栏（带厚度与地面投影） -->
+        <g>
+          <polygon points="160,144 740,144 740,152 160,152" fill="rgba(40,80,40,.16)"/>
+          <rect x="150" y="114" width="600" height="7" rx="2" fill="url(#wood)" stroke="#a87c44" stroke-width="1"/>
+          <rect x="150" y="131" width="600" height="7" rx="2" fill="url(#wood)" stroke="#a87c44" stroke-width="1"/>
+          <!-- 木桩 -->
+          <g id="fencePosts"></g>
+        </g>
+        <!-- 左右两侧透视栅栏 -->
+        <g stroke="#a87c44" stroke-width="1">
+          <polygon points="150,122 0,392 0,404 150,134" fill="url(#wood)" opacity=".95"/>
+          <polygon points="750,122 900,392 900,404 750,134" fill="url(#wood)" opacity=".95"/>
+        </g>
+      </svg>
+
+      <div class="god-hud"><span class="eye">👁</span> 上帝视角 · 你来决定谁是鸡、谁是兔</div>
+      <div class="god-tip" id="godTip">点草地上的小动物，亲自试一试</div>
+      <div class="pets" id="animals"></div>
+      <div class="fx-layer" id="fxLayer"></div>
+    </div>
+
+    <div class="caption">
+      <div class="cnum" id="capNum">6 个头 · 18 只脚丫</div>
+      <div class="ctxt" id="capTxt">点「开始看图」，我们慢慢看。<small>也可以点草地上的小动物，自己换一换。</small></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn plain" id="resetBtn">↩ 重来</button>
+    <button class="btn amber" id="prevBtn">◀ 上一步</button>
+    <button class="btn primary" id="nextBtn">▶ 开始看图</button>
+    <button class="btn plain" id="autoBtn">⏵ 自动播</button>
+  </div>
+  <div class="hint">画面自己把道理演明白：题目总共几只脚丫挂在天上，补上的脚 2 只一组摆在草地上，脚会从天上落下来；声音只陪着慢慢说，静音也能看懂。</div>
+</div>
+<div class="confetti" id="confetti"></div>
+
+<script>
+/* ==================== 讲解词（一句话，只陪着画面） ==================== */
+/* 给一二年级听：一句只说一件事，量词分清楚（小动物「只」，脚「只脚丫」），
+   不念算式、不说「假设/全鸡/多算」，只指着画面说「现在有什么、做什么」。 */
+const S = {
+  s0c: (h,base) => `先把 ${h} 只小动物，都当成小鸡。数一数，地上有 ${base} 只脚丫。`,
+  goal: (f) => `看上面，题目总共 ${f} 只脚丫。`,
+  boxAdd: (d) => `数一数黄框，补上 ${d} 只脚丫。`,
+  whistleAdd: () => `哔——，吹哨啦！2 只一组，准备落下来啦。`,
+  giveC: () => `添 2 只脚丫。看，这只变成小兔啦！`,
+  s0r: (h,total) => `这次把 ${h} 只小动物，都当成小兔。数一数，地上有 ${total} 只脚丫。`,
+  boxTake: (g) => `数一数红框，收走 ${g} 只脚丫。`,
+  whistleTake: () => `哔——，吹哨啦！2 只一组，准备收回来啦。`,
+  giveR: () => `收走 2 只脚丫。扑通，这只小兔坐到草地上，变成小鸡啦！`,
+  done: (c,r,f) => `数一数，草地上 ${c} 只小鸡，${r} 只小兔。脚丫总共 ${f} 只，正好对上！`,
+  tapAdd: (feet,diff) => `现在地上有 ${feet} 只脚丫。${diff>0?`还少 ${diff} 只脚丫，再添一添。`:diff<0?`多了 ${-diff} 只脚丫，收回来一些。`:'正好对上，真棒！'}`,
+};
+/* ================================================================ */
+
+let heads=6, feet=18, demoStart='chicken', scene=-1, autoOn=false, voiceOn=true, ambOn=true, rate=1.0;
+let animals=[], up=false, newborn=-1, dropIdx=-1, token=0, speaking=false, guard=null, autoTimer=null;
+let audioCtx=null, ambNodes=null;
+const $=id=>document.getElementById(id);
+const rabbitCount=()=>(feet-2*heads)/2;
+const chickenCount=()=>heads-rabbitCount();
+const baseC=()=>2*heads, totalR=()=>4*heads;
+const diffC=()=>feet-baseC(), diffR=()=>totalR()-feet;
+const maxScene=()=>4+(demoStart==='chicken'?rabbitCount():chickenCount());
+
+/* ---------- 环境音：轻轻的风与远处鸟鸣，营造身处院子的感觉 ---------- */
+function ensureAudio(){ if(!audioCtx){ const C=window.AudioContext||window.webkitAudioContext; if(C) audioCtx=new C(); } if(audioCtx&&audioCtx.state==='suspended') audioCtx.resume(); }
+function startAmbience(){
+  ensureAudio(); if(!audioCtx||ambNodes) return;
+  const len=audioCtx.sampleRate*2, buf=audioCtx.createBuffer(1,len,audioCtx.sampleRate), ch=buf.getChannelData(0);
+  for(let i=0;i<len;i++) ch[i]=Math.random()*2-1;
+  const src=audioCtx.createBufferSource(); src.buffer=buf; src.loop=true;
+  const lp=audioCtx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=380;
+  const g=audioCtx.createGain(); g.gain.value=0;
+  src.connect(lp); lp.connect(g); g.connect(audioCtx.destination); src.start();
+  g.gain.linearRampToValueAtTime(ambOn?.012:0,audioCtx.currentTime+.8);
+  ambNodes={src,g};
+  scheduleBird();
+}
+function scheduleBird(){
+  setTimeout(()=>{
+    if(ambOn&&audioCtx){ tone(1760,.10,'sine',.022,0,2100); tone(1980,.09,'sine',.018,.14,1650); }
+    scheduleBird();
+  },4200+Math.random()*5000);
+}
+function tone(f,d,type='sine',v=.1,delay=0,slide=0){
+  if(!audioCtx) return;
+  const t=audioCtx.currentTime+delay, o=audioCtx.createOscillator(), g=audioCtx.createGain();
+  o.type=type; o.frequency.setValueAtTime(f,t);
+  if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(80,slide),t+d);
+  g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(v,t+.015);
+  g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t+d+.02);
+}
+const sfx={
+  chicken(){ ensureAudio(); tone(760,.09,'square',.05,0,980); tone(690,.10,'square',.045,.11,880); },
+  rabbit(){ ensureAudio(); tone(1050,.09,'sine',.08,0,1320); tone(1180,.08,'sine',.065,.10,1400); },
+  tick(){ ensureAudio(); tone(620,.06,'triangle',.065); },
+  thud(){ ensureAudio(); tone(150,.11,'sine',.11,0,72); },
+  correct(){ ensureAudio(); [523,659,784,1046].forEach((f,i)=>tone(f,.18,'triangle',.09,i*.10)); },
+  flap(){ ensureAudio(); tone(290,.13,'triangle',.065,0,130); tone(240,.12,'triangle',.05,.12,110); },
+  whistle(){ ensureAudio(); if(!audioCtx) return;
+    const t=audioCtx.currentTime;
+    [0,.16].forEach((del,i)=>{
+      const o1=audioCtx.createOscillator(), o2=audioCtx.createOscillator(), g=audioCtx.createGain();
+      o1.type='sine'; o1.frequency.value=2620; o2.type='sine'; o2.frequency.value=2860;
+      const v=i?.028:.09, d=i?.26:.34;
+      g.gain.setValueAtTime(.0001,t+del); g.gain.exponentialRampToValueAtTime(v,t+del+.025);
+      g.gain.setValueAtTime(v,t+del+d*.8); g.gain.exponentialRampToValueAtTime(.0001,t+del+d);
+      o1.connect(g); o2.connect(g); g.connect(audioCtx.destination);
+      o1.start(t+del); o2.start(t+del); o1.stop(t+del+d+.02); o2.stop(t+del+d+.02);
+    });
+  }
+};
+function speak(text,onDone){
+  const t=++token;
+  if(guard){ clearTimeout(guard); guard=null; }
+  speaking=false;
+  const finish=()=>{ if(t!==token) return; if(guard){ clearTimeout(guard); guard=null; } speaking=false; if(onDone) onDone(); };
+  if(!voiceOn||!('speechSynthesis' in window)){ guard=setTimeout(finish,Math.min(3500,Math.max(1000,text.length*120))); return; }
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang='zh-CN'; u.rate=rate; u.pitch=1.02;
+    const zs=speechSynthesis.getVoices().filter(v=>/^zh/i.test(v.lang));
+    const gentle=/xiaoxiao|晓晓|tingting|婷婷|yaoyao|瑶瑶|huihui|惠惠|meijia|美佳|柔和|温柔/i;
+    const v=zs.find(x=>gentle.test(x.name))||zs.find(x=>/zh[-_]?CN/i.test(x.lang))||zs[0];
+    if(v) u.voice=v;
+    u.onend=u.onerror=finish; speaking=true;
+    guard=setTimeout(finish,Math.min(16000,text.length*300/rate+1500));
+    speechSynthesis.speak(u);
+  }catch(e){ finish(); }
+}
+function stopSpeak(){ token++; speaking=false; if(guard){ clearTimeout(guard); guard=null; } if('speechSynthesis' in window) speechSynthesis.cancel(); }
+function stopAuto(){ if(autoTimer){ clearTimeout(autoTimer); autoTimer=null; } autoOn=false; }
+function afterSpeak(){
+  if(!autoOn) return;
+  if(scene>=maxScene()){ stopAuto(); updateBtns(); return; }
+  autoTimer=setTimeout(()=>{ if(autoOn) go(scene+1); },1100);
+}
+function confetti(){
+  const box=$('confetti');
+  for(let i=0;i<36;i++){
+    const e=document.createElement('div'); e.className='cf'; e.textContent=['✨','🎉','🌸','🍀'][i%4];
+    e.style.left=(Math.random()*100)+'%'; e.style.animationDelay=(Math.random()*.5)+'s';
+    box.appendChild(e); setTimeout(()=>e.remove(),2400);
+  }
+}
+
+/* ---------- 俯视站位：远处小、近处大，像真站在草地上 ---------- */
+function slots(n){
+  const rows = n<=6 ? 2 : 3;
+  const per = Math.ceil(n/rows), out=[];
+  for(let r=0;r<rows;r++){
+    const cnt=Math.min(per,n-r*per);
+    const y = rows===2 ? (r===0?43:71) : (r===0?37:r===1?56:75);
+    const half = rows===2 ? (r===0?27:38) : (r===0?24:r===1?31:39);
+    const sc = rows===2 ? (r===0?.78:1.02) : (r===0?.72:r===1?.88:1.04);
+    for(let c=0;c<cnt;c++){
+      const x = cnt===1 ? 50 : 50-half + (2*half)*c/(cnt-1);
+      out.push({x,y,sc});
+    }
+  }
+  return out;
+}
+/* 给后栅栏画木桩 */
+(function buildFence(){
+  const g=document.getElementById('fencePosts'); if(!g) return;
+  for(let x=158;x<=744;x+=49){
+    const rect=document.createElementNS('http://www.w3.org/2000/svg','rect');
+    rect.setAttribute('x',x); rect.setAttribute('y',106); rect.setAttribute('width',9); rect.setAttribute('height',40);
+    rect.setAttribute('rx',2); rect.setAttribute('fill','url(#wood)'); rect.setAttribute('stroke','#9c703c'); rect.setAttribute('stroke-width','1');
+    const cap=document.createElementNS('http://www.w3.org/2000/svg','polygon');
+    cap.setAttribute('points',`${x},106 ${x+4.5},100 ${x+9},106`); cap.setAttribute('fill','url(#woodSide)');
+    g.appendChild(rect); g.appendChild(cap);
+  }
+})();
+
+/* 斜俯视 2.5D 小动物：脚长在身体下方、影子落在草地上 */
+function petSVG(type,isUp){
+  const shadow = `<ellipse cx="40" cy="86" rx="${isUp?28:22}" ry="5.5" fill="rgba(30,72,34,.26)"/>`;
+  const chickenLegs=`
+    <g class="leg ${isUp?'up':''}" stroke="#e29038" stroke-width="3.6" stroke-linecap="round" fill="none">
+      <path d="M31 64 L30 80 M30 80 L24 83 M30 80 L31 85 M30 80 L36 83"/>
+      <path d="M49 64 L50 80 M50 80 L44 83 M50 80 L50 85 M50 80 L56 83"/>
+    </g>`;
+  const rabbitLegs=`
+    <g class="leg ${isUp?'up':''}" stroke="#d98ba6" stroke-width="4.2" stroke-linecap="round" fill="none">
+      <path d="M26 64 L22 81 M34 64 L33 81"/>
+    </g>
+    <g class="leg" stroke="#d98ba6" stroke-width="4.2" stroke-linecap="round" fill="none">
+      <path d="M46 64 L47 81 M54 64 L58 81"/>
+    </g>
+    ${isUp?`<g class="foot-glow"><ellipse cx="47" cy="82" rx="6.5" ry="4" fill="#46b96b"/><ellipse cx="58" cy="82" rx="6.5" ry="4" fill="#46b96b"/></g>`:''}`;
+  if(type==='chicken') return `<svg viewBox="0 0 80 92">
+    ${shadow}${chickenLegs}
+    <g class="body">
+      <ellipse cx="40" cy="52" rx="23" ry="19" fill="#fff9e8" stroke="#e6c787" stroke-width="2"/>
+      <ellipse cx="40" cy="46" rx="15" ry="10" fill="#fffdf5" opacity=".8"/>
+      <ellipse cx="28" cy="53" rx="9" ry="7.5" fill="#fdf0cc" stroke="#e6c787" stroke-width="1.5"/>
+      <circle cx="41" cy="30" r="13.5" fill="#fff9e8" stroke="#e6c787" stroke-width="2"/>
+      <circle cx="36" cy="18" r="4.5" fill="#f0604d"/><circle cx="42" cy="15" r="5" fill="#f0604d"/><circle cx="47" cy="19" r="4" fill="#f0604d"/>
+      <polygon points="52,29 62,32 52,35" fill="#f3a636"/>
+      <circle cx="45" cy="28" r="2.2" fill="#3b3026"/><circle cx="45.7" cy="27.3" r=".7" fill="#fff"/>
+    </g></svg>`;
+  return `<svg viewBox="0 0 80 92">
+    ${shadow}${rabbitLegs}
+    <g class="body">
+      <ellipse cx="40" cy="55" rx="21" ry="20" fill="#fff2f6" stroke="#e7b8ca" stroke-width="2"/>
+      <ellipse cx="40" cy="48" rx="14" ry="10" fill="#fffafd" opacity=".8"/>
+      <ellipse cx="33" cy="20" rx="5.2" ry="17" transform="rotate(-13 33 20)" fill="#fff2f6" stroke="#e7b8ca" stroke-width="2"/>
+      <ellipse cx="47" cy="20" rx="5.2" ry="17" transform="rotate(13 47 20)" fill="#fff2f6" stroke="#e7b8ca" stroke-width="2"/>
+      <ellipse cx="33" cy="20" rx="2.4" ry="11" transform="rotate(-13 33 20)" fill="#f9c8d8"/>
+      <ellipse cx="47" cy="20" rx="2.4" ry="11" transform="rotate(13 47 20)" fill="#f9c8d8"/>
+      <circle cx="40" cy="36" r="13.5" fill="#fff2f6" stroke="#e7b8ca" stroke-width="2"/>
+      <circle cx="35" cy="34" r="2.1" fill="#3b3026"/><circle cx="45" cy="34" r="2.1" fill="#3b3026"/>
+      <circle cx="35.6" cy="33.3" r=".6" fill="#fff"/><circle cx="45.6" cy="33.3" r=".6" fill="#fff"/>
+      <ellipse cx="40" cy="39" rx="2.6" ry="2" fill="#e884a4"/>
+    </g></svg>`;
+}
+
+function renderPets(){
+  const box=$('animals'); box.innerHTML='';
+  const pos=slots(animals.length);
+  animals.forEach((a,i)=>{
+    const el=document.createElement('div');
+    const isUp=up, p=pos[i]||{x:50,y:55,sc:.8};
+    el.className='pet '+(a==='rabbit'?'rabbit':'chicken')+(isUp?' lifted':'')+(isUp&&a==='chicken'?' down':'')+(dropIdx===i?' dropping':'')+(newborn===i?' newborn':'');
+    el.style.left=p.x+'%'; el.style.top=p.y+'%'; el.style.setProperty('--sc',p.sc);
+    let tag='';
+    if(newborn===i) tag=`<span class="tag plus show">+2 脚 → 小兔</span>`;
+    else if(dropIdx===i) tag=`<span class="tag minus show">−2 脚 → 小鸡</span>`;
+    el.innerHTML=petSVG(a,isUp)+tag+`<span class="aim"></span>`;
+    el.title='点一下换成'+(a==='chicken'?'小兔':'小鸡');
+    el.onclick=()=>manualTap(i);
+    box.appendChild(el);
+  });
+  newborn=-1;
+}
+
+/* 天光落下、脚从天上飞来、落地扬起草屑 */
+function skyDrop(targetEl,fromPool){
+  if(!targetEl) return;
+  const world=$('world').getBoundingClientRect(), tr=targetEl.getBoundingClientRect();
+  const cx=tr.left+tr.width/2-world.left, cy=tr.top+tr.height*.72-world.top;
+  const beam=document.createElement('div'); beam.className='sky-beam';
+  beam.style.left=cx+'px'; beam.style.top=Math.max(0,cy-175)+'px';
+  $('fxLayer').appendChild(beam); setTimeout(()=>beam.remove(),850);
+  for(let j=0;j<6;j++){
+    const d=document.createElement('div'); d.className='dust';
+    d.style.left=(cx+(Math.random()-.5)*34)+'px'; d.style.top=(cy+8)+'px';
+    d.style.setProperty('--dx',((Math.random()-.5)*40)+'px');
+    $('fxLayer').appendChild(d); setTimeout(()=>d.remove(),700);
+  }
+  /* 补脚：2 只脚从对账条/天上落到它脚下；收脚：2 只脚从它脚下飞回天上 */
+  for(let j=0;j<2;j++){
+    const e=document.createElement('div'); e.className='fly-foot'; e.textContent='🦶';
+    const off = j?12:-12;
+    let sx, sy, dx, dy;
+    if(fromPool){
+      const src=$('gap').getBoundingClientRect();
+      sx=src.left+src.width/2-12+off; sy=src.top;
+      dx=(cx-12+off)-(sx-world.left); dy=cy-(sy-world.top);
+    }else{
+      sx=cx-12+off; sy=cy;
+      dx=off*2; dy=-40-cy;
+    }
+    e.style.left=(sx-world.left)+'px'; e.style.top=(sy-world.top)+'px';
+    $('fxLayer').appendChild(e);
+    requestAnimationFrame(()=>{
+      e.style.transform=`translate(${dx}px,${dy}px) scale(.85)`;
+      e.style.opacity='.12';
+    });
+    setTimeout(()=>e.remove(),820);
+  }
+  if(fromPool) setTimeout(()=>sfx.thud(),620);
+}
+
+/* ---------- 脚数刻度 ---------- */
+function renderMeter(value,showGap){
+  const lo=baseC(), hi=totalR(), span=hi-lo||1;
+  const pct=v=>Math.max(0,Math.min(100,(v-lo)/span*100));
+  $('goal').style.left=pct(feet)+'%';
+  $('goalTxt').textContent=`题目总共 ${feet}`;
+  $('cursor').style.left=pct(value)+'%';
+  $('cursorDot').textContent=value;
+  $('fill').style.width=pct(value)+'%';
+  const gap=$('gap');
+  if(showGap){
+    const a=pct(Math.min(value,feet)), b=pct(Math.max(value,feet));
+    gap.style.left=a+'%'; gap.style.width=Math.max(0,b-a)+'%';
+    gap.style.display='flex';
+    gap.textContent = value<feet ? `还少 ${feet-value} 只脚丫` : `多了 ${value-feet} 只脚丫`;
+  }else gap.style.display='none';
+  const ticks=$('track').querySelectorAll('.tick');
+  ticks.forEach(t=>t.remove());
+  for(let v=lo;v<=hi;v+=2){
+    const t=document.createElement('div'); t.className='tick'; t.style.left=pct(v)+'%';
+    t.textContent=v===feet?'':v;
+    $('track').appendChild(t);
+  }
+}
+function renderLedger(){
+  const box=$('ledger'), head=$('ldHead'), row=$('ldRow');
+  if(scene<2){ box.style.display='none'; box.classList.remove('ready'); return; }
+  box.classList.toggle('ready',scene===2||scene===3);
+  const c=demoStart==='chicken', base=baseC(), total=totalR(), d=diffC(), g=diffR();
+  const n = c ? d/2 : g/2;
+  const done = scene>=4 ? Math.min(n,scene-3) : 0;
+  let html='';
+  if(c){
+    for(let i=0;i<heads;i++) html+=`<span class="ld-cell">🦶🦶</span>`;
+    for(let i=0;i<n;i++) html+=`<span class="ld-cell extra ${i<done?'used':''}">🦶🦶</span>`;
+    head.innerHTML=`<span>题目总共 ${feet} 只脚丫</span><span class="eq">${base} ＋ ${d} ＝ ${feet}</span>`;
+    row.innerHTML=html+`<span class="ld-note">黄框 ${n} 组，每组 2 只脚丫 → 正好 ${n} 只小兔</span>`;
+  }else{
+    for(let i=0;i<2*heads;i++) html+=`<span class="ld-cell">🦶🦶</span>`;
+    for(let i=0;i<n;i++) html+=`<span class="ld-cell take ${i<done?'used':''}">🦶🦶</span>`;
+    head.innerHTML=`<span>题目总共 ${feet} 只脚丫</span><span class="eq">${total} − ${g} ＝ ${feet}</span>`;
+    row.innerHTML=html+`<span class="ld-note">红框 ${n} 组，每组 2 只脚丫 → 正好 ${n} 只小鸡</span>`;
+  }
+  box.style.display='block';
+}
+function setCaption(num,txt,sub){
+  $('capNum').textContent=num;
+  $('capTxt').innerHTML=txt+(sub?`<small>${sub}</small>`:'');
+}
+function updateBtns(){
+  $('prevBtn').disabled=scene<=0;
+  $('nextBtn').textContent=scene<0?'▶ 开始看图':scene>=maxScene()?'🎉 看完啦':'➡ 下一步';
+  $('nextBtn').disabled=scene>=maxScene();
+  $('autoBtn').textContent=autoOn?'⏸ 暂停':'⏵ 自动播';
+  $('stepTag').textContent=scene<0?'还没开始 · 点一下小动物就能亲自换':`第 ${scene+1} / ${maxScene()+1} 步`;
+}
+function blowWorldWhistle(){
+  const w=$('world'); w.classList.remove('whistling'); void w.offsetWidth; w.classList.add('whistling');
+  sfx.whistle(); setTimeout(()=>sfx.flap(),180);
+}
+
+/* ---------- 分步：每一步画面、刻度、字幕、讲解同时对应 ---------- */
+function go(step){
+  if(step>maxScene()) return;
+  scene=Math.max(0,step);
+  up=false; newborn=-1; dropIdx=-1;
+  $('task').classList.remove('pulse'); $('goal').classList.remove('pulse');
+  const c=demoStart==='chicken';
+  const base=baseC(), total=totalR(), d=diffC(), g=diffR();
+  let say='';
+  if(c){
+    if(scene===0){
+      animals=Array(heads).fill('chicken'); renderPets(); renderMeter(base,false); sfx.tick();
+      setCaption(`${base} 只脚丫`,`先把 ${heads} 只都当成小鸡。`,'数一数，地上有 '+base+' 只脚丫。'); say=S.s0c(heads,base);
+    }else if(scene===1){
+      animals=Array(heads).fill('chicken'); renderPets(); renderMeter(base,false); sfx.tick();
+      $('task').classList.add('pulse'); $('goal').classList.add('pulse');
+      setCaption(`题目总共 ${feet} 只脚丫`,`看上面金色的任务牌。`,'旗子插在 '+feet+' 只脚丫这里。'); say=S.goal(feet);
+    }else if(scene===2){
+      animals=Array(heads).fill('chicken'); renderPets(); renderMeter(base,true); sfx.tick();
+      setCaption(`补上 ${d} 只脚丫`,`数一数黄框，补上 ${d} 只脚丫。`,'2 只一组，每组让 1 只变成小兔。'); say=S.boxAdd(d);
+    }else if(scene===3){
+      animals=Array(heads).fill('chicken'); renderPets(); renderMeter(base,true); blowWorldWhistle();
+      setCaption('吹哨啦 🎺','2 只一组，准备落下来啦。','看黄框，一组一组落到小动物身上。'); say=S.whistleAdd();
+    }else if(scene<4+rabbitCount()){
+      const k=scene-3, cur=base+k*2;
+      up=false; dropIdx=-1; newborn=k-1;
+      animals=Array.from({length:heads},(_,i)=>i<k?'rabbit':'chicken');
+      renderPets(); renderMeter(cur,cur<feet); sfx.rabbit();
+      skyDrop($('animals').children[k-1],true);
+      setCaption(`${cur} 只脚丫`,`添 2 只脚丫 → 这只变成小兔啦。`,cur<feet?`还少 ${feet-cur} 只脚丫`:'正好走到 🚩 旗子这里！'); say=S.giveC();
+    }else{
+      const r=rabbitCount(), cc=chickenCount();
+      up=false; animals=Array.from({length:heads},(_,i)=>i<r?'rabbit':'chicken');
+      renderPets(); renderMeter(feet,false); sfx.correct(); confetti();
+      setCaption('答对啦 🎉',`草地上 ${cc} 只小鸡，${r} 只小兔。`,`脚丫总共 ${feet} 只，正好对上！`); say=S.done(cc,r,feet);
+    }
+  }else{
+    if(scene===0){
+      animals=Array(heads).fill('rabbit'); renderPets(); renderMeter(total,false); sfx.tick();
+      setCaption(`${total} 只脚丫`,`这次把 ${heads} 只都当成小兔。`,'数一数，地上有 '+total+' 只脚丫。'); say=S.s0r(heads,total);
+    }else if(scene===1){
+      animals=Array(heads).fill('rabbit'); renderPets(); renderMeter(total,false); sfx.tick();
+      $('task').classList.add('pulse'); $('goal').classList.add('pulse');
+      setCaption(`题目总共 ${feet} 只脚丫`,`看上面金色的任务牌。`,'旗子插在 '+feet+' 只脚丫这里。'); say=S.goal(feet);
+    }else if(scene===2){
+      animals=Array(heads).fill('rabbit'); renderPets(); renderMeter(total,true); sfx.tick();
+      setCaption(`收走 ${g} 只脚丫`,`数一数红框，收走 ${g} 只脚丫。`,'2 只一组，每组让 1 只变成小鸡。'); say=S.boxTake(g);
+    }else if(scene===3){
+      animals=Array(heads).fill('rabbit'); renderPets(); renderMeter(total,true); blowWorldWhistle();
+      setCaption('吹哨啦 🎺','2 只一组，准备收回来啦。','看红框，一组一组收回来。'); say=S.whistleTake();
+    }else if(scene<4+chickenCount()){
+      const k=scene-3, cur=total-k*2;
+      up=false; dropIdx=k-1; newborn=-1;
+      animals=Array.from({length:heads},(_,i)=>i<k?'chicken':'rabbit');
+      renderPets(); renderMeter(cur,cur>feet); sfx.chicken();
+      skyDrop($('animals').children[k-1],false);
+      setCaption(`${cur} 只脚丫`,`收走 2 只脚丫 → 扑通，这只变成小鸡。`,cur>feet?`还多 ${cur-feet} 只脚丫`:'正好走到 🚩 旗子这里！'); say=S.giveR();
+      setTimeout(()=>{ if(dropIdx===k-1&&scene===step){ dropIdx=-1; const el=$('animals').children[k-1]; if(el){ const t=el.querySelector('.tag'); if(t) t.remove(); } } },1900);
+    }else{
+      const r=rabbitCount(), cc=chickenCount();
+      up=false; animals=Array.from({length:heads},(_,i)=>i<cc?'chicken':'rabbit');
+      renderPets(); renderMeter(feet,false); sfx.correct(); confetti();
+      setCaption('答对啦 🎉',`草地上 ${cc} 只小鸡，${r} 只小兔。`,`脚丫总共 ${feet} 只，正好对上！`); say=S.done(cc,r,feet);
+    }
+  }
+  renderLedger();
+  speak(say,afterSpeak);
+  updateBtns();
+}
+function manualTap(i){
+  stopAuto(); stopSpeak(); scene=-1; up=false; dropIdx=-1; newborn=-1;
+  $('task').classList.remove('pulse'); $('goal').classList.remove('pulse');
+  animals[i]=animals[i]==='chicken'?'rabbit':'chicken';
+  renderPets();
+  const el=$('animals').children[i];
+  skyDrop(el,animals[i]==='rabbit');
+  const cf=animals.reduce((s,a)=>s+(a==='rabbit'?4:2),0), diff=feet-cf;
+  $('ledger').style.display='none';
+  renderMeter(cf,cf!==feet);
+  setCaption(`${cf} 只脚丫`,diff===0?'正好对上 🚩 答对啦！':`${animals[i]==='rabbit'?'变成小兔，多 2 只脚丫':'变成小鸡，少 2 只脚丫'}。`,diff>0?`还少 ${diff} 只脚丫`:diff<0?`多了 ${-diff} 只脚丫`:'');
+  sfx[animals[i]==='rabbit'?'rabbit':'chicken']();
+  if(diff===0){ sfx.correct(); confetti(); }
+  speak(S.tapAdd(cf,diff));
+  updateBtns();
+}
+function resetScene(){
+  stopAuto(); stopSpeak(); scene=-1; up=false; dropIdx=-1; newborn=-1;
+  $('task').classList.remove('pulse'); $('goal').classList.remove('pulse');
+  animals=Array(heads).fill(demoStart==='chicken'?'chicken':'rabbit'); renderPets();
+  $('ledger').style.display='none';
+  renderMeter(demoStart==='chicken'?baseC():totalR(),false);
+  setCaption(`${heads} 个头 · ${feet} 只脚丫`,'点「开始看图」，我们慢慢看。','也可以点草地上的小动物，自己换一换。');
+  updateBtns();
+}
+
+/* ---------- 控件 ---------- */
+$('nextBtn').onclick=()=>{ stopAuto(); go(scene<0?0:scene+1); };
+$('prevBtn').onclick=()=>{ stopAuto(); go(Math.max(0,scene-1)); };
+$('resetBtn').onclick=resetScene;
+$('autoBtn').onclick=()=>{
+  if(autoOn){ stopAuto(); updateBtns(); return; }
+  autoOn=true; go(scene<0?0:scene);
+};
+document.querySelectorAll('.sw-btn').forEach(b=>b.onclick=()=>{
+  stopAuto(); stopSpeak(); demoStart=b.dataset.start;
+  document.querySelectorAll('.sw-btn').forEach(x=>x.classList.toggle('active',x===b));
+  resetScene();
+});
+$('voiceSw').onclick=e=>{ voiceOn=!voiceOn; e.currentTarget.classList.toggle('on',voiceOn); if(!voiceOn) stopSpeak(); };
+$('ambSw').onclick=e=>{ ambOn=!ambOn; e.currentTarget.classList.toggle('on',ambOn); if(ambOn){ startAmbience(); if(ambNodes) ambNodes.g.gain.linearRampToValueAtTime(.012,audioCtx.currentTime+.4); } else if(ambNodes) ambNodes.g.gain.linearRampToValueAtTime(0,audioCtx.currentTime+.4); };
+
+/* 初始 */
+$('qHeads').textContent=heads; $('qFeet').textContent=feet;
+resetScene();
+if('speechSynthesis' in window) speechSynthesis.getVoices();
+let firstGesture=true;
+document.addEventListener('pointerdown',()=>{ if(firstGesture){ firstGesture=false; ensureAudio(); startAmbience(); } },{once:true});
+</script>
+</body>
+</html>

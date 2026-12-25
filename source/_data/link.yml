@@ -59,6 +59,22 @@
       link: https://gemini.google.com/app
       avatar: https://favicon.im/gemini.google.com
 
+- class_name: 站内专题与互动
+  class_desc: 本站独立托管的实用教程与互动课堂
+  link_list:
+    - name: 美食出摊 SOP
+      link: https://www.daxin.xyz.ci/meishi/
+      avatar: https://www.daxin.xyz.ci/favicon.ico
+      descr: 山西麻辣拌、抚顺麻辣拌、大包子全套出摊配方与视频教学
+    - name: 鸡兔同笼 · 看图就懂
+      link: https://www.daxin.xyz.ci/jitu/%E9%B8%A1%E5%85%94%E5%90%8C%E7%AC%BC-%E7%9C%8B%E5%9B%BE%E5%B0%B1%E6%87%82-%E6%96%B0%E7%89%88.html
+      avatar: https://www.daxin.xyz.ci/favicon.ico
+      descr: 上帝视角可视化互动演示，看图秒懂鸡兔同笼
+    - name: 鸡兔同笼 · 语音互动课堂
+      link: https://www.daxin.xyz.ci/jitu/%E9%B8%A1%E5%85%94%E5%90%8C%E7%AC%BC-%E8%AF%AD%E9%9F%B3%E4%BA%92%E5%8A%A8%E8%AF%BE%E5%A0%82.html
+      avatar: https://www.daxin.xyz.ci/favicon.ico
+      descr: 带语音讲解的鸡兔同笼互动小课堂
+
 - class_name: 小破站
   class_desc: 小众但好用的宝藏网站
   link_list:

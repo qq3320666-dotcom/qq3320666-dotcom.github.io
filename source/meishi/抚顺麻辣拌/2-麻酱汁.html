@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>抚顺麻辣拌 · 麻酱汁调配（离线版）</title><style>
+*{box-sizing:border-box}
+body{margin:0;background:#e9edf2;color:#1b2733;font-family:"Microsoft YaHei",SimHei,sans-serif;font-size:13px;line-height:1.7;-webkit-font-smoothing:antialiased}
+.hd{background:#16324f;color:#fff;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-family:SimHei,黑体}
+.hd .l{font-size:15px;letter-spacing:.06em}
+.hd .l a{color:#fff;text-decoration:none}
+.hd .r{font-size:11px;opacity:.85;letter-spacing:.05em;text-align:right}
+.nav{background:#f4f6f9;border-bottom:1px solid #d5dce4;padding:7px 20px;font-size:11.5px;color:#6c7b89;display:flex;flex-wrap:wrap;gap:14px}
+.nav a{color:#41525f;text-decoration:none}
+.nav a.on{color:#16324f;font-weight:700;border-bottom:2px solid #16324f;padding-bottom:4px}
+h2{color:#16324f;font-family:SimHei,黑体}
+table{border-collapse:collapse}
+
+.top{max-width:1560px;margin:0 auto;padding:18px 20px 6px}
+.kicker{font-size:10.5px;letter-spacing:.16em;color:#6c7b89}
+h1{margin:4px 0 6px;font-size:23px;letter-spacing:.02em;color:#16324f;font-family:SimHei,黑体}
+h1 .ver{background:transparent;color:#16324f;border:1px solid #16324f;font-size:11px;padding:1px 7px;vertical-align:4px;margin-left:8px;letter-spacing:.04em}
+.lead{font-size:12.5px;color:#4a5a68;margin:0 0 8px}
+.lead b{color:#16324f}
+.wrap{display:grid;grid-template-columns:470px minmax(0,1fr);gap:20px;max-width:1560px;margin:0 auto;padding:10px 20px 50px}
+.player{position:sticky;top:14px;align-self:start;background:#fff;border:1px solid #d5dce4}
+.vwrap{background:#0b1118}
+.vwrap video{display:block;width:100%}
+.vnow{display:flex;justify-content:space-between;padding:7px 11px;background:#f4f6f9;border-top:1px solid #d5dce4;border-bottom:1px solid #d5dce4;font-size:11.5px}
+.vnow .n{color:#16324f;font-weight:700}
+.vnow .c{font-family:Consolas,monospace;color:#6c7b89}
+.err{padding:8px 11px;background:#f4f6f9;color:#8a4b3c;border-bottom:1px solid #d5dce4;font-size:11.5px;display:none}
+.vlist{border-top:1px solid #d5dce4;padding:8px 10px;display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.vlist button{text-align:left;font:inherit;font-size:11.5px;padding:6px 8px;border:1px solid #d5dce4;background:#fafbfc;cursor:pointer;color:#41525f}
+.vlist button span{display:block;color:#16324f;font-weight:700}
+.vlist button small{display:block;font-size:10.5px;color:#6c7b89}
+.vlist button.on{background:#16324f;border-color:#16324f;color:#dce6f0}
+.vlist button.on span,.vlist button.on small{color:#fff}
+.tip{background:#f4f6f9;border-left:3px solid #16324f;padding:7px 10px;font-size:11.5px;color:#6c7b89}
+.sec{margin-bottom:22px;background:#fff;border:1px solid #d5dce4;padding:14px 16px}
+.sec-h{display:flex;align-items:baseline;gap:10px;border-bottom:1.5px solid #16324f;padding-bottom:7px;margin-bottom:11px}
+.sec-h .no{font-family:Consolas,monospace;color:#16324f;font-weight:700;font-size:13px}
+.sec-h h2{margin:0;font-size:15.5px;color:#16324f;font-family:SimHei,黑体}
+.sec-h .en{font-size:10px;letter-spacing:.12em;color:#6c7b89;margin-left:auto}
+.card{border:1px solid #d5dce4;padding:11px 13px;margin:0 0 12px;background:#fcfdfe}
+.card-h{display:flex;align-items:center;gap:8px;border-bottom:1px solid #d5dce4;padding-bottom:7px;margin-bottom:7px;flex-wrap:wrap}
+.card-h .code{background:#16324f;color:#fff;font-family:Consolas,monospace;font-size:11px;padding:1px 7px}
+.card-h .name{font-family:SimHei,黑体;font-size:13.5px;color:#16324f}
+.card-h .badge{font-size:11px;color:#6c7b89;border:1px solid #d5dce4;padding:1px 6px}
+.row{display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:1px solid #e9edf2;font-size:12.5px}
+.row .k{width:175px;flex:none;color:#41525f}
+.row .k em{font-style:normal;font-size:11px;color:#6c7b89;margin-left:4px}
+.row .note{flex:0 0 auto;color:#16324f;font-weight:700;font-size:12.5px;max-width:52%;text-align:right}
+.row .v{color:#16324f;font-weight:700}
+.dots{flex:1 1 auto;border-bottom:1px dotted #c2ccd6;transform:translateY(-2px);min-width:14px}
+.chip{flex:0 0 auto;border:1px solid #16324f;background:#fff;color:#16324f;font-family:Consolas,monospace;font-size:11px;padding:1px 8px;cursor:pointer;border-radius:0}
+.chip:hover,.chip.on{background:#16324f;color:#fff}
+.steps{margin:8px 0 0;padding-left:22px}
+.steps li{padding:6px 0;border-bottom:1px solid #e9edf2;display:flex;align-items:baseline;gap:8px}
+.steps li .t{flex:1}
+.mini{font-size:11.5px;color:#6c7b89}
+.kv,.card .note{padding:8px 11px;background:#f4f6f9;border-left:3px solid #16324f;font-size:12px;margin:8px 0}
+.warn{background:#f4f6f9;border-left:3px solid #16324f;padding:9px 11px;font-size:12px;margin:8px 0}
+.warn b{color:#16324f}
+footer{max-width:1560px;margin:0 auto;padding:14px 20px 40px;border-top:1px solid #d5dce4;font-size:11.5px;color:#6c7b89}
+@media(max-width:1100px){.wrap{grid-template-columns:1fr}.player{position:static}.top{padding:14px 14px 6px}.wrap{padding:10px 14px 40px}.row .k{width:135px}}
+</style></head><body>
+<div class="hd"><div class="l">抚顺麻辣拌出摊 SOP · 门店标准作业手册</div><div class="r">SOP-MLB-02</div></div>
+<div class="nav"><a href="../目录.html">← 总目录</a><a href="目录.html">本册目录</a><a href="1-熬制骨汤.html">01 熬制骨汤（上＋下）</a><a href="2-麻酱汁.html" class="on">02 麻酱汁调配</a><a href="3-蒜汁.html">03 蒜汁（蒜水）</a><a href="4-秘制辣椒油.html">04 秘制辣椒油</a><a href="5-秘制麻椒粉.html">05 秘制麻椒粉</a><a href="6-秘制麻椒油.html">06 秘制麻椒油（特麻藤椒油）</a><a href="7-鲜香粉调配.html">07 碗底鲜香粉调配</a><a href="8-选菜烫制与出品.html">08 选菜、烫制与出品</a></div>
+<div class="top"><div class="kicker">STANDARD OPERATION MANUAL · 视频对照版</div>
+<h1>抚顺麻辣拌 · 麻酱汁调配<span class="ver">V1.0</span></h1>
+<p class="lead">右侧每条原料、操作步骤与控制点均附时间码。点击时间码，播放器跳转至对应讲解画面。<br>芝麻酱 150g＋花生酱 150g / 鸡精 70g＋温水 300g / 分两次加</p></div>
+<div class="wrap"><div class="player"><div class="vwrap"><video id="v" controls preload="metadata" playsinline></video></div>
+<div class="vnow"><span class="n" id="vname">请选择时间码开始播放</span><span class="c" id="vtime"></span></div>
+<div class="vlist" id="vlist"></div><div class="tip">快捷键：<b>空格</b> 播放/暂停 · <b>← →</b> 快退/快进 5 秒 · 视频已内嵌，无需联网</div></div>
+<main id="main"></main></div>
+<footer>配方与时间点全部取自原视频语音转写与画面核对，未改写。视频内嵌于本文件，单独拷走也能看；页面间跳转需保留目录结构。</footer>
+<script>
+var VIDS = [{"n": "03 麻酱汁", "sub": "04:51"}];
+var DATA_URIS = ["video_03.mp4"];
+var SECTIONS = [{"no": 1, "title": "操作步骤（逐句对应视频，点击时间码跳转对应画面）", "type": "steps", "rows": [{"v": 0, "t": 27, "k": "称量混合麻酱", "v2": "芝麻酱 150 g ＋ 花生酱 150 g 倒入不锈钢小锅，混匀成 300 g 混合麻酱。两种酱为\"两掺\"，不可只用一种。"}, {"v": 0, "t": 64, "k": "化开鸡精水", "v2": "白碗中加温水 300 g，放入太太乐鸡精 70 g，用勺持续搅拌至完全融化、无颗粒（约 1 分钟）。"}, {"v": 0, "t": 139, "k": "第一次加水稀释", "v2": "将鸡精水先倒一半（约 150 g）入混合麻酱中，用勺不断搅拌，直到麻酱与水完全融合、无结块。此过程较慢，须耐心搅到位。"}, {"v": 0, "t": 175, "k": "第二次加水搅匀", "v2": "倒入剩余一半（约 150 g）鸡精水，继续搅拌至完全融合、质地均匀顺滑。水必须分两次加入，且用温水，凉水很难稀释开。"}, {"v": 0, "t": 227, "k": "成品判定", "v2": "按上述比例做出的麻酱汁呈浅褐色、顺滑均匀、无颗粒结块，能缓慢流动、略挂勺（对照视频 03:47–03:57 稠度）。"}]}, {"no": 2, "title": "原料与配比", "type": "rows", "rows": [{"v": 0, "t": 227, "k": "芝麻酱（麻酱）：市售纯芝麻酱", "v2": "与花生酱两掺，合计 300 g 混合麻酱"}, {"v": 0, "t": 227, "k": "花生酱：市售花生酱（市场可购）", "v2": "预先与芝麻酱混匀"}, {"v": 0, "t": 227, "k": "鸡精：太太乐（视频指定）", "v2": "先溶于水中，不得直接撒入麻酱"}, {"v": 0, "t": 227, "k": "水（温水）：洁净饮用水，推荐温水", "v2": "温水易稀释；凉水不易操作。具体水温视频未指定，实操建议 40–50℃"}]}, {"no": 3, "title": "关键控制点与纠偏", "type": "rows", "rows": [{"v": 0, "t": 227, "k": "水温", "v2": "标准：温水稀释，凉水不易操作 ／ 纠偏：结坨难化开：换温水或温水浴，继续搅至无颗粒"}, {"v": 0, "t": 227, "k": "加水方式", "v2": "标准：鸡精水分两次加入，每次约 150 g ／ 纠偏：一次全倒易抱团：分次补加并延长搅拌时间"}, {"v": 0, "t": 227, "k": "搅拌程度", "v2": "标准：每次加完搅至完全融合后再下一次；鸡精须先在水中化透 ／ 纠偏：有颗粒/咸淡不均：回锅补搅，必要时重新过滤"}, {"v": 0, "t": 227, "k": "酱料比例", "v2": "标准：芝麻酱与花生酱 1:1（各 150 g） ／ 纠偏：只用单酱风味偏单一，按配方补齐"}, {"v": 0, "t": 227, "k": "装碗位置与用量", "v2": "标准：每碗 1 平勺，打碗底与汤融合 ／ 纠偏：浇表面会影响卖相与口感：重做该碗，按碗底投放"}]}];
+var CUR = 0;
+function mmss(t){return ('0'+Math.floor(t/60)).slice(-2)+':'+('0'+Math.floor(t%60)).slice(-2)}
+var main=document.getElementById('main');
+var html='';
+SECTIONS.forEach(function(sec){
+  html+='<section class="sec"><div class="sec-h"><div class="no">'+sec.no+'</div><h2>'+sec.title+'</h2></div>';
+  if(sec.intro)html+='<p class="mini" style="margin:0 0 11px">'+sec.intro+'</p>';
+  html+='<div class="card">';
+  if(sec.type==='rows'){
+    sec.rows.forEach(function(r){
+      html+='<div class="row" data-jv="'+r.v+'" data-jt="'+r.t+'"><span class="k">'+r.k+'</span><span class="dots"></span>'
+        +(r.v2?'<span class="note">'+r.v2+'</span>':'')+'<button class="chip" data-v="'+r.v+'" data-t="'+r.t+'">['+mmss(r.t)+'</button></div>';
+    });
+  } else {
+    html+='<ol class="steps">';
+    sec.rows.forEach(function(r){
+      html+='<li data-jv="'+r.v+'" data-jt="'+r.t+'"><span class="t"><b>'+r.k+'</b>　'+r.v2+'</span><button class="chip" data-v="'+r.v+'" data-t="'+r.t+'">['+mmss(r.t)+'</button></li>';
+    });
+    html+='</ol>';
+  }
+  html+='</div></section>';
+});
+main.innerHTML=html;
+var vlist=document.getElementById('vlist');
+vlist.innerHTML=VIDS.map(function(v,i){return '<button data-load="'+i+'"><span>'+v.n+'</span><small>片长 '+v.sub+'</small></button>'}).join('');
+var video=document.getElementById('v'),vname=document.getElementById('vname'),vtime=document.getElementById('vtime');
+var cur=-1;
+function loadAndPlay(id,t,chipEl){
+  var jump=function(){try{video.currentTime=t}catch(e){}video.play().catch(function(){})};
+  if(id!==cur){cur=id;video.src=DATA_URIS[id];vname.textContent=VIDS[id].n;
+    video.addEventListener('loadedmetadata',function once(){video.removeEventListener('loadedmetadata',once);jump()});
+    Array.prototype.forEach.call(vlist.children,function(b,i){b.classList.toggle('on',i===id)});
+  } else jump();
+  vtime.textContent=mmss(t);
+  Array.prototype.forEach.call(document.querySelectorAll('.chip.on'),function(c){c.classList.remove('on')});
+  if(chipEl)chipEl.classList.add('on');
+  if(window.innerWidth<1100)window.scrollTo({top:0,behavior:'smooth'});
+}
+document.addEventListener('click',function(e){
+  var c=e.target.closest('.chip');if(c){loadAndPlay(+c.dataset.v,+c.dataset.t,c);return}
+  var r=e.target.closest('[data-jv]');if(r){loadAndPlay(+r.dataset.jv,+r.dataset.jt,r.querySelector('.chip'));return}
+  var b=e.target.closest('[data-load]');if(b){loadAndPlay(+b.dataset.load,0,null)}
+});
+video.addEventListener('timeupdate',function(){if(cur>=0&&!video.paused)vtime.textContent=mmss(video.currentTime)});
+loadAndPlay(CUR,0,null);
+</script></body></html>

@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>鸡兔同笼 · 语音互动课堂</title>
+<style>
+  :root{
+    --bg:#f4faf0; --card:#ffffff; --ink:#25372a; --muted:#6b7d6f;
+    --green:#3fa35e; --green-d:#2e844b; --yellow:#ffd35c; --orange:#f2994a;
+    --blue:#4ea8de; --pink:#f48fb1; --line:#e3efe3; --shadow:0 8px 24px rgba(45,95,55,.10);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;line-height:1.6}
+  button{font-family:inherit;cursor:pointer;border:none;outline:none}
+  .wrap{max-width:1120px;margin:0 auto;padding:18px 16px 40px}
+
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:linear-gradient(120deg,#dff6e4,#fff6d8);border:2px solid #cdebd2;border-radius:22px;padding:14px 20px;box-shadow:var(--shadow)}
+  h1{margin:0;font-size:24px;letter-spacing:.5px}
+  h1 span{font-size:28px}
+  .sub{font-size:13px;color:var(--muted)}
+  .settings{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .pill{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--ink)}
+  .pill input[type=range]{width:78px;accent-color:var(--green)}
+  .switch{width:38px;height:22px;border-radius:999px;background:#cbd8cd;position:relative;transition:.2s;flex:none}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .switch.on{background:var(--green)}
+  .switch.on::after{transform:translateX(16px)}
+
+  .bars{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .bar{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:10px 14px;box-shadow:0 3px 10px rgba(45,95,55,.05);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .bar b{font-size:13px;color:var(--muted)}
+  .qbtn{background:#eef7ee;border:1.5px solid #d5e9d7;border-radius:10px;padding:5px 11px;font-size:13px;color:#2c5d3a;transition:.15s}
+  .qbtn:hover{background:#d9f0dd}
+  .qbtn.active{background:var(--green);color:#fff;border-color:var(--green)}
+  .num{width:58px;padding:5px 7px;border:1.5px solid #d5e9d7;border-radius:9px;font-size:14px;text-align:center;color:var(--ink)}
+  .quest{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(135deg,#fff7d6,#fffdf2);border:2px solid #f2cb6b;border-radius:16px;padding:9px 16px;margin-top:12px;box-shadow:0 3px 12px rgba(180,130,20,.10)}
+  .quest .q-label{font-size:13px;font-weight:800;color:#8a5a00;background:#ffe6a0;border-radius:999px;padding:4px 11px;white-space:nowrap}
+  .quest .q-item{display:inline-flex;align-items:baseline;gap:5px;font-size:15px;color:#6b4a00;font-weight:700;white-space:nowrap}
+  .quest .q-item b{font-size:27px;font-weight:900;color:#b85c00;line-height:1}
+  .quest .q-rule{margin-left:auto;font-size:12px;color:#8a6a2a;font-weight:700;background:rgba(255,255,255,.78);border-radius:999px;padding:4px 11px;white-space:nowrap}
+
+  .grid{display:grid;grid-template-columns:1.45fr 1fr;gap:16px;margin-top:16px}
+  @media(max-width:800px){.grid{grid-template-columns:1fr}}
+
+  .card{background:var(--card);border:1.5px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:16px}
+  .card h2{margin:0 0 10px;font-size:16px;display:flex;align-items:center;gap:8px}
+  /* ===== 草地现场 ===== */
+  .stage{
+    background:linear-gradient(180deg,#b9e6ff 0%,#e4f7ff 39%,#c4e9a8 39%,#aadf8c 64%,#8ecb72 100%);
+    border-radius:16px;min-height:340px;padding:60px 16px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;
+  }
+  .scenery{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .sun{position:absolute;top:12px;left:22px;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 38% 38%,#fffbe0,#ffd65b 68%,#ffc13a);box-shadow:0 0 0 8px rgba(255,224,120,.28),0 0 28px rgba(255,205,70,.65)}
+  .cloud{position:absolute;background:rgba(255,255,255,.94);border-radius:999px;filter:drop-shadow(0 2px 3px rgba(90,150,190,.16));animation:drift 24s ease-in-out infinite}
+  .cloud::before,.cloud::after{content:"";position:absolute;background:inherit;border-radius:50%}
+  .cloud.c1{top:22px;left:36%;width:64px;height:18px}
+  .cloud.c1::before{width:26px;height:26px;top:-12px;left:11px}
+  .cloud.c1::after{width:20px;height:20px;top:-9px;left:33px}
+  .cloud.c2{top:46px;right:17%;width:48px;height:14px;animation-duration:32s;animation-delay:-9s}
+  .cloud.c2::before{width:20px;height:20px;top:-9px;left:9px}
+  .cloud.c2::after{width:15px;height:15px;top:-6px;left:26px}
+  @keyframes drift{0%,100%{transform:translateX(-10px)}50%{transform:translateX(18px)}}
+  .hills{position:absolute;left:-5%;right:-5%;top:calc(39% - 34px);height:38px;background:radial-gradient(ellipse 45% 100% at 22% 100%,#b9e2a3 99%,transparent 100%),radial-gradient(ellipse 55% 100% at 72% 100%,#c5e9b2 99%,transparent 100%)}
+  .fence{position:absolute;left:0;right:0;top:calc(39% - 28px);height:28px;background:repeating-linear-gradient(90deg,transparent 0 28px,#f0dcb7 28px 36px,transparent 36px 54px);opacity:.9}
+  .fence::before,.fence::after{content:"";position:absolute;left:0;right:0;height:5px;background:#e6c89b;border-radius:2px;box-shadow:0 1px 1px rgba(120,90,50,.16)}
+  .fence::before{top:5px}.fence::after{top:17px}
+  .grass-edge{position:absolute;left:0;right:0;top:calc(39% - 5px);height:12px}
+  .grass-tuft{position:absolute;bottom:0;width:14px;height:20px;background:linear-gradient(60deg,transparent 42%,#7cc263 42% 58%,transparent 58%),linear-gradient(-60deg,transparent 42%,#8fd075 42% 58%,transparent 58%);transform-origin:50% 100%;opacity:.85}
+  .stage.whistling .grass-tuft{animation:grassSway .6s ease-in-out 2}
+  @keyframes grassSway{0%,100%{transform:rotate(0)}50%{transform:rotate(16deg) scaleY(1.08)}}
+  .flower{position:absolute;width:8px;height:8px;border-radius:50%;background:#fff3a8;box-shadow:0 0 0 3px rgba(255,255,255,.55);opacity:.9}
+  .flower::after{content:"";position:absolute;left:3px;top:7px;width:2px;height:8px;background:#69ac55;z-index:-1}
+
+  .animals{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:14px 12px;justify-content:center;align-content:center;max-width:100%;margin:10px 0 8px}
+  .animal{position:relative;width:84px;text-align:center;user-select:none;cursor:pointer;transition:transform .22s cubic-bezier(.34,1.56,.64,1);padding-bottom:2px}
+  .animal:hover{transform:translateY(-5px)}
+  .animal .face{font-size:50px;line-height:1.05;display:block;position:relative;z-index:2;transform-origin:50% 82%;filter:drop-shadow(0 4px 4px rgba(35,75,40,.24));transition:transform .3s}
+  .animal .name{font-size:11px;color:#2d5a33;font-weight:700;background:rgba(255,255,255,.82);border-radius:999px;padding:0 7px;display:inline-block;margin-top:1px;position:relative;z-index:2}
+  .ground-shadow{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);width:44px;height:10px;border-radius:50%;background:rgba(42,89,45,.22);z-index:0;transition:.35s}
+  .state-tag{display:inline-block;font-size:10px;font-weight:800;border-radius:999px;padding:1px 6px;margin-top:3px;white-space:nowrap;position:relative;z-index:2}
+  .state-tag.down{background:#ffe4dc;color:#c04a26;box-shadow:0 2px 6px rgba(180,70,30,.18)}
+  .state-tag.stand{background:#d7f7e0;color:#1f7a43;box-shadow:0 2px 6px rgba(30,130,60,.18)}
+  .fx{position:absolute;pointer-events:none;opacity:0;z-index:3}
+  .fx.star{top:-6px;right:2px;font-size:17px}
+  .fx.feather{top:8px;left:-4px;font-size:15px}
+  .fx.ring{left:50%;bottom:14px;transform:translateX(-50%);width:48px;height:16px;border:2.5px solid #35a85c;border-radius:50%;box-shadow:0 0 10px rgba(63,190,98,.7)}
+
+  /* 吹哨后：小鸡扑腾后仰坐倒；小兔跳一下稳稳落地 */
+  .animal.lifting.chicken .face{animation:chickenFall .55s ease forwards,chickenWobble 1.7s .55s ease-in-out infinite}
+  @keyframes chickenFall{0%{transform:translateY(0) rotate(0)}28%{transform:translateY(-17px) rotate(-14deg) scale(1.06)}65%{transform:translateY(10px) rotate(-52deg)}100%{transform:translateY(11px) rotate(-43deg)}}
+  @keyframes chickenWobble{0%,100%{transform:translateY(11px) rotate(-43deg)}50%{transform:translateY(13px) rotate(-53deg)}}
+  .animal.lifting.chicken .ground-shadow{width:62px;opacity:.65;transform:translateX(-50%) scaleX(1.18)}
+  .animal.lifting.chicken .fx.star{opacity:1;animation:starSpin 1.8s linear infinite}
+  .animal.lifting.chicken .fx.feather{opacity:1;animation:featherFall 1.4s ease-out .15s both}
+  @keyframes starSpin{0%,100%{transform:rotate(-15deg) translateY(0)}50%{transform:rotate(18deg) translateY(-4px)}}
+  @keyframes featherFall{0%{opacity:0;transform:translate(0,-8px) rotate(0)}25%{opacity:.95}100%{opacity:0;transform:translate(-16px,26px) rotate(-110deg)}}
+  .animal.lifting.rabbit .face{animation:rabbitHop .6s ease}
+  @keyframes rabbitHop{0%{transform:translateY(0)}35%{transform:translateY(-20px) scale(1.06)}75%{transform:translateY(2px)}100%{transform:translateY(0)}}
+  .animal.lifting.rabbit .fx.ring{opacity:1;animation:standGlow 1.1s ease-in-out infinite alternate}
+  @keyframes standGlow{from{box-shadow:0 0 4px rgba(63,190,98,.5);transform:translateX(-50%) scale(.94)}to{box-shadow:0 0 14px rgba(63,190,98,.95);transform:translateX(-50%) scale(1.12)}}
+  /* 「先全当兔」：收走 2 只脚 → 小兔扑通掉下来坐倒变成小鸡 */
+  .animal.lifting.chicken.just-dropped .face{animation:rabbitDrop .9s cubic-bezier(.3,.7,.4,1) forwards,chickenWobble 1.7s .9s ease-in-out infinite}
+  @keyframes rabbitDrop{0%{transform:translateY(-24px) rotate(8deg) scale(1.08)}28%{transform:translateY(-15px) rotate(0)}68%{transform:translateY(22px) rotate(-62deg) scale(.93)}100%{transform:translateY(14px) rotate(-48deg)}}
+  .animal.lifting.chicken.just-dropped .ground-shadow{animation:shadowLand .9s ease forwards}
+  @keyframes shadowLand{0%{width:44px;opacity:.22}70%{width:68px;opacity:.75}100%{width:62px;opacity:.65}}
+  .drop-label{position:absolute;top:-28px;left:50%;transform:translateX(-50%);background:#ff6b4a;color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;white-space:nowrap;z-index:5;pointer-events:none;box-shadow:0 2px 6px rgba(180,60,20,.32);animation:dropTip 1.8s ease-out forwards}
+  @keyframes dropTip{0%{opacity:0;transform:translate(-50%,8px) scale(.8)}18%{opacity:1;transform:translate(-50%,-6px) scale(1.06)}75%{opacity:1;transform:translate(-50%,-18px)}100%{opacity:0;transform:translate(-50%,-28px)}}
+
+  .paws{display:flex;justify-content:center;gap:4px;min-height:16px;align-items:center;position:relative;z-index:2}
+  .paw{width:10px;height:12px;background:#d98b3c;border-radius:52% 52% 44% 44%;position:relative;box-shadow:0 2px 3px rgba(70,45,15,.28);transition:.25s}
+  .paw::before,.paw::after{content:"";position:absolute;top:-3px;width:3px;height:4px;background:inherit;border-radius:50%}
+  .paw::before{left:0}.paw::after{right:0}
+  .animal.rabbit .paw{background:#d9849c}
+  .paw.lifted{animation:pawFly .55s ease forwards}
+  @keyframes pawFly{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:.2;transform:translateY(-34px) rotate(-32deg) scale(.45)}}
+  .paw.keep{animation:glow 1.0s ease-in-out infinite alternate;transform:scale(1.5);background:#30a85b!important}
+  @keyframes glow{from{box-shadow:0 0 0 0 rgba(48,168,91,.95)}to{box-shadow:0 0 0 9px rgba(48,168,91,0)}}
+  .pop{animation:pop .3s ease}
+  @keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.16)}100%{transform:scale(1)}}
+
+  .start-switch{position:absolute;top:11px;right:168px;z-index:4;display:flex;gap:3px;background:rgba(255,255,255,.88);border:1.5px solid rgba(255,255,255,.95);border-radius:999px;padding:3px;box-shadow:0 3px 8px rgba(40,90,50,.14)}
+  .sw-btn{background:transparent;color:#5a6b5e;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800;white-space:nowrap;transition:.15s}
+  .sw-btn:hover{background:#eef7ee}
+  .sw-btn.active{background:var(--green);color:#fff;box-shadow:0 2px 5px rgba(47,133,75,.3)}
+  .whistle{position:absolute;top:10px;right:12px;z-index:4;display:inline-flex;align-items:center;gap:6px;background:linear-gradient(#ffd76a,#f5a623);color:#5a3a00;border:2px solid #fff3c4;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:800;box-shadow:0 4px 0 #d48916,0 6px 14px rgba(120,80,0,.25);transition:.12s}
+  .whistle:hover{filter:brightness(1.04)}
+  .whistle:active{transform:translateY(3px);box-shadow:0 1px 0 #d48916}
+  .whistle.up{background:linear-gradient(#a8e6b8,#4fae6b);color:#fff;border-color:#e4f8e9;box-shadow:0 4px 0 #358552,0 6px 14px rgba(30,90,50,.25)}
+  .whistle .wicon{font-size:17px}
+  .whistle .wave,.whistle .wave2{position:absolute;inset:-6px;border:2px solid rgba(255,255,255,.95);border-radius:999px;opacity:0;pointer-events:none}
+  .stage.whistling .whistle{animation:shake .4s ease}
+  .stage.whistling .whistle .wave{animation:ripple .75s ease-out}
+  .stage.whistling .whistle .wave2{animation:ripple .75s ease-out .18s}
+  @keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-7deg) scale(1.06)}75%{transform:rotate(7deg) scale(1.06)}}
+  @keyframes ripple{0%{opacity:.95;transform:scale(1)}100%{opacity:0;transform:scale(1.9)}}
+  .lift-banner{position:relative;background:rgba(255,255,255,.96);border:1.5px solid #ffd98a;color:#8a5a00;border-radius:999px;padding:5px 14px;font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 3px 8px rgba(80,60,0,.16);z-index:3;display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px);margin:6px auto 0}
+  .lift-banner .banner-txt{overflow:hidden;text-overflow:ellipsis}
+  .next-step{background:#f5a623;color:#fff;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:800;white-space:nowrap;box-shadow:0 2px 0 #d48916}
+  .next-step:hover{filter:brightness(1.06)}
+  .foot-pool{position:relative;background:rgba(255,252,230,.98);border:2px solid #ffc95c;border-radius:16px;padding:5px 14px;font-size:12px;font-weight:800;color:#8a5a00;box-shadow:0 4px 12px rgba(120,80,0,.18);z-index:3;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px;max-width:calc(100% - 24px);margin:0 auto}
+  .foot-pool .fp{font-size:24px;display:inline-block;transition:.35s;filter:drop-shadow(0 2px 2px rgba(150,90,0,.25))}
+  .foot-pool .fp.wait{animation:fpBounce 1.1s ease-in-out infinite}
+  .foot-pool .fp.used{filter:grayscale(1);opacity:.18;transform:scale(.6)}
+  .foot-pool .fp-tip{font-size:11px;color:#a5791b;margin-left:7px;font-weight:700}
+  .foot-pool .fp-pair{display:inline-flex;gap:1px;background:rgba(255,208,110,.38);border:1px dashed #f0b44b;border-radius:9px;padding:0 3px;margin:0 2px}
+  @keyframes fpBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+  .fly-foot{position:fixed;z-index:60;font-size:28px;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(150,90,0,.35));transition:transform .85s cubic-bezier(.35,-.2,.55,1.15),opacity .85s ease}
+
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .stat{background:#f3f9f2;border:1.5px solid #e2f0e1;border-radius:14px;padding:8px;text-align:center}
+  .stat .k{font-size:12px;color:var(--muted)}
+  .stat .v{font-size:22px;font-weight:800;color:var(--green-d)}
+  .stat.warn .v{color:var(--orange)}
+  .stat.ok .v{color:var(--green)}
+  .bubble{background:#fffbe9;border:2px solid #ffe49a;border-radius:16px;padding:12px 14px;min-height:96px;position:relative}
+  .bubble .who{font-size:12px;color:#a5791b;font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+  .bubble .txt{font-size:15px;color:#5a4412}
+  .bubble.speaking .who::after{content:"🔊 正在讲…";font-weight:500;color:#c08a1e}
+  .mini{font-size:12px;background:#fff;border:1.5px solid var(--line);border-radius:9px;padding:4px 9px;color:var(--muted);margin-top:8px}
+  .mini:hover{color:var(--green-d);border-color:var(--green)}
+
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+  .tab{background:#fff;border:2px solid var(--line);border-radius:999px;padding:8px 18px;font-size:14px;font-weight:700;color:var(--muted);transition:.15s}
+  .tab:hover{border-color:#bfe3c5}
+  .tab.active{background:var(--green);border-color:var(--green);color:#fff}
+
+  .panel{margin-top:12px}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .btn{border-radius:13px;padding:10px 18px;font-size:14px;font-weight:700;box-shadow:0 3px 0 rgba(0,0,0,.08);transition:.12s}
+  .btn:active{transform:translateY(2px);box-shadow:none}
+  .btn.primary{background:var(--green);color:#fff}
+  .btn.primary:hover{background:var(--green-d)}
+  .btn.amber{background:var(--yellow);color:#5a4412}
+  .btn.plain{background:#eef5ee;color:#2f5f3c;border:1.5px solid #d8e9d9}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .hint{font-size:13px;color:var(--muted);margin-top:10px}
+
+  table{border-collapse:collapse;width:100%;max-width:560px;font-size:14px;margin-top:8px}
+  th,td{border:1.5px solid var(--line);padding:7px 10px;text-align:center;border-radius:6px}
+  th{background:#eef7ee;color:#2f5f3c}
+  tr.hit td{background:#fff3c4;font-weight:800;color:#8a5a00}
+  .table-wrap{max-height:280px;overflow:auto}
+
+  .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:99}
+  .bit{position:absolute;width:10px;height:10px;border-radius:2px;animation:fall 1.8s linear forwards}
+  @keyframes fall{from{transform:translateY(-20px) rotate(0);opacity:1}to{transform:translateY(105vh) rotate(720deg);opacity:0}}
+  .note{font-size:12px;color:var(--muted);margin-top:18px;background:#fff;border:1.5px dashed #d5e7d6;border-radius:12px;padding:10px 14px}
+  code{background:#f1f6f1;padding:1px 5px;border-radius:5px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1><span>🐔🐰</span> 鸡兔同笼 · 语音互动课堂</h1>
+      <div class="sub">点一点动物，听一听讲解，自己把脚数凑对！</div>
+    </div>
+    <div class="settings">
+      <label class="pill">🔊 语音 <span class="switch on" id="voiceSw"></span></label>
+      <label class="pill">🎵 音效 <span class="switch on" id="soundSw"></span></label>
+      <label class="pill">语速 <input type="range" id="rate" min="0.7" max="1.8" step="0.1" value="1.0"><span id="rateVal">1.0</span>x</label>
+    </div>
+  </header>
+
+  <div class="bars">
+    <div class="bar"><b>选一题</b>
+      <button class="qbtn active" data-h="6" data-f="18">6 头 18 脚</button>
+      <button class="qbtn" data-h="8" data-f="26">8 头 26 脚</button>
+      <button class="qbtn" data-h="10" data-f="36">10 头 36 脚（孙子算经）</button>
+      <button class="qbtn" data-h="35" data-f="94">35 头 94 脚（原题）</button>
+    </div>
+    <div class="bar"><b>自己出题</b> 头 <input class="num" id="inHeads" type="number" min="2" max="20" value="6"> 脚 <input class="num" id="inFeet" type="number" min="4" max="80" value="18">
+      <button class="qbtn" id="customBtn">开始</button>
+    </div>
+  </div>
+
+  <div class="quest" id="questCard">
+    <span class="q-label">📌 题目要求</span>
+    <span class="q-item">🐔🐰 一共 <b id="qHeads">6</b> 个头</span>
+    <span class="q-item">🦶 一共 <b id="qFeet">18</b> 只脚</span>
+    <span class="q-rule">小鸡 2 只脚 · 小兔 4 只脚</span>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>🌿 草地上的小动物 <span class="sub" id="tipText">点小动物，就能换鸡或换兔</span></h2>
+      <div class="stage" id="stage">
+        <div class="scenery" aria-hidden="true">
+          <div class="sun"></div>
+          <div class="cloud c1"></div><div class="cloud c2"></div>
+          <div class="hills"></div><div class="fence"></div>
+          <div class="grass-edge">
+            <span class="grass-tuft" style="left:2%;bottom:0"></span>
+            <span class="grass-tuft" style="left:11%;bottom:0;transform:scale(.8)"></span>
+            <span class="grass-tuft" style="left:24%;bottom:0;transform:scale(1.1)"></span>
+            <span class="grass-tuft" style="left:38%;bottom:0;transform:scale(.85)"></span>
+            <span class="grass-tuft" style="left:53%;bottom:0;transform:scale(1.05)"></span>
+            <span class="grass-tuft" style="left:68%;bottom:0;transform:scale(.9)"></span>
+            <span class="grass-tuft" style="left:82%;bottom:0;transform:scale(1.15)"></span>
+            <span class="grass-tuft" style="left:94%;bottom:0;transform:scale(.8)"></span>
+          </div>
+          <span class="flower" style="left:7%;top:62%"></span>
+          <span class="flower" style="left:31%;top:74%;background:#ffd1e3"></span>
+          <span class="flower" style="left:62%;top:66%;background:#fff3a8"></span>
+          <span class="flower" style="left:88%;top:78%;background:#ffd1e3"></span>
+          <span class="flower" style="left:47%;top:84%;background:#fff3a8"></span>
+        </div>
+        <div class="start-switch" id="startSwitch" title="选择先假设全是鸡，还是全是兔">
+          <button class="sw-btn active" data-start="chicken">🐔 先全当鸡</button>
+          <button class="sw-btn" data-start="rabbit">🐰 先全当兔</button>
+        </div>
+        <button class="whistle" id="whistleBtn" title="吹哨：开始分步演示抬脚法"><span class="wicon">📣</span><span class="wlabel">吹哨抬脚</span><span class="wave"></span><span class="wave2"></span></button>
+        <div class="animals" id="animals"></div>
+        <div class="foot-pool" id="footPool" style="display:none"></div>
+        <div class="lift-banner" id="liftBanner" style="display:none"><span class="banner-txt" id="bannerTxt"></span><button class="next-step" id="nextStepBtn" style="display:none">➡ 下一步</button></div>
+      </div>
+      <div class="hint" id="stageHint">每只鸡 2 只脚，每只兔 4 只脚。先选「🐔 先全当鸡」或「🐰 先全当兔」，再点「📣 吹哨抬脚」，慢慢看这些脚怎么补上、或怎么收回去。</div>
+    </div>
+
+    <div class="card">
+      <h2>💛 慢慢讲给你听</h2>
+      <div class="stats">
+        <div class="stat"><div class="k">一共几个头</div><div class="v" id="sHeads">6</div></div>
+        <div class="stat"><div class="k" id="sFeetLabel">现在的脚（题目要 18）</div><div class="v" id="sFeet">12</div></div>
+        <div class="stat warn" id="diffBox"><div class="k">还差 / 多了</div><div class="v" id="sDiff">差 6</div></div>
+      </div>
+      <div class="bubble" id="bubble">
+        <div class="who">🐣 陪你一起看</div>
+        <div class="txt" id="say">来啦，我们慢慢看哦。先看上面的题目要求：一共 6 个头、18 只脚。点一点小动物试试呀。</div>
+      </div>
+      <button class="mini" id="replayBtn">🔁 再听一遍这句话</button>
+      <div class="hint" id="answerLine"></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-mode="challenge">🎮 自己动手凑</button>
+    <button class="tab" data-mode="lift">🦵 抬脚法演示</button>
+    <button class="tab" data-mode="assume">🔁 假设法单步</button>
+    <button class="tab" data-mode="table">📋 列表找规律</button>
+  </div>
+
+  <div class="card panel">
+    <div class="controls" id="controls"></div>
+    <div class="hint" id="panelHint"></div>
+    <div class="table-wrap" id="tableWrap" style="display:none"></div>
+  </div>
+
+  <div class="note">
+    💡 <b>给家长的话</b>：讲解词集中在代码顶部的 <code>SCRIPT</code> 对象里，想改成自己的说法直接改就行；语音用浏览器自带中文朗读（Chrome / Edge 效果最好），默认慢速温柔讲，想更慢或更快拖动上方「语速」滑块即可，第一次点按钮后才会出声。草地右上角可选「🐔 先全当鸡」或「🐰 先全当兔」两种起点，再点「📣 吹哨抬脚」会**一步步演示推理过程**（先按起点算脚 → 数出多几只脚 → 吹哨全抬脚 → 把多出的脚 2 只 2 只分配或收回 → 得出同一个答案），每步等语音讲完再走，也可点「➡ 下一步」自己控制节奏。「🔁 假设法单步」同样支持两种起点。哨声、鸟叫与动物音效都是代码合成的拟声，不是真实录音。
+  </div>
+</div>
+<div class="confetti" id="confetti"></div>
+
+<script>
+/* ==================== 讲解词在这里改 ==================== */
+const SCRIPT = {
+  /* 温柔、慢慢讲、短句口语，一步只说一件事 */
+  welcome: (h,f) => `来啦，我们慢慢看哦。先看上面的题目要求：一共 ${h} 个头、${f} 只脚。点一点小动物试试呀。`,
+  pickQuestion: (h,f) => `换一道新题啦。看上面，一共 ${h} 个头、${f} 只脚。小鸡有 2 只脚，小兔有 4 只脚呢。`,
+  toggleAdd: (feet,diff) => `换成小兔啦。现在一共 ${feet} 只脚，${diff>0?`还差 ${diff} 只，再试一试呀。`:diff<0?`多了 ${-diff} 只啦。`:'刚刚好，真棒呀！'}`,
+  toggleSub: (feet,diff) => `换回小鸡啦。现在一共 ${feet} 只脚，${diff>0?`还差 ${diff} 只，慢慢来哦。`:diff<0?`多了 ${-diff} 只啦。`:'刚刚好，真棒呀！'}`,
+  success: (c,r,h,f) => `答对啦，真棒呀！${c} 只小鸡，${r} 只小兔。一共 ${h} 个头，${f} 只脚，一只也不多，一只也不少呢。`,
+  lift1: (h,base) => `我们先慢慢来。把 ${h} 只，全都当成小鸡。每只小鸡 2 只脚，一共 ${base} 只脚呀。`,
+  lift2: (f,base,d) => `看上面，题目一共 ${f} 只脚。我们算出来是 ${base} 只。还差 ${d} 只呢。谁再添 2 只脚，就变成小兔呀。`,
+  lift3: (h,base,f,d) => `哔——，吹哨啦。大家都抬起 2 只脚。小鸡全坐倒，地上 0 只脚。要补上的 ${d} 只脚，让小兔来站。`,
+  liftGive: (k,r,d,left) => `来，送 2 只脚给它。轻轻一放……看呀，它变成 4 只脚的小兔，稳稳站起来了呢。`,
+  lift4: (d,r) => `要补上的 ${d} 只脚，2 只 2 只地分。正好站出 ${r} 只小兔呀。`,
+  lift5: (h,r,c,f) => `答案出来啦。小兔 ${r} 只，小鸡 ${c} 只。数一数，一共正好 ${f} 只脚，真棒呀！`,
+  rabbit1: (h,total) => `这次呀，我们换个方向。先把 ${h} 只，全都当成小兔。每只小兔 4 只脚，一共 ${total} 只脚呢。`,
+  rabbit2: (f,total,g) => `看上面，题目一共 ${f} 只脚。我们算出来是 ${total} 只。多算了 ${g} 只，要收走。每收 2 只，就变回 1 只小鸡呀。`,
+  rabbitWhistle: (h,g) => `哔——，吹哨啦。小兔抬起 2 只脚，还站着 2 只。要收走 ${g} 只脚，每收 2 只，就变回 1 只小鸡。`,
+  rabbitGive: (k,c,g,left) => `轻轻收走 2 只脚。扑通，小兔坐到草地上啦，变成小鸡了呀。`,
+  assume1Rabbit: (h,total,f,g) => `先全当小兔吧。一共 ${total} 只脚。题目里是 ${f} 只，要收走 ${g} 只呢。`,
+  assumeStepRabbit: (n,feet,diff) => `换 1 只成小鸡，脚就少 2 只。现在一共 ${feet} 只，${diff>0?`还要收 ${diff} 只，慢慢来。`:'刚刚好啦！'}`,
+  assume1: (h,base,f,d) => `先全当小鸡吧。一共 ${base} 只脚。题目里是 ${f} 只，还差 ${d} 只呢。`,
+  assumeStep: (n,feet,d) => `换 1 只成小兔，脚就多 2 只。现在一共 ${feet} 只，${d>0?`还差 ${d} 只，慢慢来。`:'刚刚好啦！'}`,
+  assumeDone: (c,r,h,f) => `换好啦，真棒呀。${r} 只小兔，${c} 只小鸡，一共正好 ${f} 只脚呢。`,
+  tableIntro: (h,f) => `我们慢慢列个表吧。头数不变，小兔多 1 只，脚就多 2 只。找一找，${f} 只脚在哪一行呀？`,
+  tableRule: (r) => `看出来了吗？每换 1 只小兔，脚就多 2 只。要 ${r} 只小兔，才刚刚好呢。`,
+  whistleDemo: (h,f,base,d,r,c) => `哔——，吹哨啦。先全当小鸡，全坐倒啦。要补上的 ${d} 只脚，2 只 2 只地分，站出 ${r} 只小兔。所以呀，小兔 ${r} 只，小鸡 ${c} 只。`,
+  whistleDown: () => `好啦，把脚放下来。想再看一遍，就再吹一次哨吧。`,
+  invalid: () => `这一组数字呀，凑不出整数只小鸡和小兔呢。我们换一组再试试，好不好？`
+};
+/* ======================================================== */
+
+const PRESETS = [[6,18],[8,26],[10,36],[35,94]];
+let heads = 6, feet = 18, animals = [], mode = 'challenge';
+let voiceOn = true, soundOn = true, rate = 1.0;
+let liftStep = -1, assumeStep = 0, autoTimer = null, lastText = '', feetUp = false;
+let whistleTimer = null, whistlePhase = 0; // 兼容旧调用
+let demoStep = -1, demoTimer = null, demoAutoOn = false; // 分步抬脚演示
+let demoStart = 'chicken', assumeFrom = 'chicken'; // 假设起点：全鸡 / 全兔
+let dropIdx = -1; // 刚从兔掉下来变鸡的那一只
+let audioCtx = null;
+
+const $ = id => document.getElementById(id);
+const rabbitCount = () => (feet - 2*heads)/2;
+const chickenCount = () => heads - rabbitCount();
+const currentFeet = () => animals.reduce((s,a)=>s+(a==='rabbit'?4:2),0);
+
+function ensureAudio(){ if(!audioCtx){ const C=window.AudioContext||window.webkitAudioContext; if(C) audioCtx=new C(); } if(audioCtx&&audioCtx.state==='suspended') audioCtx.resume(); }
+function tone(freq,dur,type='sine',vol=.12,delay=0,slide=0){
+  if(!soundOn) return; ensureAudio(); if(!audioCtx) return;
+  const t=audioCtx.currentTime+delay, o=audioCtx.createOscillator(), g=audioCtx.createGain();
+  o.type=type; o.frequency.setValueAtTime(freq,t);
+  if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(80,slide),t+dur);
+  g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+.015);
+  g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t+dur+.02);
+}
+const sfx = {
+  chicken(){ tone(760,.09,'square',.07,0,980); tone(690,.10,'square',.06,.11,880); },
+  rabbit(){ tone(1050,.09,'sine',.10,0,1320); tone(1180,.08,'sine',.08,.10,1400); },
+  tick(){ tone(620,.06,'triangle',.08); },
+  correct(){ [523,659,784,1046].forEach((f,i)=>tone(f,.18,'triangle',.11,i*.10)); },
+  soft(){ tone(330,.16,'sine',.09,0,280); },
+  flap(){ tone(290,.13,'triangle',.075,0,130); tone(240,.12,'triangle',.055,.12,110); },
+  birds(){ tone(2150,.08,'sine',.038,.50,2800); tone(2500,.07,'sine',.035,.62,1950); tone(2280,.09,'sine',.03,.78,2850); },
+  whistle(){
+    if(!soundOn) return; ensureAudio(); if(!audioCtx) return;
+    const t=audioCtx.currentTime;
+    const o1=audioCtx.createOscillator(), o2=audioCtx.createOscillator();
+    const g=audioCtx.createGain(), lfo=audioCtx.createOscillator(), lg=audioCtx.createGain();
+    o1.type='sine'; o1.frequency.setValueAtTime(2620,t);
+    o2.type='sine'; o2.frequency.setValueAtTime(2860,t);
+    lfo.frequency.value=26; lg.gain.value=.028;
+    lfo.connect(lg); lg.connect(g.gain);
+    g.gain.setValueAtTime(.0001,t);
+    g.gain.exponentialRampToValueAtTime(.10,t+.025);
+    g.gain.setValueAtTime(.10,t+.36);
+    g.gain.exponentialRampToValueAtTime(.0001,t+.48);
+    o1.connect(g); o2.connect(g); g.connect(audioCtx.destination);
+    o1.start(t); o2.start(t); lfo.start(t);
+    o1.stop(t+.50); o2.stop(t+.50); lfo.stop(t+.50);
+  }
+};
+
+let speakToken = 0, isSpeaking = false, pendingAdvance = false, speakGuard = null;
+function speak(text, onDone){
+  lastText = text;
+  $('say').textContent = text;
+  const token = ++speakToken;
+  if(speakGuard){ clearTimeout(speakGuard); speakGuard=null; }
+  isSpeaking = false;
+  const finish = ()=>{
+    if(token !== speakToken) return;
+    if(speakGuard){ clearTimeout(speakGuard); speakGuard=null; }
+    isSpeaking = false;
+    $('bubble').classList.remove('speaking');
+    if(onDone) onDone();
+  };
+  if(!voiceOn || !('speechSynthesis' in window)){
+    $('bubble').classList.remove('speaking');
+    speakGuard = setTimeout(finish, Math.min(3200, Math.max(900, text.length*110)));
+    return;
+  }
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang='zh-CN'; u.rate=rate; u.pitch=1.02;
+    const voices = speechSynthesis.getVoices();
+    const zhList = voices.filter(v=>/^zh/i.test(v.lang));
+    const gentle = /xiaoxiao|晓晓|tingting|婷婷|yaoyao|瑶瑶|huihui|惠惠|meijia|美佳|柔和|温柔|natural|online/i;
+    const zh = zhList.find(v=>gentle.test(v.name)) || zhList.find(v=>/zh[-_]?CN/i.test(v.lang)) || zhList[0];
+    if(zh) u.voice=zh;
+    u.onend = u.onerror = finish;
+    isSpeaking = true;
+    $('bubble').classList.add('speaking');
+    // 兜底：某些浏览器不触发 onend，按字数估算上限，避免演示卡死
+    speakGuard = setTimeout(finish, Math.min(16000, text.length * 300 / rate + 1500));
+    speechSynthesis.speak(u);
+  }catch(e){ finish(); }
+}
+function stopSpeak(){
+  speakToken++; isSpeaking=false; pendingAdvance=false;
+  if(speakGuard){ clearTimeout(speakGuard); speakGuard=null; }
+  if('speechSynthesis' in window) speechSynthesis.cancel();
+  $('bubble').classList.remove('speaking');
+}
+/* 一句话讲完后再决定是否自动进入下一步，或执行用户点的「下一步」 */
+function demoAfterSpeak(){
+  if(demoStep<0) return;
+  if(pendingAdvance){
+    pendingAdvance=false;
+    demoGo(demoStep+1);
+    return;
+  }
+  if(demoAutoOn){
+    demoTimer=setTimeout(()=>{
+      demoTimer=null;
+      if(!demoAutoOn || demoStep<0) return;
+      if(demoStep>=demoLastStep()){ stopDemoAuto(); updateControls(); return; }
+      demoGo(demoStep+1);
+    },1200);
+  }
+}
+function demoAdvance(){
+  if(demoStep<0){ demoGo(0); return; }
+  if(demoStep>=demoLastStep()) return;
+  stopDemoAuto();
+  if(isSpeaking){
+    pendingAdvance=true;
+    $('nextStepBtn').textContent='⏳ 等说完…';
+    return;
+  }
+  demoGo(demoStep+1);
+}
+
+function confetti(){
+  const box=$('confetti'), colors=['#ffd35c','#3fa35e','#f48fb1','#4ea8de','#f2994a'];
+  for(let i=0;i<45;i++){
+    const d=document.createElement('div'); d.className='bit';
+    d.style.left=(Math.random()*100)+'%'; d.style.top='-20px';
+    d.style.background=colors[i%colors.length]; d.style.animationDelay=(Math.random()*.4)+'s';
+    box.appendChild(d); setTimeout(()=>d.remove(),2300);
+  }
+}
+
+function initQuestion(h,f,announce=true){
+  stopSpeak(); clearAuto();
+  heads=h; feet=f; animals=Array(h).fill(demoStart==='chicken'?'chicken':'rabbit');
+  liftStep=-1; assumeStep=0; clearWhistle();
+  document.querySelectorAll('.qbtn[data-h]').forEach(b=>b.classList.toggle('active', +b.dataset.h===h && +b.dataset.f===f));
+  $('inHeads').value=h; $('inFeet').value=f;
+  render();
+  if(announce) speak(SCRIPT.pickQuestion(h,f));
+}
+function renderLift(){
+  // 吹哨后：所有动物抬起 2 只脚；鸡的脚印全抬，兔只留 2 只
+  return feetUp;
+}
+function render(){
+  $('qHeads').textContent=heads;
+  $('qFeet').textContent=feet;
+  $('sHeads').textContent=heads;
+  $('sFeetLabel').textContent=`现在的脚（题目要 ${feet}）`;
+  const cf=currentFeet(), diff=feet-cf;
+  $('sFeet').textContent=cf;
+  $('sDiff').textContent = diff>0?`差 ${diff}`:diff<0?`多 ${-diff}`:'正好！';
+  $('diffBox').className = 'stat '+(diff===0?'ok':'warn');
+  const cs=animals.filter(a=>a==='chicken').length, rs=heads-cs;
+  $('answerLine').textContent = `当前：🐔 ${cs} 只鸡 ＋ 🐰 ${rs} 只兔 ＝ ${cs*2+rs*4} 只脚`;
+
+  const up=renderLift();
+  const wb=$('whistleBtn');
+  const inDemo=demoStep>=0;
+  wb.classList.toggle('up',feetUp);
+  wb.querySelector('.wicon').textContent = inDemo?'✖️':'📣';
+  wb.querySelector('.wlabel').textContent = inDemo?'结束演示':'吹哨抬脚';
+  const banner=$('liftBanner'), pool=$('footPool');
+  if(demoStep>=0){
+    banner.style.display='flex';
+    $('bannerTxt').textContent=demoBannerText();
+    const nb=$('nextStepBtn');
+    nb.style.display = demoStep<demoLastStep() ? 'inline-block' : 'none';
+    nb.textContent = pendingAdvance ? '⏳ 等说完…' : '➡ 下一步';
+    renderFootPool();
+  }else{
+    banner.style.display='none'; pool.style.display='none';
+    $('nextStepBtn').style.display='none';
+  }
+
+  const box=$('animals'); box.innerHTML='';
+  animals.forEach((a,i)=>{
+    const el=document.createElement('div');
+    el.className='animal '+(a==='rabbit'?'rabbit':'chicken')+(up?' lifting':'')+(up && i===dropIdx ?' just-dropped':'');
+    el.title='点一下换成'+(a==='chicken'?'兔':'鸡');
+    const np = a==='chicken'?2:4;
+    let paws='';
+    for(let k=0;k<np;k++){
+      let cls='paw';
+      if(up){
+        if(a==='chicken') cls+=' lifted';
+        else cls += (k<2?' lifted':' keep');
+      }
+      paws+=`<span class="${cls}"></span>`;
+    }
+    const tag = up ? (a==='chicken' ? '<div class="state-tag down">💫 站不住</div>' : '<div class="state-tag stand">✅ 剩 2 脚</div>') : '';
+    const fx = up ? (a==='chicken'
+      ? '<span class="fx star">💫</span><span class="fx feather">🪶</span>'
+      : '<span class="fx ring"></span>') : '';
+    const dropTip = (up && i===dropIdx && demoStart==='rabbit') ? '<span class="drop-label">−2 只脚 → 变小鸡</span>' : '';
+    el.innerHTML=`${dropTip}${fx}<div class="ground-shadow"></div><span class="face">${a==='chicken'?'🐔':'🐰'}</span><div class="name">${a==='chicken'?'小鸡':'小兔'}</div><div class="paws">${paws}</div>${tag}`;
+    el.onclick=()=>toggleAnimal(i,el);
+    box.appendChild(el);
+  });
+}
+function blowWhistle(){
+  const st=$('stage');
+  st.classList.remove('whistling'); void st.offsetWidth; st.classList.add('whistling');
+  sfx.whistle(); sfx.birds();
+}
+function clearWhistle(){
+  if(whistleTimer){ clearTimeout(whistleTimer); whistleTimer=null; }
+  if(demoTimer){ clearTimeout(demoTimer); demoTimer=null; }
+  stopSpeak();
+  demoAutoOn=false; demoStep=-1; whistlePhase=0; feetUp=false; dropIdx=-1;
+  $('stage').classList.remove('whistling');
+}
+function demoExtra(){ return demoStart==='chicken' ? feet-2*heads : 4*heads-feet; }
+function demoLastStep(){ return 3 + demoExtra()/2; }
+function demoBannerText(){
+  const s=demoStep, h=heads, f=feet, r=rabbitCount(), c=chickenCount();
+  if(demoStart==='chicken'){
+    const base=2*h, d=f-base;
+    if(s===0) return `第 1 步｜先全当鸡：${h} × 2 = ${base} 只脚`;
+    if(s===1) return `第 2 步｜题目 ${f} 只 − 全鸡 ${base} 只 = 还差 ${d} 只脚，2 只 2 只分`;
+    if(s===2) return `第 3 步｜哔——！全抬 2 只脚，${h} 只小鸡全站不住，地上 0 只脚`;
+    if(s<3+r){ const k=s-2; return `第 4 步｜把要补的脚 2 只 2 只送下去：${k} 只小兔站住（${k*2} 只脚），还剩 ${d-k*2} 只`; }
+    return `答案｜兔 ${r} 只、鸡 ${c} 只 → ${c}×2 + ${r}×4 = ${f} 只脚 ✅`;
+  }else{
+    const total=4*h, g=total-f;
+    if(s===0) return `第 1 步｜先全当兔：${h} × 4 = ${total} 只脚`;
+    if(s===1) return `第 2 步｜全兔 ${total} 只 − 题目 ${f} 只 = 多算 ${g} 只脚，2 只一组收回去`;
+    if(s===2) return `第 3 步｜哔——！全抬 2 只脚，${h} 只小兔都稳稳站着，地上 ${2*h} 只脚`;
+    if(s<3+c){ const k=s-2; return `第 4 步｜每收走 2 只脚，1 只兔变回小鸡：${k} 只小鸡坐倒，还需收 ${g-k*2} 只`; }
+    return `答案｜鸡 ${c} 只、兔 ${r} 只 → ${c}×2 + ${r}×4 = ${f} 只脚 ✅`;
+  }
+}
+function renderFootPool(){
+  const pool=$('footPool'), s=demoStep, total=demoExtra(), last=demoLastStep();
+  if(s<1 || total<=0){ pool.style.display='none'; return; }
+  const used = (s>=3 && s<last) ? (s-2)*2 : (s>=last ? total : 0);
+  const label = demoStart==='chicken' ? `还要补上的 ${total} 只脚（2 只一组）：` : `要多收走的 ${total} 只脚（2 只一组）：`;
+  const tip = used<total
+    ? (demoStart==='chicken' ? '→ 每组送给 1 只小兔' : '→ 每组收走，1 只兔变鸡')
+    : '→ 全部分完 ✅';
+  let html=`<span>${label}</span>`;
+  for(let i=0;i<total;i+=2){
+    html+='<span class="fp-pair">';
+    html+=`<span class="fp ${i<used?'used':'wait'}">🦶</span>`;
+    if(i+1<total) html+=`<span class="fp ${i+1<used?'used':'wait'}">🦶</span>`;
+    html+='</span>';
+  }
+  html+=`<span class="fp-tip">${tip}</span>`;
+  pool.innerHTML=html; pool.style.display='flex';
+}
+function flyFeetTo(k,reverse){
+  const fps=$('footPool').querySelectorAll('.fp');
+  const target=$('animals').children[k-1];
+  if(!target) return;
+  const tr=target.getBoundingClientRect();
+  [(k-1)*2,(k-1)*2+1].forEach((idx,j)=>{
+    const src=fps[idx]; if(!src) return;
+    const sr=src.getBoundingClientRect();
+    const from = reverse ? {x:tr.left+tr.width/2-12+(j?12:-12), y:tr.top+tr.height*.68} : {x:sr.left+sr.width/2-12, y:sr.top};
+    const to = reverse ? {x:sr.left+sr.width/2-12, y:sr.top} : {x:tr.left+tr.width/2-12+(j?12:-12), y:tr.top+tr.height*.68};
+    const el=document.createElement('div');
+    el.className='fly-foot'; el.textContent='🦶';
+    el.style.left=from.x+'px'; el.style.top=from.y+'px';
+    document.body.appendChild(el);
+    requestAnimationFrame(()=>{
+      el.style.transform=`translate(${to.x-from.x}px,${to.y-from.y}px) scale(.85)`;
+      el.style.opacity='.1';
+    });
+    setTimeout(()=>el.remove(),900);
+  });
+}
+/* 分步抬脚法：支持「先全当鸡」「先全当兔」两种起点，每步画面、脚数与讲解对应 */
+function demoGo(step){
+  const r=rabbitCount(), c=chickenCount(), base=2*heads, d=feet-base;
+  demoStep=Math.max(0,Math.min(demoLastStep(),step));
+  const s=demoStep;
+  pendingAdvance=false; dropIdx=-1;
+  $('nextStepBtn').textContent='➡ 下一步';
+  if(demoStart==='chicken'){
+    if(s===0){
+      feetUp=false; whistlePhase=0;
+      animals=Array(heads).fill('chicken'); render(); sfx.tick();
+      speak(SCRIPT.lift1(heads,base), demoAfterSpeak);
+    }else if(s===1){
+      feetUp=false; render(); sfx.tick();
+      speak(SCRIPT.lift2(feet,base,d), demoAfterSpeak);
+    }else if(s===2){
+      feetUp=false; animals=Array(heads).fill('chicken'); render();
+      blowWhistle(); feetUp=true; whistlePhase=1; render(); sfx.flap();
+      speak(SCRIPT.lift3(heads,base,feet,d), demoAfterSpeak);
+    }else if(s<3+r){
+      const k=s-2;
+      feetUp=true; whistlePhase=2;
+      animals=Array.from({length:heads},(_,i)=> i<k?'rabbit':'chicken');
+      render(); flyFeetTo(k,false); sfx.rabbit();
+      speak(SCRIPT.liftGive(k,r,d,d-k*2), demoAfterSpeak);
+    }else{
+      feetUp=true; whistlePhase=2;
+      animals=Array.from({length:heads},(_,i)=> i<r?'rabbit':'chicken');
+      render(); sfx.correct(); confetti();
+      speak(SCRIPT.lift5(heads,r,c,feet), demoAfterSpeak);
+    }
+  }else{
+    const total=4*heads, g=total-feet;
+    if(s===0){
+      feetUp=false; whistlePhase=0;
+      animals=Array(heads).fill('rabbit'); render(); sfx.tick();
+      speak(SCRIPT.rabbit1(heads,total), demoAfterSpeak);
+    }else if(s===1){
+      feetUp=false; render(); sfx.tick();
+      speak(SCRIPT.rabbit2(feet,total,g), demoAfterSpeak);
+    }else if(s===2){
+      feetUp=false; animals=Array(heads).fill('rabbit'); render();
+      blowWhistle(); feetUp=true; whistlePhase=2; render(); sfx.rabbit();
+      speak(SCRIPT.rabbitWhistle(heads,g), demoAfterSpeak);
+    }else if(s<3+c){
+      const k=s-2;
+      dropIdx=k-1;
+      feetUp=true; whistlePhase=2;
+      animals=Array.from({length:heads},(_,i)=> i<k?'chicken':'rabbit');
+      render(); flyFeetTo(k,true); sfx.chicken();
+      speak(SCRIPT.rabbitGive(k,c,g,g-k*2), demoAfterSpeak);
+      setTimeout(()=>{
+        if(dropIdx!==k-1) return;
+        dropIdx=-1;
+        const el=$('animals').children[k-1];
+        if(el){ el.classList.remove('just-dropped'); const lb=el.querySelector('.drop-label'); if(lb) lb.remove(); }
+      },1850);
+    }else{
+      feetUp=true; whistlePhase=2;
+      animals=Array.from({length:heads},(_,i)=> i<c?'chicken':'rabbit');
+      render(); sfx.correct(); confetti();
+      speak(SCRIPT.lift5(heads,r,c,feet), demoAfterSpeak);
+    }
+  }
+  updateControls();
+}
+function stopDemoAuto(){ if(demoTimer){ clearTimeout(demoTimer); demoTimer=null; } demoAutoOn=false; }
+function demoAuto(){
+  stopDemoAuto(); demoAutoOn=true;
+  demoGo(0);
+}
+function toggleWhistle(){
+  if(autoTimer){ clearAuto(); updateControls(); }
+  if(demoStep>=0){
+    clearWhistle(); render();
+    speak(SCRIPT.whistleDown()); updateControls(); return;
+  }
+  demoAuto();
+}
+function toggleAnimal(i,el){
+  clearWhistle();
+  if(mode!=='challenge'){
+    mode='challenge'; liftStep=-1;
+    document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.mode==='challenge'));
+    $('tipText').textContent='点小动物，换鸡或换兔';
+  }
+  if(autoTimer){ clearAuto(); updateControls(); }
+  const before=currentFeet();
+  animals[i]=animals[i]==='chicken'?'rabbit':'chicken';
+  const after=currentFeet(), diff=feet-after;
+  if(animals[i]==='rabbit') sfx.rabbit(); else sfx.chicken();
+  el.classList.add('pop'); setTimeout(()=>el.classList.remove('pop'),300);
+  render();
+  if(diff===0){
+    sfx.correct(); confetti();
+    const c=animals.filter(a=>a==='chicken').length, r=heads-c;
+    speak(SCRIPT.success(c,r,heads,feet));
+  }else{
+    speak(animals[i]==='rabbit'?SCRIPT.toggleAdd(after,diff):SCRIPT.toggleSub(after,diff));
+  }
+  updateControls();
+}
+
+/* ---------- 抬脚法（统一走分步演示引擎） ---------- */
+function liftGo(step){ demoGo(step); }
+/* ---------- 假设法（支持全鸡 / 全兔两种起点，语音播完再推进） ---------- */
+let assumeAuto=false;
+function assumeMax(){ return assumeFrom==='rabbit' ? chickenCount() : rabbitCount(); }
+function assumeAfterSpeak(){
+  if(!assumeAuto) return;
+  if(assumeStep>=assumeMax()){ assumeAuto=false; updateControls(); return; }
+  autoTimer=setTimeout(()=>{ if(assumeAuto) assumeGo(assumeStep+1); },1100);
+}
+function assumeGo(step){
+  const r=rabbitCount(), c=chickenCount(), base=2*heads, d=feet-base, fromRabbit=assumeFrom==='rabbit';
+  clearWhistle();
+  assumeStep=Math.max(0,Math.min(assumeMax(),step));
+  animals=Array.from({length:heads},(_,i)=> fromRabbit ? (i<assumeStep?'chicken':'rabbit') : (i<assumeStep?'rabbit':'chicken'));
+  render();
+  if(fromRabbit){
+    const total=4*heads, g=total-feet;
+    if(assumeStep===0){ sfx.tick(); speak(SCRIPT.assume1Rabbit(heads,total,feet,g), assumeAfterSpeak); }
+    else if(assumeStep<c){ sfx.chicken(); speak(SCRIPT.assumeStepRabbit(assumeStep,currentFeet(),currentFeet()-feet), assumeAfterSpeak); }
+    else { sfx.correct(); confetti(); speak(SCRIPT.assumeDone(c,r,heads,feet), assumeAfterSpeak); }
+  }else{
+    if(assumeStep===0){ sfx.tick(); speak(SCRIPT.assume1(heads,base,feet,d), assumeAfterSpeak); }
+    else if(assumeStep<r){ sfx.rabbit(); speak(SCRIPT.assumeStep(assumeStep,currentFeet(),feet-currentFeet()), assumeAfterSpeak); }
+    else { sfx.correct(); confetti(); speak(SCRIPT.assumeDone(c,r,heads,feet), assumeAfterSpeak); }
+  }
+  updateControls();
+}
+/* ---------- 列表法 ---------- */
+function buildTable(){
+  const r=rabbitCount(), box=$('tableWrap');
+  let html='<table><tr><th>兔（只）</th><th>鸡（只）</th><th>脚（只）</th><th>和题目比</th></tr>';
+  for(let rr=0;rr<=heads;rr++){
+    const cc=heads-rr, ff=rr*4+cc*2, diff=feet-ff;
+    html+=`<tr class="${rr===r?'hit':''}"><td>${rr}</td><td>${cc}</td><td>${ff}</td><td>${diff===0?'✅ 正好':(diff>0?'少 '+diff:'多 '+(-diff))}</td></tr>`;
+  }
+  box.innerHTML=html+'</table>';
+}
+
+function clearAuto(){ if(autoTimer){ clearTimeout(autoTimer); autoTimer=null; } assumeAuto=false; }
+function updateControls(){
+  const c=$('controls'); c.innerHTML='';
+  const add=(label,cls,fn,disabled=false)=>{
+    const b=document.createElement('button'); b.className='btn '+cls; b.textContent=label;
+    b.disabled=disabled; b.onclick=fn; c.appendChild(b);
+  };
+  const hint=$('panelHint'), tw=$('tableWrap'); tw.style.display='none';
+  if(mode==='challenge'){
+    add('🎲 重来一次','plain',()=>initQuestion(heads,feet,false));
+    add('💡 给我一个提示','amber',()=>{
+      const r=rabbitCount();
+      speak(`慢慢想一想哦。先全当小鸡，数一数脚。每换 1 只小兔，脚就多 2 只。答案是 ${r} 只小兔呀。`);
+    });
+    add('✨ 直接看答案','plain',()=>{
+      clearWhistle();
+      animals=Array.from({length:heads},(_,i)=> i<rabbitCount()?'rabbit':'chicken');
+      render(); sfx.correct(); confetti();
+      speak(SCRIPT.success(chickenCount(),rabbitCount(),heads,feet));
+    });
+    hint.textContent='点上面的小鸡/小兔换一换，把「现在的脚」凑到题目要求的数量。凑对会有撒花和表扬！';
+  }
+  else if(mode==='lift'){
+    add(demoAutoOn?'⏸ 暂停演示':'▶ 自动演示一遍','primary',()=>{
+      if(demoAutoOn){ stopDemoAuto(); updateControls(); } else demoAuto();
+    });
+    add('➡ 下一步','amber',demoAdvance,demoStep>=demoLastStep());
+    add('↩ 重做','plain',()=>{ clearWhistle(); initQuestion(heads,feet,false); });
+    hint.textContent = demoStart==='chicken'
+      ? '「抬脚法 · 先全当鸡」：先算全鸡一共几只脚 → 看题目还差几只 → 吹哨全抬脚 → 2 只 2 只补给小兔。'
+      : '「抬脚法 · 先全当兔」：先算全兔一共几只脚 → 看多算了几只 → 吹哨全抬脚 → 2 只 2 只收回去，1 只兔变回小鸡。答案和全当鸡一样！';
+  }
+  else if(mode==='assume'){
+    const fromRabbit=assumeFrom==='rabbit';
+    add(assumeAuto?'⏸ 暂停':'▶ 自动换','primary',()=>{
+      if(assumeAuto){ clearAuto(); updateControls(); }
+      else { clearAuto(); assumeAuto=true; assumeGo(0); }
+    });
+    add(fromRabbit?'➡ 换一只兔成鸡':'➡ 换一只鸡成兔','amber',()=>{ clearAuto(); assumeGo(assumeStep+1); },assumeStep>=assumeMax());
+    add(fromRabbit?'↩ 全部变回兔':'↩ 全部变回鸡','plain',()=>{ clearAuto(); assumeGo(0); });
+    add(fromRabbit?'🔄 改从全鸡开始':'🔄 改从全兔开始','plain',()=>{
+      clearAuto(); assumeFrom=fromRabbit?'chicken':'rabbit'; demoStart=assumeFrom;
+      document.querySelectorAll('.sw-btn').forEach(x=>x.classList.toggle('active',x.dataset.start===demoStart));
+      assumeStep=0; assumeGo(0);
+    });
+    hint.textContent = fromRabbit
+      ? '「一只一只换 · 先全当兔」：先算全兔一共几只脚，多算的脚 2 只 2 只收回去，每换 1 只兔成鸡就少 2 只脚，换到正好。'
+      : '「一只一只换 · 先全当鸡」：先算全鸡一共几只脚，还差的脚 2 只 2 只补上去，每换 1 只鸡成兔就多 2 只脚，换到正好。';
+  }
+  else if(mode==='table'){
+    add('📖 念一遍规律','primary',()=>{ speak(SCRIPT.tableRule(rabbitCount())); sfx.tick(); });
+    add('✨ 填入答案并庆祝','amber',()=>{
+      clearWhistle();
+      animals=Array.from({length:heads},(_,i)=> i<rabbitCount()?'rabbit':'chicken');
+      render(); sfx.correct(); confetti(); speak(SCRIPT.success(chickenCount(),rabbitCount(),heads,feet));
+    });
+    buildTable(); tw.style.display='block';
+    hint.textContent='「列表法」：头数不变，兔多 1 只、鸡少 1 只，脚就多 2 只。黄色那一行就是答案。';
+  }
+  if(autoTimer) add('⏸ 暂停','plain',()=>{ clearAuto(); updateControls(); });
+}
+
+/* ---------- 事件 ---------- */
+document.querySelectorAll('.qbtn[data-h]').forEach(b=>b.onclick=()=>initQuestion(+b.dataset.h,+b.dataset.f));
+$('customBtn').onclick=()=>{
+  const h=+ $('inHeads').value, f=+ $('inFeet').value;
+  const d=f-2*h;
+  if(!Number.isInteger(h)||!Number.isInteger(f)||h<2||h>20||d<0||d%2!==0||d>2*h){ speak(SCRIPT.invalid()); return; }
+  initQuestion(h,f);
+};
+$('whistleBtn').onclick=toggleWhistle;
+$('nextStepBtn').onclick=demoAdvance;
+document.querySelectorAll('.sw-btn').forEach(b=>b.onclick=()=>{
+  demoStart=b.dataset.start; assumeFrom=demoStart;
+  document.querySelectorAll('.sw-btn').forEach(x=>x.classList.toggle('active',x===b));
+  clearWhistle(); animals=Array(heads).fill(demoStart==='chicken'?'chicken':'rabbit'); render();
+  speak(demoStart==='chicken'
+    ? '好，这次我们先全当小鸡。点吹哨，慢慢看一遍呀。'
+    : '好，这次换个方向，先全当小兔。点吹哨，看看答案是不是一样呀。');
+  updateControls();
+});
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  clearAuto();
+  mode=t.dataset.mode; clearWhistle();
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===t));
+  $('tipText').textContent = {challenge:'点小动物，换鸡或换兔',lift:'一步步看抬脚法',assume:'按起点一只一只换',table:'列表找脚数规律'}[mode];
+  if(mode==='lift'){ demoGo(0); }
+  else if(mode==='assume'){ assumeGo(0); }
+  else if(mode==='table'){ speak(SCRIPT.tableIntro(heads,feet)); }
+  else { speak('轮到你来试试啦。轻轻点一下小动物，把脚数慢慢凑对吧。'); }
+  updateControls();
+});
+$('voiceSw').onclick=e=>{ voiceOn=!voiceOn; e.currentTarget.classList.toggle('on',voiceOn); if(!voiceOn) stopSpeak(); };
+$('soundSw').onclick=e=>{ soundOn=!soundOn; e.currentTarget.classList.toggle('on',soundOn); if(soundOn) sfx.tick(); };
+$('rate').oninput=e=>{ rate=+e.target.value; $('rateVal').textContent=rate.toFixed(1); };
+$('replayBtn').onclick=()=>{ if(lastText) speak(lastText); };
+
+initQuestion(6,18,false);
+speak(SCRIPT.welcome(heads,feet));
+updateControls();
+if('speechSynthesis' in window) speechSynthesis.getVoices();
+// 浏览器通常要求先有用户交互才允许发声：首次点击时补播当前讲解
+let firstGesture=true;
+document.addEventListener('pointerdown',()=>{
+  if(firstGesture){ firstGesture=false; ensureAudio(); if(voiceOn && lastText) setTimeout(()=>speak(lastText),80); }
+},{once:true});
+</script>
+</body>
+</html>

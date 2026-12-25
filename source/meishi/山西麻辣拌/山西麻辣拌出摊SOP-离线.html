@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>山西麻辣拌 · 出摊 SOP（视频对照版）</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e9edf2;color:#1b2733;font-family:"Microsoft YaHei",SimHei,sans-serif;font-size:13px;line-height:1.7;-webkit-font-smoothing:antialiased}
+.hd{background:#16324f;color:#fff;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-family:SimHei,黑体}
+.hd .l{font-size:15px;letter-spacing:.06em}
+.hd .l a{color:#fff;text-decoration:none}
+.hd .r{font-size:11px;opacity:.85;letter-spacing:.05em;text-align:right}
+.nav{background:#f4f6f9;border-bottom:1px solid #d5dce4;padding:7px 20px;font-size:11.5px;color:#6c7b89;display:flex;flex-wrap:wrap;gap:14px}
+.nav a{color:#41525f;text-decoration:none}
+.nav a.on{color:#16324f;font-weight:700;border-bottom:2px solid #16324f;padding-bottom:4px}
+h2{color:#16324f;font-family:SimHei,黑体}
+table{border-collapse:collapse}
+
+.top{max-width:1560px;margin:0 auto;padding:18px 20px 6px}
+.kicker{font-size:10.5px;letter-spacing:.16em;color:#6c7b89}
+h1{margin:4px 0 6px;font-size:23px;letter-spacing:.02em;color:#16324f;font-family:SimHei,黑体}
+h1 .ver{background:transparent;color:#16324f;border:1px solid #16324f;font-size:11px;padding:1px 7px;vertical-align:4px;margin-left:8px;letter-spacing:.04em}
+.lead{font-size:12.5px;color:#4a5a68;margin:0 0 8px}
+.lead b{color:#16324f}
+.wrap{display:grid;grid-template-columns:470px minmax(0,1fr);gap:20px;max-width:1560px;margin:0 auto;padding:10px 20px 50px}
+.player{position:sticky;top:14px;align-self:start;background:#fff;border:1px solid #d5dce4}
+.vwrap{background:#0b1118}
+.vwrap video{display:block;width:100%}
+.vnow{display:flex;justify-content:space-between;padding:7px 11px;background:#f4f6f9;border-top:1px solid #d5dce4;border-bottom:1px solid #d5dce4;font-size:11.5px}
+.vnow .n{color:#16324f;font-weight:700}
+.vnow .c{font-family:Consolas,monospace;color:#6c7b89}
+.err{padding:8px 11px;background:#f4f6f9;color:#8a4b3c;border-bottom:1px solid #d5dce4;font-size:11.5px;display:none}
+.vlist{border-top:1px solid #d5dce4;padding:8px 10px;display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.vlist button{text-align:left;font:inherit;font-size:11.5px;padding:6px 8px;border:1px solid #d5dce4;background:#fafbfc;cursor:pointer;color:#41525f}
+.vlist button span{display:block;color:#16324f;font-weight:700}
+.vlist button small{display:block;font-size:10.5px;color:#6c7b89}
+.vlist button.on{background:#16324f;border-color:#16324f;color:#dce6f0}
+.vlist button.on span,.vlist button.on small{color:#fff}
+.tip{background:#f4f6f9;border-left:3px solid #16324f;padding:7px 10px;font-size:11.5px;color:#6c7b89}
+.sec{margin-bottom:22px;background:#fff;border:1px solid #d5dce4;padding:14px 16px}
+.sec-h{display:flex;align-items:baseline;gap:10px;border-bottom:1.5px solid #16324f;padding-bottom:7px;margin-bottom:11px}
+.sec-h .no{font-family:Consolas,monospace;color:#16324f;font-weight:700;font-size:13px}
+.sec-h h2{margin:0;font-size:15.5px;color:#16324f;font-family:SimHei,黑体}
+.sec-h .en{font-size:10px;letter-spacing:.12em;color:#6c7b89;margin-left:auto}
+.card{border:1px solid #d5dce4;padding:11px 13px;margin:0 0 12px;background:#fcfdfe}
+.card-h{display:flex;align-items:center;gap:8px;border-bottom:1px solid #d5dce4;padding-bottom:7px;margin-bottom:7px;flex-wrap:wrap}
+.card-h .code{background:#16324f;color:#fff;font-family:Consolas,monospace;font-size:11px;padding:1px 7px}
+.card-h .name{font-family:SimHei,黑体;font-size:13.5px;color:#16324f}
+.card-h .badge{font-size:11px;color:#6c7b89;border:1px solid #d5dce4;padding:1px 6px}
+.row{display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:1px solid #e9edf2;font-size:12.5px}
+.row .k{width:175px;flex:none;color:#41525f}
+.row .k em{font-style:normal;font-size:11px;color:#6c7b89;margin-left:4px}
+.row .note{flex:0 0 auto;color:#16324f;font-weight:700;font-size:12.5px;max-width:52%;text-align:right}
+.row .v{color:#16324f;font-weight:700}
+.dots{flex:1 1 auto;border-bottom:1px dotted #c2ccd6;transform:translateY(-2px);min-width:14px}
+.chip{flex:0 0 auto;border:1px solid #16324f;background:#fff;color:#16324f;font-family:Consolas,monospace;font-size:11px;padding:1px 8px;cursor:pointer;border-radius:0}
+.chip:hover,.chip.on{background:#16324f;color:#fff}
+.steps{margin:8px 0 0;padding-left:22px}
+.steps li{padding:6px 0;border-bottom:1px solid #e9edf2;display:flex;align-items:baseline;gap:8px}
+.steps li .t{flex:1}
+.mini{font-size:11.5px;color:#6c7b89}
+.kv,.card .note{padding:8px 11px;background:#f4f6f9;border-left:3px solid #16324f;font-size:12px;margin:8px 0}
+.warn{background:#f4f6f9;border-left:3px solid #16324f;padding:9px 11px;font-size:12px;margin:8px 0}
+.warn b{color:#16324f}
+footer{max-width:1560px;margin:0 auto;padding:14px 20px 40px;border-top:1px solid #d5dce4;font-size:11.5px;color:#6c7b89}
+@media(max-width:1100px){.wrap{grid-template-columns:1fr}.player{position:static}.top{padding:14px 14px 6px}.wrap{padding:10px 14px 40px}.row .k{width:135px}}
+</style>
+</head>
+<body>
+<div class="hd"><div class="l">山西麻辣拌 · 出摊标准作业手册</div><div class="r">SOP-SXMLB-01　｜　V2.0</div></div>
+<div class="nav"><a href="目录.html">总目录</a><a href="山西麻辣拌/山西麻辣拌出摊SOP-离线.html">山西麻辣拌</a><a href="抚顺麻辣拌/目录.html">抚顺麻辣拌</a></div>
+
+
+<div class="top">
+  <div class="kicker">STANDARD OPERATION MANUAL · 视频对照版</div>
+  <h1>山西麻辣拌 · 出摊 SOP<span class="ver">V2.0</span></h1>
+  <p class="lead">右侧每条配方、操作步骤与提醒均附时间码。点击时间码或条目行，播放器跳转至对应画面并高亮当前条目。<br>全部克数取自原片屏幕上的配方图，已逐屏核对；定价按本地 10 元一碗实算。</p>
+</div>
+
+<div class="wrap">
+  <div class="player">
+    <div class="vwrap">
+      <video id="v" controls preload="metadata" playsinline></video>
+    </div>
+    <div class="vnow"><span class="n" id="vname">请选择时间码开始播放</span><span class="c" id="vtime"></span></div>
+    <div class="err" id="err">找不到视频文件。请确认「山西麻辣拌」文件夹里那支 436f8ede…mp4 还在桌面原位。</div>
+    <div class="vlist" id="vlist"></div>
+    <div class="tip">快捷键：<b>空格</b> 播放/暂停 · <b>← →</b> 快退/快进 5 秒</div>
+  </div>
+  <main id="main"></main>
+</div>
+
+<footer>
+  说明：时间点取自原片硬字幕与屏幕配方图的实际位置，误差 1–2 秒内。<br>
+  缺口：辣椒油的做法本视频没演示（作者称在主页另一条教程里），这是完整复刻味道的最后一环。
+</footer>
+
+<script>
+var CAND = ['video_01.mp4'];
+var TITLE = '山西麻辣拌 · 原片 07:52';
+var CH = [
+  {t:14,  n:'调芝麻酱', s:'00:14'},
+  {t:90,  n:'三鲜粉',   s:'01:30'},
+  {t:106, n:'复合调味粉', s:'01:46'},
+  {t:160, n:'烫菜',     s:'02:40'},
+  {t:212, n:'按序下料', s:'03:32'},
+  {t:296, n:'六种口味', s:'04:56'}
+];
+
+var S = [
+{no:'1', title:'三个自制核心料', en:'PREP · 提前批量做好',
+ intro:'整套味道只靠这三样自立门户：<b>酱</b>（香）、<b>三鲜粉</b>（鲜）、<b>复合调味粉</b>（味）。三样提前配好，出餐只舀不配，速度才起得来。',
+ cards:[
+  {code:'A', name:'专用芝麻酱料（含料油）', badge:'约出 17 份',
+   items:[
+    {k:'芝麻酱', v:'600g', t:19},
+    {k:'花生酱', v:'150g', t:19},
+    {k:'大豆油', v:'300g', t:29},
+    {k:'大葱', v:'10g', t:34},
+    {k:'姜片', v:'10g', t:34},
+    {k:'洋葱', v:'10g', t:34},
+    {k:'八角', v:'2.5g', t:34},
+    {k:'桂皮', v:'0.5g', t:34},
+    {k:'香叶', v:'0.5g', t:34},
+    {k:'花椒', v:'1g', t:34},
+    {k:'草果', v:'1g', t:34},
+    {k:'小茴香', v:'1g', t:34}
+   ],
+   steps:[
+    {tx:'<b>冷锅冷油</b>：锅先不开火，倒入 300g 大豆油，再把全部香料和葱姜洋葱一起下锅。', t:29},
+    {tx:'开<b>小火</b>慢炸（新手只用小火，最不容易把香料炸糊），边炸边搅，让香味一点点渗进油里。', t:38},
+    {tx:'炸到<b>葱姜彻底变干、颜色变深</b>就停手——炸糊了整锅油发苦，只能倒掉重来。', t:44},
+    {tx:'立刻关火，用<b>细漏勺</b>把所有料渣捞干净，锅里只留清亮的料油。', t:56},
+    {tx:'料油<b>趁热</b>泼进芝麻酱＋花生酱里，边倒边搅。<b>必须热泼</b>，凉了搅不开、会结疙瘩。', t:67},
+    {tx:'搅到<b>细腻顺滑、一点小疙瘩都没有</b>，油和酱完全融合即完成。', t:74}
+   ],
+   note:{t:80, tx:'<b>成品标准：</b>油亮、顺滑、香气扑鼻。<b>比例记忆点：</b>酱 750g ∶ 油 300g ＝ 5∶2，就是行话说的“一斤二八酱、四两料油”。<br><b>“二八酱”这名字别照买：</b>传统说法是 8 分芝麻＋2 分花生（跟本配方 600∶150 一致），但市面上不少商家把“芝麻 20%／花生 80%”也叫二八酱，买错就反了。<b>认克数不认名字</b>——纯芝麻酱 600g 兑花生酱 150g，自己合。'}
+  },
+  {code:'B', name:'三鲜粉', badge:'原方 80g / 约 13 份',
+   items:[
+    {k:'味精', em:'莲花', v:'40g', t:92},
+    {k:'鸡粉', em:'百味佳', v:'20g', t:92},
+    {k:'鸡精', em:'百味佳', v:'20g', t:92}
+   ],
+   note:{t:95, tx:'三样拌匀即可。出餐打底鲜味全靠它。<b>可以提前混好密封备用</b>，风味不受影响。'}
+  },
+  {code:'C', name:'复合调味粉', badge:'99.5g / 约 16 份',
+   items:[
+    {k:'熟芝麻粉', v:'50g', t:113},
+    {k:'孜然粉', v:'25g', t:111},
+    {k:'麻辣鲜', v:'15g', t:116},
+    {k:'陈有香肉香粉', v:'5g', t:117},
+    {k:'熟黄豆粉', v:'3g', t:113},
+    {k:'鸡粉', v:'1.5g', t:117}
+   ],
+   note:{t:106, tx:'全部搅匀。<b>这是整碗味道的核心</b>，称的时候看仔细，别凭感觉倒。'}
+  }
+ ],
+ foot:[{t:20, tx:'<b>一套料能出多少份（对上账再开工）：</b>三鲜粉 80g ≈ 13 份、复合调味粉 99.5g ≈ 16 份、芝麻酱料 1050g ≈ 17 份 —— <b>三鲜粉会先见底</b>，容易配到一半断料。<br><b>想让三样同时用完：</b>三鲜粉改成 味精 50g ＋ 鸡粉 25g ＋ 鸡精 25g（共 100g），就能和另两样一起撑到约 16 份。'}]
+},
+
+{no:'2', title:'出餐前准备', en:'STATION SETUP',
+ intro:'',
+ cards:[
+  {code:'P', name:'调料台（严格照这个顺序摆）', badge:'按序下料，手不用找',
+   items:[
+    {k:'① 盐', v:'', t:216},
+    {k:'② 三鲜粉', v:'', t:221},
+    {k:'③ 复合调味粉', v:'', t:225},
+    {k:'④ 绵白糖', v:'', t:230},
+    {k:'⑤ 山西陈醋', v:'', t:232},
+    {k:'⑥ 东古一品鲜', v:'', t:242},
+    {k:'⑦ 藤椒油', v:'', t:238},
+    {k:'⑧ 调好的芝麻酱', v:'', t:252},
+    {k:'⑨ 辣椒油', v:'', t:261}
+   ],
+   note:{t:213, tx:'出餐是“按序下料”，调料台就按投放顺序从左到右排，手不用找、不会漏放。（可选）老抽 2g——只加深颜色、几乎不上味，想要酱色更重再加。'}
+  },
+  {code:'Q', name:'配菜与工具', badge:'按当地客喜好定',
+   items:[
+    {k:'难熟盆', em:'土豆片、藕片、海带、宽粉、腐竹、丸子、鱼豆腐', v:'先下', t:169},
+    {k:'易熟盆', em:'绿叶菜、生菜、豆芽、金针菇、豆皮', v:'后下', t:184},
+    {k:'工具', em:'量勺一套（“一勺”“一大勺”分开）、克称、大漏勺、控水篮、拌盆', v:'必备', t:null}
+   ],
+   note:{t:155, tx:'菜色上什么、上多少，<b>按当地客人喜好定</b>，什么好卖上什么，别照搬。'}
+  }
+ ]},
+
+{no:'3', title:'单份出餐流程', en:'PER SERVING · 约 1 斤食材',
+ intro:'',
+ cards:[
+  {code:'S', name:'十四步，按顺序做', badge:'一勺 ≈ 6–10g，看你的勺',
+   items:[
+    {k:'1 清水大火烧开', em:'不用高汤，清水就行', v:'—', t:165},
+    {k:'2 下难熟菜', em:'先煮到约七成熟', v:'—', t:169},
+    {k:'3 下易熟菜', em:'全部烫熟，全程大火', v:'—', t:177},
+    {k:'4 捞出控水', em:'水分尽量控干', v:'—', t:197},
+    {k:'5 倒盆，放盐', em:'只给底味', v:'一丁点', t:216},
+    {k:'6 三鲜粉', v:'6g（约两勺）', t:221},
+    {k:'7 复合调味粉', em:'比三鲜粉多，味道主体', v:'6g（约两大勺）', t:225},
+    {k:'8 绵白糖', em:'提鲜、压咸', v:'10g（约一勺）', t:230},
+    {k:'9 山西陈醋', em:'解腻增香，别多', v:'10g（约一勺）', t:232},
+    {k:'10 东古一品鲜', em:'多了会咸', v:'15g（半勺）', t:242},
+    {k:'11 藤椒油', em:'增麻', v:'4g', t:238},
+    {k:'12 调好的芝麻酱', em:'可以多给，最香的就是它', v:'60g（两大勺）', t:252},
+    {k:'13 辣椒油', em:'按顾客吃辣程度加减', v:'一勺', t:261},
+    {k:'14 拌匀装碗', em:'每片菜都裹上酱汁', v:'—', t:272}
+   ],
+   note:{t:276, tx:'<b>关于“勺”改成“克”：</b>视频里是按勺讲的，上表克数是公开的商用换算版。你用哪把勺，就<b>先称一次“一勺＝多少克”</b>，写在纸上贴调料台——克数是死的，勺子是你的，两个必须对上。<br><b>10 元一碗的换算：</b>上表是“1 斤菜”的量。卖 10 元装不到一斤，菜量按 0.75 倍拿，<b>芝麻酱相应降到 45g 左右</b>，其余调料减一到两成即可，盐和辣椒油按手感别加。'}
+  }
+ ]},
+
+{no:'4', title:'六种口味：只改一个变量', en:'FLAVOR SWITCH',
+ intro:'底子永远是第 3 章那 14 步，口味差别只在<b>某一个调料多加或少加</b>。别另配一套料，改一个变量就够了。',
+ cards:[
+  {code:'T', name:'口味对照', badge:'原片 05:13 有整张图',
+   items:[
+    {k:'经典原味', em:'按标准量，一样不动', v:'不动', t:304},
+    {k:'微辣', em:'辣椒油少放', v:'− 辣椒油', t:307},
+    {k:'甜辣', em:'绵白糖多放约 10g', v:'+ 糖', t:308},
+    {k:'酸辣', em:'山西陈醋多放', v:'+ 醋', t:310},
+    {k:'酸甜辣', em:'陈醋多放＋白糖多放', v:'+ 醋 + 糖', t:313},
+    {k:'麻辣', em:'辣椒油多放＋藤椒油多放', v:'+ 辣 + 麻', t:313}
+   ],
+   note:{t:313, tx:'作者在原片 05:13 放了一张口味调整图（“截图保存，出摊一眼看明白”）；规律就是<b>对应调料加一勺或减一勺</b>，别重配整碗。'}
+  }
+ ]},
+
+{no:'5', title:'品控红线', en:'NEVER CROSS THESE',
+ intro:'这几条决定有没有回头客，比配方本身更要紧。',
+ cards:[
+  {code:'X', name:'六条',
+   items:[
+    {k:'01 宁淡不腻', em:'盐只给底味，不要追求“够味”', v:'看 03:36', t:216},
+    {k:'02 挂汁是“挂住”，不是越稠越好', em:'稠了第一口香、第二次就腻，拌时可加一点水调开', v:'看 01:14', t:74},
+    {k:'03 糖醋必须上称', em:'10g 是基础，可按当地口味加到糖 20–40g', v:'看 03:50', t:230},
+    {k:'04 品牌别换', em:'味精选莲花，鸡粉鸡精选百味佳（评论区经验）', v:'—', t:null},
+    {k:'05 控干水', em:'菜带水进盆＝酱被稀释，前面全白干', v:'看 03:21', t:201},
+    {k:'06 料油别炸糊', em:'糊了发苦，整锅油废掉，宁可早点关火', v:'看 00:44', t:44}
+   ]}
+ ]},
+
+{no:'6', title:'定价 10 元一碗 · 成本与毛利', en:'PRICING & MARGIN',
+ intro:'这一章是本地定价和实价核算，原片没有对应画面（视频里喊的是 15 元/盘）。',
+ cards:[
+  {code:'M', name:'10 元一碗，成本必须卡在这几条线里', badge:'按本地实价',
+   items:[
+    {k:'食材（菜＋主食）', v:'≤ 2.0 元', t:null},
+    {k:'调料（酱＋两种粉＋液体）', v:'≤ 1.4 元', t:null},
+    {k:'耗材（碗／筷／袋）', v:'≤ 0.4 元', t:null},
+    {k:'燃气、水电、损耗', v:'≤ 0.4 元', t:null},
+    {k:'单份成本合计', v:'≤ 4.2 元', t:null},
+    {k:'单份毛利 / 毛利率', v:'≈ 5.8 元 / 58%', t:null}
+   ],
+   note:{t:null, tx:'<b>一套酱料（芝麻酱 600g＋花生酱 150g＋豆油 300g）：</b>芝麻酱 1.2 斤 × 7.11 ＝ 8.53 元｜豆油 0.6 斤 × 5.03 ＝ 3.02 元｜花生酱 0.3 斤 × 约 7 元 ＝ 约 2.1 元。合计约 <b>13.7 元／套</b>：按 60g 出 17.5 份 → 0.78 元/份；按 45g 出 23 份 → 0.59 元/份。<b>麻酱降到 45g，一份省 0.19 元，一天 80 份就是 15 元，一个月 450 元。</b>'}
+  },
+  {code:'N', name:'买酱的两个坑', badge:'认克数不认名字',
+   items:[
+    {k:'纯芝麻酱 十斤/桶', em:'券后 71.1 元', v:'7.11 元/斤', t:null},
+    {k:'纯芝麻酱 五斤/桶', em:'券后 40.7 元，先试味买这个', v:'8.14 元/斤', t:null},
+    {k:'店内“二八酱” 十斤/桶', em:'芝麻 20%／花生 80%，配比反了', v:'6.49 元/斤', t:null},
+    {k:'大豆油 20L 餐饮装', em:'185 元，约 36.8 斤', v:'5.03 元/斤', t:null}
+   ],
+   note:{t:null, tx:'① <b>别买店里的“二八酱”</b>：它写芝麻 20%／花生 80%，而配方要的是芝麻 600g∶花生 150g＝<b>芝麻 80%／花生 20%</b>，正好反着。要买纯芝麻酱＋单买花生酱，按 4∶1 自己兑。<br>② <b>7.11 元/斤的“纯芝麻酱”偏低</b>：生芝麻批发就八块上下，这价低于原料成本——可能甩货，也可能掺了别的油。<b>先买五斤桶试一口</b>：纯芝麻酱是烘炒醇香、微苦回甘；掺了花生或植物油的，闻着发甜发腻、入口寡。'}
+  },
+  {code:'Y', name:'10 元怎么撑住', badge:'基础碗引流，加菜挣钱',
+   items:[
+    {k:'本地行情', em:'视频喊 15 元/盘是外地价，照搬卖不动', v:'10 元/碗', t:null},
+    {k:'卖法', em:'固定大小选菜碗，装满为止', v:'10 元吃饱', t:null},
+    {k:'加价菜', em:'乌鸡卷、肥牛卷、毛肚、虾滑，单列单标价', v:'+3–5 元/份', t:null},
+    {k:'麻酱按菜量给', em:'0.7–0.8 斤菜 → 45g 就够挂汁', v:'45g', t:null},
+    {k:'保本份数/天', em:'日固定成本 ÷（10 − 单份成本）', v:'自己算', t:null}
+   ],
+   note:{t:null, tx:'哪一行超了就动这三处：① 提高便宜菜占比（土豆、白菜、豆芽、宽粉顶量）；② 麻酱按菜量走；③ 主食减量。<b>唯独别动配方克数</b>——味道一淡，回头客就没了。'}
+  }
+ ]}
+];
+
+function mmss(s){s=Math.max(0,Math.round(s));var m=Math.floor(s/60);var x=s%60;return (m<10?'0':'')+m+':'+(x<10?'0':'')+x;}
+function chip(t){
+  if(t===null||t===undefined) return '<span class="nul">无对应画面</span>';
+  return '<button class="chip" data-t="'+t+'">['+mmss(t)+']'+'</button>';
+}
+var main = document.getElementById('main'), html='';
+S.forEach(function(sec){
+  html += '<section class="sec"><div class="sec-h"><div class="no">'+sec.no+'</div><h2>'+sec.title+'</h2><div class="en">'+sec.en+'</div></div>';
+  if(sec.intro) html += '<p class="mini" style="margin:0 0 11px">'+sec.intro+'</p>';
+  sec.cards.forEach(function(c){
+    var ts = c.items.map(function(i){return i.t;}).filter(function(x){return x!==null&&x!==undefined;});
+    var t0 = ts.length? Math.min.apply(null,ts) : null;
+    html += '<div class="card"><div class="card-h"><span class="code">'+c.code+'</span><span class="name">'+c.name+'</span>'+(c.badge?'<span class="badge">'+c.badge+'</span>':'')
+         + (t0!==null? '<button class="chip" data-t="'+t0+'" style="margin-left:auto">[本节开头 '+mmss(t0)+']'+'</button>':'') + '</div>';
+    if(c.code==='X'){
+      c.items.forEach(function(i){
+        html += '<div class="kv" '+(i.t!==null?'data-jv="1" data-jt="'+i.t+'"':'')+'><span class="k">'+i.k+(i.em?' <span style="color:#8d8175;font-size:11.5px">（'+i.em+'）</span>':'')+'</span>'+chip(i.t)+'</div>';
+      });
+    } else {
+      c.items.forEach(function(i){
+        html += '<div class="row" '+(i.t!==null?'data-jv="1" data-jt="'+i.t+'"':'')+'><span class="k">'+i.k+(i.em?'<em>'+i.em+'</em>':'')+'</span><span class="dots"></span>'
+             + (i.v? '<span class="v">'+i.v+'</span>':'') + chip(i.t) + '</div>';
+      });
+    }
+    if(c.steps){
+      html += '<ol class="steps" style="margin-top:9px">';
+      c.steps.forEach(function(st){
+        html += '<li data-jv="1" data-jt="'+st.t+'"><span class="t">'+st.tx+'</span>'+chip(st.t)+'</li>';
+      });
+      html += '</ol>';
+    }
+    if(c.note) html += '<div class="note" '+(c.note.t!==null?'data-jv="1" data-jt="'+c.note.t+'"':'')+'>'+c.note.tx+(c.note.t!==null? chip(c.note.t):'')+'</div>';
+    html += '</div>';
+  });
+  if(sec.foot) sec.foot.forEach(function(f){
+    html += '<div class="note" data-jv="1" data-jt="'+f.t+'">'+f.tx+chip(f.t)+'</div>';
+  });
+  html += '</section>';
+});
+main.innerHTML = html;
+
+document.getElementById('vlist').innerHTML = CH.map(function(c){
+  return '<button data-t="'+c.t+'"><span>'+c.n+'</span><small>'+c.s+'</small></button>';
+}).join('');
+
+var video = document.getElementById('v');
+var vname = document.getElementById('vname'), vtime = document.getElementById('vtime'), errBox = document.getElementById('err');
+var loaded = false, ci = 0, lastT = 14;
+
+function setSrc(){
+  video.src = encodeURI(CAND[ci]);
+  vname.textContent = TITLE;
+  video.addEventListener('loadedmetadata', function once(){
+    video.removeEventListener('loadedmetadata', once);
+    try { video.currentTime = lastT; } catch(e){}
+    video.play().catch(function(){});
+  });
+}
+
+function go(t, el){
+  lastT = t;
+  errBox.style.display = 'none';
+  if(!loaded){
+    loaded = true;
+    setSrc();
+  } else {
+    try { video.currentTime = t; } catch(e){}
+    video.play().catch(function(){});
+  }
+  vtime.textContent = mmss(t);
+  Array.prototype.forEach.call(document.querySelectorAll('.chip.on'), function(c){c.classList.remove('on');});
+  if(el && el.classList.contains('chip')) el.classList.add('on');
+  if(window.innerWidth < 1100) window.scrollTo({top:0,behavior:'smooth'});
+}
+
+document.addEventListener('click', function(e){
+  var c = e.target.closest('.chip');
+  if(c){ go(+c.dataset.t, c); return; }
+  var r = e.target.closest('[data-jv]');
+  if(r){ go(+r.dataset.jt, r.querySelector('.chip')); return; }
+  var b = e.target.closest('#vlist button');
+  if(b){ go(+b.dataset.t, null); }
+});
+
+video.addEventListener('error', function(){
+  if(ci < CAND.length - 1){ ci++; setSrc(); return; }
+  errBox.style.display = 'block';
+});
+video.addEventListener('timeupdate', function(){ if(!video.paused) vtime.textContent = mmss(video.currentTime); });
+</script>
+</body>
+</html>

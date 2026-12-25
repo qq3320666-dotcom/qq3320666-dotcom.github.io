@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>大包子 · 咖喱牛肉馅（离线版）</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e9edf2;color:#1b2733;font-family:"Microsoft YaHei",SimHei,sans-serif;font-size:13px;line-height:1.7;-webkit-font-smoothing:antialiased}
+.hd{background:#16324f;color:#fff;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-family:SimHei,黑体}
+.hd .l{font-size:15px;letter-spacing:.06em}
+.hd .l a{color:#fff;text-decoration:none}
+.hd .r{font-size:11px;opacity:.85;letter-spacing:.05em;text-align:right}
+.nav{background:#f4f6f9;border-bottom:1px solid #d5dce4;padding:7px 20px;font-size:11.5px;color:#6c7b89;display:flex;flex-wrap:wrap;gap:14px}
+.nav a{color:#41525f;text-decoration:none}
+.nav a.on{color:#16324f;font-weight:700;border-bottom:2px solid #16324f;padding-bottom:4px}
+h2{color:#16324f;font-family:SimHei,黑体}
+table{border-collapse:collapse}
+
+.top{max-width:1560px;margin:0 auto;padding:18px 20px 6px}
+.kicker{font-size:10.5px;letter-spacing:.16em;color:#6c7b89}
+h1{margin:4px 0 6px;font-size:23px;letter-spacing:.02em;color:#16324f;font-family:SimHei,黑体}
+h1 .ver{background:transparent;color:#16324f;border:1px solid #16324f;font-size:11px;padding:1px 7px;vertical-align:4px;margin-left:8px;letter-spacing:.04em}
+.lead{font-size:12.5px;color:#4a5a68;margin:0 0 8px}
+.lead b{color:#16324f}
+.wrap{display:grid;grid-template-columns:470px minmax(0,1fr);gap:20px;max-width:1560px;margin:0 auto;padding:10px 20px 50px}
+.player{position:sticky;top:14px;align-self:start;background:#fff;border:1px solid #d5dce4}
+.vwrap{background:#0b1118}
+.vwrap video{display:block;width:100%}
+.vnow{display:flex;justify-content:space-between;padding:7px 11px;background:#f4f6f9;border-top:1px solid #d5dce4;border-bottom:1px solid #d5dce4;font-size:11.5px}
+.vnow .n{color:#16324f;font-weight:700}
+.vnow .c{font-family:Consolas,monospace;color:#6c7b89}
+.err{padding:8px 11px;background:#f4f6f9;color:#8a4b3c;border-bottom:1px solid #d5dce4;font-size:11.5px;display:none}
+.vlist{border-top:1px solid #d5dce4;padding:8px 10px;display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.vlist button{text-align:left;font:inherit;font-size:11.5px;padding:6px 8px;border:1px solid #d5dce4;background:#fafbfc;cursor:pointer;color:#41525f}
+.vlist button span{display:block;color:#16324f;font-weight:700}
+.vlist button small{display:block;font-size:10.5px;color:#6c7b89}
+.vlist button.on{background:#16324f;border-color:#16324f;color:#dce6f0}
+.vlist button.on span,.vlist button.on small{color:#fff}
+.tip{background:#f4f6f9;border-left:3px solid #16324f;padding:7px 10px;font-size:11.5px;color:#6c7b89}
+.sec{margin-bottom:22px;background:#fff;border:1px solid #d5dce4;padding:14px 16px}
+.sec-h{display:flex;align-items:baseline;gap:10px;border-bottom:1.5px solid #16324f;padding-bottom:7px;margin-bottom:11px}
+.sec-h .no{font-family:Consolas,monospace;color:#16324f;font-weight:700;font-size:13px}
+.sec-h h2{margin:0;font-size:15.5px;color:#16324f;font-family:SimHei,黑体}
+.sec-h .en{font-size:10px;letter-spacing:.12em;color:#6c7b89;margin-left:auto}
+.card{border:1px solid #d5dce4;padding:11px 13px;margin:0 0 12px;background:#fcfdfe}
+.card-h{display:flex;align-items:center;gap:8px;border-bottom:1px solid #d5dce4;padding-bottom:7px;margin-bottom:7px;flex-wrap:wrap}
+.card-h .code{background:#16324f;color:#fff;font-family:Consolas,monospace;font-size:11px;padding:1px 7px}
+.card-h .name{font-family:SimHei,黑体;font-size:13.5px;color:#16324f}
+.card-h .badge{font-size:11px;color:#6c7b89;border:1px solid #d5dce4;padding:1px 6px}
+.row{display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:1px solid #e9edf2;font-size:12.5px}
+.row .k{width:175px;flex:none;color:#41525f}
+.row .k em{font-style:normal;font-size:11px;color:#6c7b89;margin-left:4px}
+.row .note{flex:0 0 auto;color:#16324f;font-weight:700;font-size:12.5px;max-width:52%;text-align:right}
+.row .v{color:#16324f;font-weight:700}
+.dots{flex:1 1 auto;border-bottom:1px dotted #c2ccd6;transform:translateY(-2px);min-width:14px}
+.chip{flex:0 0 auto;border:1px solid #16324f;background:#fff;color:#16324f;font-family:Consolas,monospace;font-size:11px;padding:1px 8px;cursor:pointer;border-radius:0}
+.chip:hover,.chip.on{background:#16324f;color:#fff}
+.steps{margin:8px 0 0;padding-left:22px}
+.steps li{padding:6px 0;border-bottom:1px solid #e9edf2;display:flex;align-items:baseline;gap:8px}
+.steps li .t{flex:1}
+.mini{font-size:11.5px;color:#6c7b89}
+.kv,.card .note{padding:8px 11px;background:#f4f6f9;border-left:3px solid #16324f;font-size:12px;margin:8px 0}
+.warn{background:#f4f6f9;border-left:3px solid #16324f;padding:9px 11px;font-size:12px;margin:8px 0}
+.warn b{color:#16324f}
+footer{max-width:1560px;margin:0 auto;padding:14px 20px 40px;border-top:1px solid #d5dce4;font-size:11.5px;color:#6c7b89}
+@media(max-width:1100px){.wrap{grid-template-columns:1fr}.player{position:static}.top{padding:14px 14px 6px}.wrap{padding:10px 14px 40px}.row .k{width:135px}}
+</style>
+</head>
+<body>
+<div class="hd"><div class="l">大包子出摊 SOP · 门店标准作业手册</div><div class="r">SOP-MB-05</div></div>
+<div class="nav"><a href="../目录.html">← 总目录</a><a href="目录.html">本册目录</a><a href="1-母馅制作.html">01 母馅制作</a><a href="2-馅料搭配.html">02 馅料搭配</a><a href="3-核心飘香汁.html">03 核心飘香汁</a><a href="4-奥尔良鸡肉馅.html">04 奥尔良鸡肉馅</a><a href="5-咖喱牛肉馅.html" class="on">05 咖喱牛肉馅</a><a href="6-和面.html">06 和面</a><a href="7-包制手法.html">07 包制手法</a><a href="8-蒸制完成.html">08 蒸制完成</a></div>
+
+<div class="top">
+  <div class="kicker">STANDARD OPERATION MANUAL · 视频对照版</div>
+  <h1>大包子 · 商用操作 SOP<span class="ver">V2.0</span></h1>
+  <p class="lead">右侧每条配方、操作步骤与提醒均附时间码。点击时间码或条目行，播放器跳转至对应画面并高亮当前条目。<br>共 8 支课程视频、四张配方表，全部按原片克数，未做改写。</p>
+</div>
+
+<div class="wrap">
+  <div class="player">
+    <div class="vwrap">
+      <video id="v" controls preload="metadata" playsinline></video>
+    </div>
+    <div class="vnow"><span class="n" id="vname">请选择时间码开始播放</span><span class="c" id="vtime"></span></div>
+    <div class="err" id="err">找不到视频文件。请确认「06-大包子…配方视频教程」文件夹还在桌面原位；若已挪动，把本文件放进该文件夹根目录后可改用相对路径。</div>
+    <div class="vlist" id="vlist"></div>
+    <div class="tip">快捷键：<b>空格</b> 播放/暂停 · <b>← →</b> 快退/快进 5 秒 · 声音默认开启</div>
+  </div>
+
+  <main id="main"></main>
+</div>
+
+<footer>
+  说明：时间点取自原片语音与屏幕配方表的实际位置，误差在 1–2 秒内（口播与画面有先后时，取画面配方出现处）。<br>
+  未覆盖项：课程里「料油」的熬制配方（母馅与两款特色馅都要用）这批视频没给克数，需另找该系列前序课程。
+</footer>
+
+<script>
+/* ============ 8 支视频 ============ */
+var DIR = '';
+var CUR = 4;
+var DATA_URI = 'video_05.mp4';
+var VIDS = [
+  {id:0, n:'① 母馅制作',   sub:'11:43', p:'01馅料的制作/01母馅制作.mp4'},
+  {id:1, n:'② 馅料搭配',   sub:'13:33', p:'01馅料的制作/02馅料搭配.mp4'},
+  {id:2, n:'③ 核心飘香汁', sub:'04:37', p:'01馅料的制作/03核心飘香汁配法.mp4'},
+  {id:3, n:'④ 奥尔良鸡肉馅', sub:'05:46', p:'02另类馅料/奥尔良鸡肉馅.mp4'},
+  {id:4, n:'⑤ 咖喱牛肉馅', sub:'05:24', p:'02另类馅料/咖喱牛肉馅.mp4'},
+  {id:5, n:'⑥ 和面',       sub:'09:01', p:'03和面/和面.mp4'},
+  {id:6, n:'⑦ 包制手法',   sub:'21:53', p:'04包制手法/包制手法.mp4'},
+  {id:7, n:'⑧ 蒸制完成',   sub:'10:25', p:'05蒸制完成/蒸制完成.mp4'}
+];
+
+/* ============ 内容：t = 秒 ============ */
+var S = [
+{no:'1', title:'核心配方总表', en:'THE FOUR SHEETS',
+ intro:'整套技术只有四张表：飘香汁（闻到的香）、母馅（吃到的底味）、面团（蓬松）、两款特色馅。这四张做对，剩下都是配菜和手熟。',
+ cards:[
+  {code:'A', name:'核心飘香汁（先做，母馅和特色馅都要用）', badge:'出约 320g', vid:2,
+   items:[
+    {k:'凉开水', v:'300g', t:93},
+    {k:'馋凰鸡肉鲜香膏', v:'10g', t:125},
+    {k:'鹤鑫源大白油', v:'10g', t:127}
+   ],
+   steps:[
+    {tx:'三样倒一起搅匀。水必须用凉开水，生水容易喝坏肚子。', t:93},
+    {tx:'装瓶：把包装袋口剪小一点再往瓶里挤，口大了不好封、也不好控制量。', t:205},
+    {tx:'冷藏保存，可放 15 天；每次用前摇匀（放久了会分离）。', t:232}
+   ]},
+  {code:'B', name:'母馅（万能肉馅，一切菜馅的底）', badge:'按 1000g 猪肉计', vid:0,
+   items:[
+    {k:'猪肉馅', em:'5 肥 5 瘦', v:'1000g', t:116},
+    {k:'水', v:'500g', t:178},
+    {k:'核心飘香汁', v:'3 瓶盖', t:459},
+    {k:'盐', v:'20g', t:202},
+    {k:'味精', v:'40g', t:206},
+    {k:'白糖', v:'18g', t:197},
+    {k:'葱', em:'大葱切末', v:'15g', t:186},
+    {k:'姜', em:'切碎', v:'25g', t:191},
+    {k:'御鑫源香油香精', v:'5g', t:455},
+    {k:'海天草菇老抽', em:'调色', v:'不定量', t:51}
+   ],
+   steps:[
+    {tx:'肉馅入盆，先把 500g 水分次打进去，一个方向搅，打到发上劲。老抽这时候不放。', t:225},
+    {tx:'加葱末、姜末、白糖、味精、盐、香油香精，继续同方向搅匀。', t:186},
+    {tx:'加核心飘香汁 3 瓶盖，搅匀——这一步是“飘香”的来源，鼻子能闻到的那股味。', t:459},
+    {tx:'最后加老抽调色：先少放，颜色不够再补，调到你觉着适合当地的颜色就行，没有固定量。', t:34},
+    {tx:'盖好冷藏 3 小时再用；冷藏后变稠、抱团，才好包。', t:6}
+   ],
+   alert:{t:116, tx:'肥瘦这里两处说法，都记下：屏幕配料表写的是 <b>5 肥 5 瘦</b>，但讲解里反复强调“肥肉一定比瘦肉多、六肥四瘦”，理由很直接——瘦肉多了不香，客人吃出来的不是“肥”，是“不香”。<br>建议：先按 6 肥 4 瘦做一版试味（口述逻辑更完整），觉得腻再往 5:5 回调。'}
+  }
+ ]},
+
+{no:'1b', title:'面团：1000g 面粉', en:'DOUGH', hidden:true, cards:[]},
+
+{no:'2', title:'馅料搭配：母馅 + 什么菜都行', en:'FILLING RATIOS',
+ intro:'母馅是万能的，换菜不换馅。比例的账要算在成本上：菜越多成本越低，肉越多成本越高——但有一条不能破：肉永远不能多过菜。',
+ cards:[
+  {code:'E', name:'肉菜配比', badge:'素 7 : 母馅 3', vid:1,
+   items:[
+    {k:'素菜（切好的）', v:'700g', t:570},
+    {k:'母馅', v:'300g', t:575},
+    {k:'比例', v:'素 7 : 肉 3', t:578}
+   ],
+   steps:[
+    {tx:'酸菜可以多放点肉（解腻效果好，肉少了吃不出肉味）；玉米粒大，肉稍多一点才容易抱团。', t:667},
+    {tx:'七种常见菜馅：酸菜 · 香菇 · 胡萝卜 · 芹菜 · 玉米 · 青椒 · 大白菜。', t:87},
+    {tx:'香菇建议用绞菜机打成小颗粒（网上五六十元一台），刀切太慢，开店必买。卖什么菜看当地客人喜好，什么好卖上什么。', t:114}
+   ]},
+  {code:'F', name:'两种不加母馅的素馅（只放盐、味精、糖三样）', badge:'素馅专用', vid:1,
+   items:[
+    {k:'鸡蛋韭菜', v:'鸡蛋 150g + 韭菜 350g', t:267},
+    {k:'鸡蛋西葫芦', v:'鸡蛋 150g + 西葫芦 350g', t:311},
+    {k:'三鲜', em:'在上面任一基础上', v:'每只一个虾仁', t:230}
+   ],
+   note:{t:376, tx:'盐 3–4g、味精 8g、糖 1.5g（西葫芦版 3g）；<b>盐撒在鸡蛋上</b>，撒韭菜上会出水。这两款千万别乱加料：不放鸡精、不放十三香、不放任何增香剂——它卖的就是“鲜”，加了别的东西味道会变得不自然、说不出哪里怪。味道想淡就放 3g 盐，饺子有蘸料，不用做太咸。'},
+   steps:[
+    {tx:'包三鲜的时候每个放一个虾仁，不要提前拌进馅里。', t:230}
+   ]}
+ ]},
+
+{no:'3', title:'和面与发酵', en:'DOUGH & PROOFING', intro:'',
+ cards:[
+  {code:'C', name:'面团', badge:'按 1000g 面粉计', vid:5,
+   items:[
+    {k:'五得利五星面粉', em:'高筋', v:'1000g', t:213},
+    {k:'35℃ 温水', v:'560g', t:102},
+    {k:'白糖', em:'绵白糖', v:'10g', t:79},
+    {k:'安琪酵母', v:'10g', t:90},
+    {k:'香甜泡打粉', v:'10g', t:47}
+   ],
+   steps:[
+    {tx:'选粉三条硬要求：① 面粉必须高筋，包装营养成分表上蛋白质 >12g；推荐五得利五星（商用够用、便宜些），六星更白。② 泡打粉必须是“香甜泡打粉”，双效无铝泡打粉做出来发苦，别省这点钱。③ 酵母用安琪；水温 35–40℃，手摸着温热不烫。', t:148},
+    {tx:'泡打粉先倒进面粉里拌匀（不要直接下水）。', t:47},
+    {tx:'酵母 + 白糖放进温水里，充分搅到完全溶解，别留颗粒。', t:302},
+    {tx:'酵母水分两次倒入面粉：先倒一部分拌成面絮，干粉处再补水，不要一次全倒。', t:367},
+    {tx:'揉成面团：表面光滑、盆里干净、手上不粘多余面粉。', t:399},
+    {tx:'揉两次：先醒 10 分钟，再揉 5 分钟，然后盖保鲜膜发酵。', t:437}
+   ],
+   note:{t:455, tx:'发酵看温度，不看时间：室温 22℃ 约 40–50 分钟；17–18℃ 要 2–2.5 小时；27–28℃ 只要 20–30 分钟。以室内温度为准，室外多冷都不影响。发好的判断：体积涨到 2 倍、拍一下有空空声、掰开里面是蜂窝状气孔。'}
+  }
+ ]},
+
+{no:'4', title:'下剂、擀皮、包制', en:'SHAPING', intro:'',
+ cards:[
+  {code:'G', name:'六步', badge:'一只 100g 以内', vid:6,
+   items:[
+    {k:'① 搓条下剂', v:'50g/个', t:54},
+    {k:'② 擀皮', v:'直径比手掌大一点', t:122},
+    {k:'③ 打馅', v:'馅 40–50g', t:143},
+    {k:'④ 包制', v:'捏褶收口', t:180},
+    {k:'⑤ 做记号', v:'一馅一记号', t:811},
+    {k:'⑥ 二次醒发', v:'约 10 分钟', t:331}
+   ],
+   steps:[
+    {tx:'想包大点可到 70g；一定上秤，每个差不出 1–2g，包子才规整好看。', t:61},
+    {tx:'皮+馅总重不超 100g（大个可到 120–130g）。', t:145},
+    {tx:'馅像球一样放中间，别往两边摊；边转边捏，褶要匀。', t:180},
+    {tx:'顶上放一小块对应的菜（青椒/香菇/韭菜），或笼屉外侧贴标签。', t:811},
+    {tx:'包好不要马上蒸，扣起来醒 10 分钟再上锅。', t:331}
+   ],
+   note:{t:219, tx:'十八个褶不用纠结。那是行内的讲究，实际卖货没人数褶——面发好、馅香、大小一致，比褶子重要得多。新手别追求好看，先追求每个都一样重。'}
+  }
+ ]},
+
+{no:'5', title:'蒸制', en:'STEAMING', intro:'',
+ cards:[
+  {code:'H', name:'三个时间，别记错', badge:'冷水上锅', vid:7,
+   items:[
+    {k:'鸡蛋韭菜馅', v:'6–7 分钟', t:73},
+    {k:'肉馅（所有肉菜馅）', v:'20 分钟', t:85},
+    {k:'关火后焖', v:'2–3 分钟', t:228}
+   ],
+   steps:[
+    {tx:'必须冷水上锅。冷水上锅，包子在升温过程里继续膨胀；开水上锅会立刻定型，就再也起不来了。这是蒸大包子的核心要领。', t:32},
+    {tx:'为什么肉馅要蒸 20 分钟：10–15 分钟其实已经熟了，但那样的包子“熟而不香”。多蒸是为了把肥肉蒸化、汤汁和肉融合，蒸到了才香。', t:85},
+    {tx:'关火后焖 2–3 分钟再开盖——马上掀锅、马上拿，包子会回缩塌陷。', t:228}
+   ],
+   note:{t:73, tx:'韭菜蒸久了颜色发暗、卖相差，7 分钟最稳。一笼放 8–10 个。'}
+  }
+ ]},
+
+{no:'6', title:'两款特色馅', en:'TWO SPECIALS', intro:'和母馅不同，这两款是“单独调”的，不走 7:3 配菜的路子。',
+ cards:[
+  {code:'D1', name:'奥尔良鸡肉馅', badge:'鸡胸 750g', vid:3,
+   items:[
+    {k:'鸡胸肉', em:'打馅或切粒', v:'750g', t:89},
+    {k:'新奥尔良腌料', em:'重口可 40g', v:'30g', t:91},
+    {k:'水', v:'350g', t:150},
+    {k:'核心飘香汁', v:'4–5 瓶盖', t:135},
+    {k:'料油', v:'2g', t:108},
+    {k:'白糖', v:'3g', t:180},
+    {k:'鸡精', v:'3g', t:193},
+    {k:'味精', v:'3g', t:203},
+    {k:'盐', v:'2g', t:222}
+   ],
+   steps:[
+    {tx:'重口可把腌料加到 40g。一个方向打水，打到水吃干，冷藏 5 小时以上再包（覆保鲜膜防串味）。', t:319}
+   ]},
+  {code:'D2', name:'咖喱牛肉馅', badge:'牛肉 500g', vid:4,
+   items:[
+    {k:'牛肉馅', v:'500g', t:26},
+    {k:'不倒翁咖喱粉', em:'轻口 15g', v:'20g', t:63},
+    {k:'水', v:'250g', t:83},
+    {k:'蚝油', v:'20g', t:213},
+    {k:'料油', v:'10g', t:40},
+    {k:'核心飘香汁', v:'3 瓶盖', t:111},
+    {k:'白糖', v:'2g', t:125},
+    {k:'鸡精', v:'2g', t:137},
+    {k:'味精', v:'2g', t:155},
+    {k:'盐', em:'咖喱粉含盐可不放', v:'2g', t:175},
+    {k:'老抽', em:'只上色，可不放', v:'少量', t:249}
+   ],
+   steps:[
+    {tx:'咖喱粉怕咸：不倒翁本身含盐，盐只放 2g 或干脆不放。口味轻可把咖喱粉降到 15g。老抽只为上色，可不放。', t:175},
+    {tx:'冷藏 2–3 小时再包。', t:299}
+   ]}
+ ]},
+
+{no:'7', title:'品控红线（碰一条就卖不动）', en:'NEVER CROSS THESE', intro:'',
+ cards:[
+  {code:'X', name:'八条', vid:0,
+   items:[
+    {k:'01 肥肉不能少', em:'瘦了不香', v:'看 01:56', t:116},
+    {k:'02 肉不能多过菜', em:'多了发腻', v:'看 09:30', t:570},
+    {k:'03 馅拌好必须冷藏', em:'不冷藏又稀又难吃', v:'看 05:19', t:319},
+    {k:'04 泡打粉认“香甜”', em:'双效无铝会发苦', v:'看 00:47', t:47},
+    {k:'05 面粉别用“馒头王”', em:'筋性太大，蒸出来回缩', v:'看 04:11', t:251},
+    {k:'06 冷水上锅', em:'开水上锅＝当场定型', v:'看 00:32', t:32},
+    {k:'07 关火必须焖 2–3 分钟', em:'马上掀锅会回缩', v:'看 03:48', t:228},
+    {k:'08 汤汁适可而止', em:'太稀会渗到面里', v:'看 08:17', t:497}
+   ]}
+ ]}
+];
+
+/* ============ 渲染 ============ */
+function mmss(s){s=Math.max(0,Math.round(s));var m=Math.floor(s/60);var x=s%60;return (m<10?'0':'')+m+':'+(x<10?'0':'')+x;}
+var main = document.getElementById('main');
+var html = '';
+S.forEach(function(sec){
+  if(sec.hidden) return;
+  html += '<section class="sec" id="s'+sec.no+'"><div class="sec-h"><div class="no">'+sec.no+'</div><h2>'+sec.title+'</h2><div class="en">'+sec.en+'</div></div>';
+  if(sec.intro) html += '<p class="mini" style="margin:0 0 11px">'+sec.intro+'</p>';
+  sec.cards.forEach(function(c){ if(c.code==='X' || c.vid!==CUR) return;
+    var all = (c.items||[]).concat(c.steps||[]);
+    var t0 = 0; all.forEach(function(x){ if(t0===0 || x.t < t0) t0 = x.t; });
+    html += '<div class="card"><div class="card-h"><span class="code">'+c.code+'</span><span class="name">'+c.name+'</span>'+(c.badge?'<span class="badge">'+c.badge+'</span>':'')
+         + '<button class="chip" data-v="'+c.vid+'" data-t="'+t0+'" style="margin-left:auto">[本节开头 '+mmss(t0)+']'+'</button></div>';
+    if(c.code==='X'){
+      c.items.forEach(function(i){
+        html += '<div class="kv" data-jv="'+c.vid+'" data-jt="'+i.t+'"><span class="k">'+i.k+(i.em?' <span style="color:#8d8175;font-size:11.5px">（'+i.em+'）</span>':'')+'</span>'
+             + '<button class="chip" data-v="'+c.vid+'" data-t="'+i.t+'">['+mmss(i.t)+'</button></div>';
+      });
+    } else {
+      c.items.forEach(function(i){
+        html += '<div class="row" data-jv="'+c.vid+'" data-jt="'+i.t+'"><span class="k">'+i.k+(i.em?'<em>'+i.em+'</em>':'')+'</span><span class="dots"></span>'
+             + '<span class="v">'+i.v+'</span>'
+             + '<button class="chip" data-v="'+c.vid+'" data-t="'+i.t+'">['+mmss(i.t)+'</button></div>';
+      });
+    }
+    if(c.steps){
+      html += '<ol class="steps" style="margin-top:9px">';
+      c.steps.forEach(function(st){
+        html += '<li data-jv="'+c.vid+'" data-jt="'+st.t+'"><span class="t">'+st.tx+'</span><button class="chip" data-v="'+c.vid+'" data-t="'+st.t+'">['+mmss(st.t)+'</button></li>';
+      });
+      html += '</ol>';
+    }
+    if(c.note) html += '<div class="note" data-jv="'+c.vid+'" data-jt="'+c.note.t+'">'+c.note.tx+'<button class="chip" data-v="'+c.vid+'" data-t="'+c.note.t+'" style="margin-left:6px">['+mmss(c.note.t)+'</button></div>';
+    if(c.alert) html += '<div class="warn" data-jv="'+c.vid+'" data-jt="'+c.alert.t+'">'+c.alert.tx+'<button class="chip" data-v="'+c.vid+'" data-t="'+c.alert.t+'" style="margin-left:6px">['+mmss(c.alert.t)+'</button></div>';
+    html += '</div>';
+  });
+  html += '</section>';
+});
+main.innerHTML = html;
+Array.prototype.forEach.call(document.querySelectorAll('.sec'), function(s){ if(!s.querySelector('.card')) s.parentNode.removeChild(s); });
+
+/* 视频库 */
+var vlist = document.getElementById('vlist');
+vlist.innerHTML = VIDS.filter(function(v){ return v.id===CUR; }).map(function(v){
+  return '<button data-load="'+v.id+'"><span>'+v.n+'</span><small>片长 '+v.sub+'</small></button>';
+}).join('');
+
+/* ============ 播放器逻辑 ============ */
+var video = document.getElementById('v');
+var vname = document.getElementById('vname');
+var vtime = document.getElementById('vtime');
+var errBox = document.getElementById('err');
+var cur = -1;
+
+function srcOf(id){ return DATA_URI; }
+
+function loadAndPlay(id, t, chipEl){
+  errBox.style.display='none';
+  var jump = function(){
+    try{ video.currentTime = t; }catch(e){}
+    video.play().catch(function(){});
+  };
+  if(id !== cur){
+    cur = id;
+    video.src = srcOf(id);
+    vname.textContent = VIDS[id].n;
+    video.addEventListener('loadedmetadata', function once(){
+      video.removeEventListener('loadedmetadata', once);
+      jump();
+    });
+    Array.prototype.forEach.call(vlist.children, function(b,i){ b.classList.toggle('on', i===id); });
+  } else {
+    jump();
+  }
+  vtime.textContent = mmss(t);
+  Array.prototype.forEach.call(document.querySelectorAll('.chip.on'), function(c){ c.classList.remove('on'); });
+  if(chipEl) chipEl.classList.add('on');
+  if(window.innerWidth < 1100) window.scrollTo({top:0, behavior:'smooth'});
+}
+
+document.addEventListener('click', function(e){
+  var c = e.target.closest('.chip');
+  if(c){ loadAndPlay(+c.dataset.v, +c.dataset.t, c); return; }
+  var r = e.target.closest('[data-jv]');
+  if(r){ loadAndPlay(+r.dataset.jv, +r.dataset.jt, r.querySelector('.chip')); return; }
+  var b = e.target.closest('[data-load]');
+  if(b){ loadAndPlay(+b.dataset.load, 0, null); }
+});
+
+video.addEventListener('error', function(){
+  errBox.style.display='block';
+});
+video.addEventListener('timeupdate', function(){
+  if(cur>=0 && !video.paused) vtime.textContent = mmss(video.currentTime);
+});
+</script>
+</body>
+</html>
