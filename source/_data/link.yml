@@ -67,6 +67,10 @@
     - name: 仅售预包装证书查询
       link: https://scaqjg.scjgj.shanxi.gov.cn/#/prepackage
       avatar: https://favicon.im/scaqjg.scjgj.shanxi.gov.cn
+    - name: 免费token
+      link: https://free-api.gd7.cn/
+      avatar: https://favicon.im/free-api.gd7.cn
+      descr: 更新羊毛的小站
 
 - class_name: 站内专题与互动
   class_desc: 本站独立托管的实用教程与互动课堂
