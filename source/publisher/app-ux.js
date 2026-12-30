@@ -39,6 +39,7 @@ function runGo(act) {
     case 'prepub': showWork(); return openPrepub();
     case 'history': return openHistory();
     case 'ideaBank': return openIdeaBank();
+    case 'persona': return window.BP_PERSONA?.openPersonaModal('personas');
     case 'cmd': return openCmd();
     case 'sync': return $('#btnSync').click();
     case 'site': return $('#btnSite').click();
@@ -85,6 +86,11 @@ function cmdItems() {
     { t: '✨ 增强可读性', d: '短段呼吸排版 + 纸面词翻人话 + 提画面加金句', i: '✨', k: '单点工具', run: () => { showWork(); $('#btnEnhanceMain')?.click(); } },
     { t: '🎨 免费配图（硅基流动 / Flow）', d: 'AI 策划封面与正文插图，手机/电脑全跨端免费出图', i: '🎨', k: '单点工具', run: () => { showWork(); $('#btnFlowImgMain')?.click(); } },
     { t: '🎙 生成文章语音 (MP3)', d: 'Gemini 免费 TTS / 微软 Edge 神经语音生成播客 MP3', i: '🎙', k: '单点工具', run: () => { showWork(); $('#btnTtsOpen')?.click(); } },
+    { t: '🎭 人格库', d: '内置 6 人格 / 我的与导入人格 / 粘贴提示词', i: '🎭', k: '人格', run: () => window.BP_PERSONA?.openPersonaModal('personas') },
+    { t: '＋ 粘贴人格提示词', d: '直接粘贴整段人格提示词，一键存为人格卡', i: '📋', k: '人格', run: () => window.BP_PERSONA?.openPastePersona() },
+    { t: '🚀 一稿多发（17 平台多选）', d: '沿用当前人格批量生成公众号/小红书/抖音/知乎等版本', i: '🚀', k: '平台', run: () => { showWork(); window.BP_PERSONA?.openMultiPlatformModal('main'); } },
+    { t: '🧹 去 AI 味检测与逐句对照', d: '0 额度本地评分 + 逐句对照与单句还原 + 事实保护', i: '🧹', k: '去AI味', run: () => { showWork(); window.BP_PERSONA?.openDeaiDiffModal('main'); } },
+    { t: '📱 管理平台档案 (17 平台)', d: '编辑各平台字数、结构、标题与禁用词规范', i: '📱', k: '平台', run: () => window.BP_PERSONA?.openPersonaModal('platforms') },
   ]);
   const posts = (state.info?.posts || []).map(p => ({
     t: p.title || p.slug, d: '打开文章 · ' + String(p.date || '').slice(0, 16) + ' · ' + ((p.categories || []).join('/') || '未分类'), i: '📄', k: '文章',

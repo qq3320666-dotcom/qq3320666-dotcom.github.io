@@ -482,3 +482,45 @@ main.links-mode #workbenchPanel{display:none}
 .tts-prog-bar{height:100%;width:0;background:linear-gradient(90deg,#4f6ef7,#22c55e);transition:width .25s}
 .tts-result{border:1px solid #bbf7d0;background:#f0fdf4;border-radius:10px;padding:12px;display:grid;gap:8px}
 .post .m .aud-tag{display:inline-block;margin-left:4px;padding:0 5px;border-radius:999px;background:#e8f7ee;color:#15803d;font-size:11px;vertical-align:1px}
+
+/* 去 AI 味 · 人格成文 · 全平台一稿多发 (P-1 ~ P-5) */
+.wb-persona-bar{display:flex;align-items:center;gap:6px;padding:7px 10px;background:#f5f7ff;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.wb-persona-bar select{flex:1;min-width:110px;padding:4px 7px;font-size:12px;border-radius:7px;background:#fff}
+.wb-persona-bar button{padding:4px 8px;font-size:12px;border-radius:7px;white-space:nowrap}
+.deai-toggle{background:#fff;border:1px solid var(--line);color:var(--muted)}
+.deai-toggle.on{background:#e8f7ee;border-color:#86efac;color:#15803d;font-weight:600}
+.deai-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 12px;background:#fafbfe;border-top:1px solid var(--line);font-size:12px}
+.deai-pill{padding:2px 8px;border-radius:999px;font-weight:600;font-size:11.5px}
+.deai-pill.good{background:#e8f7ee;color:#15803d}
+.deai-pill.mid{background:#fff4e0;color:#b45309}
+.deai-pill.high{background:#fee2e2;color:#b91c1c}
+.deai-mini{padding:3px 8px;font-size:11.5px;border-radius:6px;background:#fff;border:1px solid var(--line)}
+.deai-mini:hover{border-color:var(--pri);color:var(--pri2)}
+.deai-mini.pri-mini{background:var(--pri);border-color:var(--pri);color:#fff}
+.deai-mini.pri-mini:hover{filter:brightness(1.06);color:#fff}
+.pm-tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:8px}
+.pm-tabs button{padding:6px 12px;font-size:12.5px;border-radius:8px;background:#f5f7fc;border:1px solid transparent}
+.pm-tabs button.on{background:var(--pri);color:#fff;font-weight:600}
+.pm-sec-title{font-size:12.5px;font-weight:700;color:var(--pri2);margin-bottom:6px}
+.pm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:780px){.pm-grid{grid-template-columns:1fr}}
+.pm-card{border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;display:flex;flex-direction:column;gap:8px;transition:.15s}
+.pm-card.on{border-color:var(--pri);background:#f4f7ff;box-shadow:0 0 0 1px var(--pri) inset}
+.pm-card-hd{display:flex;gap:8px;align-items:flex-start}
+.pm-emo{font-size:22px;line-height:1.2}
+.pm-name{font-weight:700;font-size:13.5px;display:flex;align-items:center;gap:5px}
+.pm-tag{font-size:10.5px;padding:1px 6px;border-radius:999px;background:#eef1ff;color:var(--pri2);font-weight:600}
+.pm-sub{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.45}
+.pm-ops{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.pm-ops button{padding:4px 9px;font-size:12px}
+.pl-item{display:block;width:100%;text-align:left;padding:6px 10px;border:1px solid transparent;border-radius:7px;background:transparent;font-size:12.5px;margin-bottom:2px}
+.pl-item:hover{background:#eef1ff}
+.pl-item.on{background:#e7ecff;color:var(--pri2);font-weight:600}
+.deai-diff-card{border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:#fff;font-size:12.5px;line-height:1.6}
+.deai-diff-card.restored{opacity:.65;background:#fafbfe}
+.deai-old{color:#b91c1c;background:#fef2f2;padding:3px 7px;border-radius:6px;margin-bottom:4px}
+.deai-new{color:#15803d;background:#f0fdf4;padding:3px 7px;border-radius:6px}
+.mp-cat-box{border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:#fafbfe}
+.mp-chk{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:12px;color:var(--text);cursor:pointer;margin:0}
+.mp-chk:has(input:checked){border-color:var(--pri);background:#eef3ff;color:var(--pri2);font-weight:600}
+.pm-ai-box{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fafbfe}
