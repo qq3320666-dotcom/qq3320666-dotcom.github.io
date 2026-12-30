@@ -40,6 +40,7 @@ function runGo(act) {
     case 'history': return openHistory();
     case 'ideaBank': return openIdeaBank();
     case 'persona': return window.BP_PERSONA?.openPersonaModal('personas');
+    case 'batch': return window.BP_BATCH?.openBatchModal('setup');
     case 'cmd': return openCmd();
     case 'sync': return $('#btnSync').click();
     case 'site': return $('#btnSite').click();
@@ -99,6 +100,7 @@ function cmdItems() {
     { t: '🚀 一稿多发（17 平台多选）', d: '沿用当前人格批量生成公众号/小红书/抖音/知乎等版本', i: '🚀', k: '平台', run: () => { showWork(); window.BP_PERSONA?.openMultiPlatformModal('main'); } },
     { t: '🧹 去 AI 味检测与逐句对照', d: '0 额度本地评分 + 逐句对照与单句还原 + 事实保护', i: '🧹', k: '去AI味', run: () => { showWork(); window.BP_PERSONA?.openDeaiDiffModal('main'); } },
     { t: '📱 管理平台档案 (17 平台)', d: '编辑各平台字数、结构、标题与禁用词规范', i: '📱', k: '平台', run: () => window.BP_PERSONA?.openPersonaModal('platforms') },
+    { t: '📚 批量成文（一次生成 N 篇）', d: '多选题 / 一题多人格 / 一题多角度 × 多平台批量生成、审阅与单 Commit 发布', i: '📚', k: '批量', run: () => window.BP_BATCH?.openBatchModal('setup') },
   ]);
   const posts = (state.info?.posts || []).map(p => ({
     t: p.title || p.slug, d: '打开文章 · ' + String(p.date || '').slice(0, 16) + ' · ' + ((p.categories || []).join('/') || '未分类'), i: '📄', k: '文章',

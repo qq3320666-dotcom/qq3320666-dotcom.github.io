@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>星星点灯 · 文章发布器</title>
-<link rel="stylesheet" href="./style.css?v=20261230v2">
+<link rel="stylesheet" href="./style.css?v=20261230v3">
 </head>
 <body>
 <div class="app">
@@ -30,6 +30,7 @@
         <button data-go="topics">② AI 选题成文</button>
         <button data-go="framework">③ 选框架成文</button>
         <button data-go="draft">④ 按灵感成文</button>
+        <button data-go="batch">📚 批量成文</button>
       </div>
       <div class="rail-group pack-wrap">
         <div class="rail-label">单点工具</div>
@@ -64,6 +65,7 @@
             <div class="home-sub">选一条成文路径，或直接用单点 AI 助手，把想法变成文章。</div>
           </div>
           <div class="home-hero-ops">
+            <button type="button" data-go="batch" title="一次批量生成 N 篇文章并集中审阅">📚 批量成文</button>
             <button class="pri" data-go="editor">✎ 进入编辑器</button>
             <button data-go="resume">📝 继续编辑当前文章</button>
           </div>
@@ -1001,9 +1003,10 @@
 <script src="core.js?v=20261225j"></script>
 <script src="gh-api.js?v=20261225j"></script>
 <script src="frameworks.js?v=20261225j"></script>
-<script src="./app-core.js?v=20261230v2"></script>
-<script src="./app-ai.js?v=20261230v2"></script>
-<script src="./app-ux.js?v=20261230v2"></script>
-<script src="./app-persona.js?v=20261230v2"></script>
+<script src="./app-core.js?v=20261230v3"></script>
+<script src="./app-ai.js?v=20261230v3"></script>
+<script src="./app-ux.js?v=20261230v3"></script>
+<script src="./app-persona.js?v=20261230v3"></script>
+<script src="./app-batch.js?v=20261230v3"></script>
 </body>
 </html>
