@@ -50,9 +50,17 @@ document.addEventListener('click', e => {
   if (g) { e.preventDefault(); runGo(g.dataset.go); return; }
   if (!e.target.closest('#packMenu') || e.target.closest('[data-ai]')) $('#packMenu').hidden = true;
   if (!e.target.closest('.md-more')) $('#mdMenu').hidden = true;
+  if (!e.target.closest('.ai-more')) { const am = $('#aiMoreMenu'); if (am) am.hidden = true; }
 });
 $('#btnMdMore').onclick = e => { e.stopPropagation(); $('#mdMenu').hidden = !$('#mdMenu').hidden; };
 $('#mdMenu').addEventListener('click', e => { if (e.target.closest('button')) $('#mdMenu').hidden = true; });
+if ($('#btnAiMore')) $('#btnAiMore').onclick = e => { e.stopPropagation(); $('#aiMoreMenu').hidden = !$('#aiMoreMenu').hidden; };
+if ($('#aiMoreMenu')) $('#aiMoreMenu').addEventListener('click', e => { if (e.target.closest('button')) $('#aiMoreMenu').hidden = true; });
+if ($('#btnMetaToggle')) $('#btnMetaToggle').onclick = () => {
+  const b = $('#metaBody');
+  b.hidden = !b.hidden;
+  $('#btnMetaToggle').textContent = b.hidden ? '📋 文章信息 ▾' : '📋 收起信息 ▴';
+};
 
 const CMD_BASE = [
   { t: '① 按热门事件成文', d: '搜热点/粘贴事件 → 拆时间线 → 选节点 → 选框架 → 成稿', i: '🔥', k: '成文', go: 'hot' },

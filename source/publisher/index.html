@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>星星点灯 · 文章发布器</title>
-<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./style.css?v=20261230v2">
 </head>
 <body>
 <div class="app">
@@ -158,26 +158,31 @@
     </aside>
     <section class="editor" id="editorSec">
       <div class="form">
-        <div class="c12"><input id="title" placeholder="文章标题"></div>
-        <div class="c4"><label>文件名（网址；留空保存时按标题自动生成英文网址）</label><div class="row"><input id="slug" placeholder="如 first-light，留空自动生成"><button id="btnGenSlug" title="按当前标题生成英文短横线网址">✨ 生成网址</button></div></div>
-        <div class="c4"><label>发布时间</label><input id="date" type="datetime-local" step="1"></div>
-        <div class="c4"><label>分类</label><div class="chips" id="catChips"><input list="catList" placeholder="输入后回车，如 随笔"></div></div>
-        <div class="c12"><label>标签</label><div class="chips" id="tagChips"><input list="tagList" placeholder="输入后回车添加，可多个"></div></div>
-        <div class="c8"><label>摘要描述（显示在首页卡片和搜索引擎）</label><textarea id="desc" rows="2" placeholder="一两句话概括文章"></textarea></div>
-        <div class="c4"><label>封面图（可选，留空使用主题默认）</label>
-          <div class="row"><input id="cover" placeholder="/img/... 或 https://..."><button id="btnCover" title="上传封面">上传</button></div>
-          <img id="coverPrev" class="cover-prev" alt="">
+        <div class="c12 title-row">
+          <input id="title" placeholder="文章标题">
+          <button type="button" id="btnMetaToggle" class="meta-toggle" title="展开或收起分类、标签、摘要、封面与语音设置">📋 文章信息 ▾</button>
         </div>
-        <div class="c12">
-          <label>文章语音（可选 · 提前生成真人级 MP3，读者打开秒播；留空则前台回退浏览器默认朗读）</label>
-          <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
-            <input id="audio" placeholder="未配语音（点右侧按钮按需用谷歌 Gemini 免费 TTS 或微软 Edge 免费生成 MP3）" style="flex:1;min-width:220px">
-            <input id="audioVoice" type="hidden" value="">
-            <button type="button" class="pri" id="btnTtsOpen" title="使用免费谷歌 Gemini TTS 或微软 Edge 永久免费神经语音为本文生成 MP3">🎙 生成文章语音…</button>
-            <button type="button" id="btnAudioClear" style="display:none" title="解除当前文章的语音绑定">× 解绑</button>
-            <audio id="audioFormPrev" controls style="height:34px;max-width:280px;display:none"></audio>
+        <div class="c12 form-meta-body" id="metaBody" hidden>
+          <div class="c4"><label>文件名（网址；留空保存时按标题自动生成英文网址）</label><div class="row"><input id="slug" placeholder="如 first-light，留空自动生成"><button id="btnGenSlug" title="按当前标题生成英文短横线网址">✨ 生成网址</button></div></div>
+          <div class="c4"><label>发布时间</label><input id="date" type="datetime-local" step="1"></div>
+          <div class="c4"><label>分类</label><div class="chips" id="catChips"><input list="catList" placeholder="输入后回车，如 随笔"></div></div>
+          <div class="c12"><label>标签</label><div class="chips" id="tagChips"><input list="tagList" placeholder="输入后回车添加，可多个"></div></div>
+          <div class="c8"><label>摘要描述（显示在首页卡片和搜索引擎）</label><textarea id="desc" rows="2" placeholder="一两句话概括文章"></textarea></div>
+          <div class="c4"><label>封面图（可选，留空使用主题默认）</label>
+            <div class="row"><input id="cover" placeholder="/img/... 或 https://..."><button id="btnCover" title="上传封面">上传</button></div>
+            <img id="coverPrev" class="cover-prev" alt="">
           </div>
-          <div class="hint" id="audioFormHint"></div>
+          <div class="c12">
+            <label>文章语音（可选 · 提前生成真人级 MP3，读者打开秒播；留空则前台回退浏览器默认朗读）</label>
+            <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
+              <input id="audio" placeholder="未配语音（点右侧按钮按需用谷歌 Gemini 免费 TTS 或微软 Edge 免费生成 MP3）" style="flex:1;min-width:220px">
+              <input id="audioVoice" type="hidden" value="">
+              <button type="button" class="pri" id="btnTtsOpen" title="使用免费谷歌 Gemini TTS 或微软 Edge 永久免费神经语音为本文生成 MP3">🎙 生成文章语音…</button>
+              <button type="button" id="btnAudioClear" style="display:none" title="解除当前文章的语音绑定">× 解绑</button>
+              <audio id="audioFormPrev" controls style="height:34px;max-width:280px;display:none"></audio>
+            </div>
+            <div class="hint" id="audioFormHint"></div>
+          </div>
         </div>
         <datalist id="catList"></datalist><datalist id="tagList"></datalist>
       </div>
@@ -206,22 +211,27 @@
         <button data-view="preview-only">👁 只预览</button>
       </div>
       <div class="toolbar ai-bar">
-        <span style="font-size:12px;color:var(--pri2);font-weight:600;padding:0 4px">✨ AI</span>
+        <span style="font-size:12px;color:var(--pri2);font-weight:600;padding:0 4px;white-space:nowrap">✨ AI</span>
         <button id="btnWbToggle" title="展开 / 收起右侧 AI 写作台">✨ 写作台</button>
-        <button data-ai="draft" title="选分类、填灵感，仿该分类已有文章的口吻写整篇">✍ 灵感成文…</button>
-        <button data-ai="hot" title="联网搜今日热点或手动粘贴 → 拆时间线 → 联想/选题/锐评">🔥 追热点…</button>
-        <button data-ai="topics" title="多视角拆分 / 五步链式联想，挑出想写的选题">💡 AI 选题…</button>
-        <button data-ai="framework" title="十大写作框架：选结构骨架，按框架写整篇">📐 内容框架…</button>
-        <button data-ai="title" title="根据正文生成 5 个标题候选">拟标题</button>
-        <button data-ai="desc" title="根据正文生成摘要，自动填入摘要框">写摘要</button>
-        <button data-ai="tags" title="根据正文生成标签，自动加入标签">加标签</button>
-        <button data-ai="outline" title="根据标题生成 Markdown 大纲并插入正文">起大纲</button>
-        <button data-ai="polish" title="润色选中的文字">润色选中</button>
-        <button data-ai="continue" title="续写选中的文字">续写</button>
         <button id="btnEnhanceMain" title="专治文章干巴巴：拆短段呼吸排版 + 纸面词翻人话 + 把最炸画面提上开头 + 加金句与互动钩子">✨ 增强可读性</button>
         <button id="btnFlowImgMain" title="手机/电脑全跨端免费配图：AI 策划封面+正文插图，免开电脑云端一键出图并自动插入正文">🎨 免费配图…</button>
         <button id="btnTtsToolbar" title="可选：用谷歌 Gemini 免费层 TTS 或微软 Edge 永久免费神经语音提前生成文章 MP3，发文章自动绑定">🎙 生成语音…</button>
-        <button data-ai="custom" title="自定义 AI 指令">自定义…</button>
+        <div class="md-more ai-more">
+          <button type="button" id="btnAiMore" title="更多单点 AI 与写作入口">更多 AI ▾</button>
+          <div id="aiMoreMenu" hidden>
+            <button data-ai="title" title="根据正文生成 5 个标题候选">📝 拟标题</button>
+            <button data-ai="desc" title="根据正文生成摘要，自动填入摘要框">📄 写摘要</button>
+            <button data-ai="tags" title="根据正文生成标签，自动加入标签">🏷 加标签</button>
+            <button data-ai="outline" title="根据标题生成 Markdown 大纲并插入正文">🗂 起大纲</button>
+            <button data-ai="polish" title="润色选中的文字">✨ 润色选中</button>
+            <button data-ai="continue" title="续写选中的文字">✍ 续写</button>
+            <button data-ai="custom" title="自定义 AI 指令">🛠 自定义…</button>
+            <button data-ai="hot" title="联网搜今日热点或手动粘贴 → 拆时间线 → 联想/选题/锐评">🔥 追热点…</button>
+            <button data-ai="topics" title="多视角拆分 / 五步链式联想，挑出想写的选题">💡 AI 选题…</button>
+            <button data-ai="framework" title="十大写作框架：选结构骨架，按框架写整篇">📐 内容框架…</button>
+            <button data-ai="draft" title="选分类、填灵感，仿该分类已有文章的口吻写整篇">✍ 灵感成文…</button>
+          </div>
+        </div>
         <div class="sp"></div>
         <button id="btnRead" title="免费语音朗读，可试听文章效果">🔊 朗读…</button>
       </div>
@@ -991,9 +1001,9 @@
 <script src="core.js?v=20261225j"></script>
 <script src="gh-api.js?v=20261225j"></script>
 <script src="frameworks.js?v=20261225j"></script>
-<script src="./app-core.js"></script>
-<script src="./app-ai.js"></script>
-<script src="./app-ux.js"></script>
-<script src="./app-persona.js"></script>
+<script src="./app-core.js?v=20261230v2"></script>
+<script src="./app-ai.js?v=20261230v2"></script>
+<script src="./app-ux.js?v=20261230v2"></script>
+<script src="./app-persona.js?v=20261230v2"></script>
 </body>
 </html>

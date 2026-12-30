@@ -524,3 +524,22 @@ main.links-mode #workbenchPanel{display:none}
 .mp-chk{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:12px;color:var(--text);cursor:pointer;margin:0}
 .mp-chk:has(input:checked){border-color:var(--pri);background:#eef3ff;color:var(--pri2);font-weight:600}
 .pm-ai-box{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fafbfe}
+
+/* 修复编辑器正文区被表单与工具栏挤出屏幕的问题 */
+section.editor{overflow:hidden !important}
+.editor .form{padding:10px 16px;gap:8px;flex-shrink:0;max-height:48vh;overflow:auto}
+.editor .title-row{display:flex;align-items:center;gap:8px}
+.editor .title-row #title{flex:1;min-width:0;font-size:18px;padding:7px 11px}
+.editor .meta-toggle{white-space:nowrap;flex-shrink:0;padding:7px 11px;font-size:12.5px;background:#f5f7ff;border-color:#d5dcfa;color:var(--pri2);font-weight:600}
+.editor .form-meta-body{display:grid;grid-template-columns:repeat(12,1fr);gap:10px;padding-top:6px;border-top:1px dashed var(--line)}
+.editor .form-meta-body[hidden]{display:none}
+.editor .form .row button{white-space:nowrap;flex-shrink:0}
+.editor .toolbar{flex-shrink:0;padding:6px 12px;gap:5px}
+.editor .toolbar.ai-bar{flex-wrap:nowrap;overflow:visible}
+.editor .toolbar button{white-space:nowrap;flex-shrink:0}
+.ai-more #aiMoreMenu{position:absolute;top:calc(100% + 4px);left:0;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(20,24,40,.14);padding:6px;display:grid;grid-template-columns:1fr 1fr;gap:4px;min-width:250px;z-index:45}
+.ai-more #aiMoreMenu[hidden]{display:none}
+.ai-more #aiMoreMenu button{text-align:left;justify-content:flex-start}
+.editor .split{flex:1 !important;min-height:200px !important;overflow:hidden}
+.editor #body,.editor #preview{height:100%;min-height:0 !important;overflow:auto}
+.editor .actions,.editor .deai-bar{flex-shrink:0}
